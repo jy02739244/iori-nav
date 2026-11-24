@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "iori-nav 书签同步",
+  "version": "2.0.6",
+  "description": "Chrome 与 iori-nav 书签双向同步，新增默认私密，可选公开或自动同步删除，冲突由你处理。",
+  "minimum_chrome_version": "120",
+  "permissions": ["bookmarks", "storage", "unlimitedStorage", "alarms"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "打开书签同步设置" },
+  "options_ui": { "page": "options.html", "open_in_tab": true }
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iori-nav 书签同步</title>
+  <link rel="stylesheet" href="options.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <main>
+    <h1>iori-nav 书签同步</h1>
+    <p>让 Chrome 与导航站的书签双向同步，双方的新增和修改都会同步到另一边。</p>
+    <p class="hint">范围为所选 Chrome 文件夹及对应的项目分类，包含全部子级。删除可选确认或自动同步，同时修改同一字段时由你选择保留哪一边。</p>
+    <form id="connectionForm">
+      <label for="siteUrl">站点地址</label>
+      <input id="siteUrl" type="url" placeholder="https://nav.example.com" required autocomplete="url">
+      <label for="token">授权码</label>
+      <input id="token" type="password" placeholder="在项目后台「设置 → 同步」中生成" required autocomplete="off">
+      <label for="folder">参与同步的 Chrome 文件夹</label>
+      <select id="folder" required></select>
+      <p class="hint">这里直接列出浏览器里的书签文件夹，你无需查找电脑上的文件路径。包括所选文件夹的全部子文件夹。</p>
+      <div class="actions">
+        <button id="refreshFolders" type="button" class="secondary">刷新列表</button>
+      </div>
+      <label for="deleteMode">删除同步方式</label>
+      <select id="deleteMode">
+        <option value="confirm">确认后同步删除（默认）</option>
+        <option value="automatic">自动同步删除（双向）</option>
+      </select>
+      <p class="hint">开启自动删除后，一边删除或移出同步范围，另一边也会自动删除。同步根目录和仍有未同步内容的文件夹会保留。</p>
+      <label for="newBookmarkVisibility">新同步书签可见性</label>
+      <select id="newBookmarkVisibility">
+        <option value="private">私密（默认）</option>
+        <option value="public">公开</option>
+      </select>
+      <p class="hint">只影响后续新建的同步分类和书签，已有隐私设置保留。私密分类内的书签仍为私密。</p>
+      <div class="actions">
+        <button type="submit">保存连接</button>
+        <button id="disconnect" type="button" class="secondary">断开本机连接</button>
+      </div>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section>
+      <h2>预览与同步</h2>
+      <p class="hint">首次确认后自动同步新增、改名、网址修改、移动和顺序变化。同级同名文件夹直接合并，已有同网址书签保留，项目里的描述、图标和隐私设置会保留。</p>
+      <button id="previewBtn" type="button" class="secondary">预览合并</button>
+      <div id="preview" hidden>
+        <p id="summary"></p>
+        <ul id="changes"></ul>
+        <details id="skippedWrap" hidden><summary id="skippedSummary"></summary><ul id="skipped"></ul></details>
+        <div id="conflictsWrap" hidden>
+          <h3>双方修改冲突</h3>
+          <p class="hint">请选择保留 Chrome 或项目的值。未选择的内容暂不同步，其他内容可以继续同步。</p>
+          <div id="conflicts"></div>
+        </div>
+        <div id="deletionsWrap" hidden>
+          <h3 id="deletionsTitle">待确认删除</h3>
+          <p id="deletionsHint" class="hint">一边删除或移出范围后，另一边默认保留。勾选后才会删除；仍有内容的文件夹会保留。</p>
+          <div id="deletions"></div>
+        </div>
+        <button id="applyBtn" type="button">确认合并并开启双向同步</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

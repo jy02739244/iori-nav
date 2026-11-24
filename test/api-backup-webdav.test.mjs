@@ -256,7 +256,7 @@ test('POST /api/backup/webdav names the bookmark that exceeds the name limit', a
 
   assert.equal(response.status, 413);
   assert.ok(body.message.includes(`第 1 个书签「${longName}」`), body.message);
-  assert.match(body.message, /书签名称不能超过 120 个字符/);
+  assert.match(body.message, /书签名称不能超过 200 个字符/);
   assert.equal(fetched, false, '不可恢复的数据不应上传为成功备份');
 });
 

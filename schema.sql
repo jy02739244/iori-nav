@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS sites (
   catelog_name TEXT,
   sort_order INTEGER NOT NULL DEFAULT 9999,
   is_private INTEGER DEFAULT 0,
+  sync_key TEXT,
+  sync_data TEXT,
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -18,6 +20,7 @@ CREATE INDEX IF NOT EXISTS idx_sites_sort_order ON sites(sort_order);
 CREATE INDEX IF NOT EXISTS idx_sites_private_sort ON sites(is_private, sort_order);
 CREATE INDEX IF NOT EXISTS idx_sites_catelog_name ON sites(catelog_name);
 CREATE INDEX IF NOT EXISTS idx_sites_url ON sites(url);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sites_sync_key ON sites(sync_key);
 
 -- 待审核网站表
 CREATE TABLE IF NOT EXISTS pending_sites (
@@ -38,6 +41,8 @@ CREATE TABLE IF NOT EXISTS category (
   sort_order INTEGER NOT NULL DEFAULT 9999,
   parent_id INTEGER DEFAULT 0,
   is_private INTEGER DEFAULT 0,
+  sync_key TEXT,
+  sync_data TEXT,
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -46,4 +51,41 @@ CREATE TABLE IF NOT EXISTS category (
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_category_sync_key ON category(sync_key);
+
+-- 每个扩展安装使用独立连接；授权码仅保存 SHA-256 摘要
+CREATE TABLE IF NOT EXISTS bookmark_sync_clients (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  source_id TEXT,
+  folder_id TEXT,
+  revision INTEGER NOT NULL DEFAULT 0,
+  lock_token TEXT,
+  lock_until INTEGER NOT NULL DEFAULT 0,
+  last_sync TEXT,
+  create_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 同级同名文件夹合并，各来源保留独立同步记录
+CREATE TABLE IF NOT EXISTS bookmark_sync_folders (
+  sync_key TEXT PRIMARY KEY,
+  category_id INTEGER NOT NULL,
+  sync_data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sync_folders_category ON bookmark_sync_folders(category_id);
+
+CREATE TABLE IF NOT EXISTS bookmark_sync_sites (
+  sync_key TEXT PRIMARY KEY,
+  site_id INTEGER NOT NULL,
+  sync_data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sync_sites_site ON bookmark_sync_sites(site_id);
+
+-- 删除事务中的临时校验记录，成功后清除，失败由 CHECK 约束回滚整批
+CREATE TABLE IF NOT EXISTS bookmark_sync_delete_guards (
+  id TEXT PRIMARY KEY,
+  is_current INTEGER NOT NULL CONSTRAINT bookmark_sync_delete_current CHECK (is_current = 1)
 );

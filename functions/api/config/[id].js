@@ -7,7 +7,8 @@ import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName, no
 export async function onRequestGet(context) {
   const { request, env, params } = context;
   const id = params.id;
-  const { results } = await env.NAV_DB.prepare('SELECT * FROM sites WHERE id = ?').bind(id).all();
+  const { results } = await env.NAV_DB.prepare(`SELECT id, name, url, logo, desc, catelog_id,
+    catelog_name, sort_order, is_private, create_time, update_time FROM sites WHERE id = ?`).bind(id).all();
   if (results.length === 0) {
     return errorResponse('config not found', 404);
   }

@@ -181,6 +181,13 @@ async function runIncrementalMigrations(env) {
   if (!categoryCols.has('parent_id')) {
     alterStatements.push(env.NAV_DB.prepare('ALTER TABLE category ADD COLUMN parent_id INTEGER DEFAULT 0'));
   }
+  for (const [table, columns] of [['sites', sitesCols], ['category', categoryCols]]) {
+    for (const column of ['sync_key', 'sync_data']) {
+      if (!columns.has(column)) {
+        alterStatements.push(env.NAV_DB.prepare(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`));
+      }
+    }
+  }
 
   for (const statement of alterStatements) {
     try {
@@ -189,6 +196,16 @@ async function runIncrementalMigrations(env) {
       console.warn('Schema alter skipped:', error.message);
     }
   }
+
+  await env.NAV_DB.batch([
+    env.NAV_DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_sites_sync_key ON sites(sync_key)'),
+    env.NAV_DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_category_sync_key ON category(sync_key)'),
+    env.NAV_DB.prepare(`INSERT OR IGNORE INTO bookmark_sync_folders (sync_key, category_id, sync_data)
+      SELECT sync_key, id, COALESCE(sync_data, '{}') FROM category WHERE sync_key IS NOT NULL AND sync_data IS NOT NULL`),
+    env.NAV_DB.prepare('UPDATE category SET sync_data = NULL WHERE sync_data IS NOT NULL'),
+    env.NAV_DB.prepare(`INSERT OR IGNORE INTO bookmark_sync_sites (sync_key, site_id, sync_data)
+      SELECT sync_key, id, sync_data FROM sites WHERE sync_key IS NOT NULL AND sync_data IS NOT NULL`),
+  ]);
 
   if (sitesMissingCatalogName) {
     await env.NAV_DB.prepare(`

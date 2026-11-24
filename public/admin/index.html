@@ -627,6 +627,7 @@
             <button class="settings-tab-btn" data-tab="wallpaper-settings">壁纸</button>
             <button class="settings-tab-btn" data-tab="ai-settings">AI</button>
             <button class="settings-tab-btn" data-tab="backup-settings">备份</button>
+            <button class="settings-tab-btn" data-tab="sync-settings">同步</button>
           </div>
 
           <!-- 首页设置内容 -->
@@ -1419,6 +1420,34 @@
             </div>
           </div>
 
+          <div id="sync-settings" class="settings-tab-content">
+            <p class="form-hint">Chrome 与项目双向同步新增、修改、移动和顺序。范围为所选文件夹和对应项目分类及全部子级。首次预览确认后开启。扩展里可选择新增书签私密（默认）或公开，也可选择确认后删除或自动同步删除，已有隐私设置保留，冲突由你处理。</p>
+            <ol class="form-hint">
+              <li><a href="/downloads/iori-nav-chrome.zip" download>下载 Chrome 扩展</a>并解压。</li>
+              <li>在 Chrome 地址栏输入 chrome://extensions，开启「开发者模式」，点击「加载已解压的扩展程序」，选择解压后的文件夹。</li>
+              <li>在下方生成授权码，点击扩展图标，填写本站地址和授权码。扩展会直接列出书签文件夹，选择需要同步的文件夹即可，同级同名分类直接合并。</li>
+              <li>保存连接，点击「预览合并」，确认后开启双向同步。Chrome 修改自动同步，项目修改每分钟检查一次；第一版升级后需要重新预览确认。</li>
+            </ol>
+            <div class="form-group-stack">
+              <label for="syncConnectionName" class="form-label-icon">连接名称</label>
+              <input id="syncConnectionName" class="form-input" maxlength="80" placeholder="例如：家里的 Chrome" autocomplete="off">
+              <button id="syncCreateBtn" type="button" class="button-secondary">生成授权码</button>
+              <div id="syncPairing" hidden>
+                <label for="syncSiteUrl" class="form-label-icon">本站地址</label>
+                <input id="syncSiteUrl" class="form-input" readonly>
+                <label for="syncToken" class="form-label-icon">授权码（仅显示这一次）</label>
+                <input id="syncToken" type="password" class="form-input" readonly autocomplete="off">
+                <button id="syncCopyBtn" type="button" class="button-secondary">复制授权码</button>
+                <p class="form-hint">每个浏览器安装和同步文件夹使用独立连接。更换文件夹请生成新的授权码。</p>
+              </div>
+            </div>
+            <p id="syncStatus" class="form-hint" role="status" aria-live="polite"></p>
+            <div class="batch-actions-section" style="margin-top: 1rem;">
+              <button id="syncRefreshBtn" type="button" class="button-secondary">刷新连接列表</button>
+              <div id="syncConnections"></div>
+            </div>
+          </div>
+
           <!-- 备份设置内容 -->
           <div id="backup-settings" class="settings-tab-content">
             <div class="form-group-stack">
@@ -1795,7 +1824,8 @@
   <script src="/js/admin-settings-ai.js?v=e3dc6717"></script>
   <script src="/js/admin-settings-backup-ui.js?v=68eb553d"></script>
   <script src="/js/admin-settings-backup.js?v=6673ac41"></script>
-  <script src="/js/admin-settings.js?v=22ceba7e"></script>
+  <script src="/js/admin-settings-sync.js?v=d8c44f02"></script>
+  <script src="/js/admin-settings.js?v=636689c0"></script>
   <script src="/js/admin-import-export.js?v=443f2c90"></script>
 </body>
 

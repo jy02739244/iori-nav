@@ -2,7 +2,7 @@
 
 export const INPUT_LIMITS = {
   categoryName: 80,
-  bookmarkName: 120,
+  bookmarkName: 200,
   bookmarkUrl: 2048,
   bookmarkLogo: 2048,
   bookmarkDesc: 1000,

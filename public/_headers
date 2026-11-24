@@ -14,6 +14,10 @@
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/downloads/iori-nav-chrome.zip
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Type: application/zip
+
 # Security headers - 静态资源；Functions 响应由 _middleware.js 补齐
 # HSTS 不启用 includeSubDomains，避免影响未启用 HTTPS 的自定义子域
 # _headers 是静态配置，无法判断请求协议，所以这里统一下发；HTTP 响应里的

@@ -1,0 +1,29 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; font-size: 15px; }
+body { margin: 0; background: light-dark(#f4f6f9, #101720); color: light-dark(#172334, #e2e8f0); }
+main { max-width: 760px; margin: 40px auto; padding: 28px; background: light-dark(#fff, #1a2432); border-radius: 16px; }
+h1 { font-size: 26px; margin-top: 0; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+p { line-height: 1.7; }
+form { display: grid; gap: 10px; }
+label { font-weight: 600; }
+input, select, button { font: inherit; border-radius: 7px; padding: 10px 12px; }
+input, select { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; border: 1px solid light-dark(#cbd5e1, #4b5563); }
+button { background: #2563eb; color: white; border: 1px solid transparent; cursor: pointer; }
+button.secondary { background: transparent; color: inherit; border-color: light-dark(#cbd5e1, #4b5563); }
+button:disabled { opacity: .5; cursor: wait; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+.hint { color: light-dark(#54657b, #b0bed0); margin: 4px 0 14px; }
+#status { min-height: 24px; overflow-wrap: anywhere; }
+#status.error { color: light-dark(#b91c1c, #fca5a5); }
+section { border-top: 1px solid light-dark(#e2e8f0, #39485a); margin-top: 24px; padding-top: 8px; }
+ul { padding-left: 22px; max-height: 300px; overflow: auto; }
+li { padding: 5px; overflow-wrap: anywhere; }
+#deletions { max-height: 280px; overflow: auto; margin-bottom: 16px; }
+#deletions label { display: flex; gap: 8px; align-items: baseline; font-weight: normal; padding: 7px 0; overflow-wrap: anywhere; }
+#deletions input { width: auto; }
+#conflicts { margin-bottom: 16px; }
+#conflicts label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 0; overflow-wrap: anywhere; }
+details { margin: 15px 0; }
+@media (max-width: 600px) { main { margin: 0; padding: 20px; border-radius: 0; } }

@@ -45,7 +45,8 @@ export async function onRequestGet(context) {
       queryBindParams.push(`%${escaped}%`, `%${escaped}%`, `%${escaped}%`, `%${escaped}%`);
     }
 
-    const query = `SELECT * ${queryBase} ORDER BY sort_order ASC, create_time DESC LIMIT ? OFFSET ?`;
+    const query = `SELECT id, name, url, logo, desc, catelog_id, catelog_name, sort_order, is_private,
+      create_time, update_time ${queryBase} ORDER BY sort_order ASC, create_time DESC LIMIT ? OFFSET ?`;
     const countQuery = `SELECT COUNT(*) as total ${queryBase}`;
 
     // 列表与总数互不依赖，并行执行省一次 D1 往返

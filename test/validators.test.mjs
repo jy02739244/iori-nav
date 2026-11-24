@@ -19,6 +19,8 @@ test('text validators trim values and enforce required fields', () => {
 });
 
 test('bookmark validators enforce field length limits', () => {
+  assert.deepEqual(normalizeBookmarkName('长'.repeat(200)), { ok: true, value: '长'.repeat(200) });
+  assert.deepEqual(normalizeBookmarkName('长'.repeat(201)), { ok: false, message: '书签名称不能超过 200 个字符' });
   assert.equal(normalizeCategoryName('x'.repeat(INPUT_LIMITS.categoryName + 1)).ok, false);
   assert.equal(normalizeBookmarkName('x'.repeat(INPUT_LIMITS.bookmarkName + 1)).ok, false);
   assert.equal(normalizeBookmarkUrl('https://example.com/' + 'x'.repeat(INPUT_LIMITS.bookmarkUrl)).ok, false);

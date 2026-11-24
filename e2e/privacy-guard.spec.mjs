@@ -37,7 +37,7 @@ async function login(page) {
   await page.fill('#username', USER);
   await page.fill('#password', PASS);
   await Promise.all([
-    page.waitForURL('**/admin'),
+    page.waitForURL('**/admin', { waitUntil: 'domcontentloaded' }),
     page.click('button[type="submit"]'),
   ]);
   csrfToken = (await page.locator('meta[name="csrf-token"]').getAttribute('content')) || '';

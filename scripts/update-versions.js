@@ -77,6 +77,7 @@ const HTML_FILES = {
     { file: 'public/js/admin-settings-backup-ui.js', pattern: /\/js\/admin-settings-backup-ui\.js\?v=[a-zA-Z0-9]+/ },
     { file: 'public/js/admin-settings-backup.js', pattern: /\/js\/admin-settings-backup\.js\?v=[a-zA-Z0-9]+/ },
     { file: 'public/js/admin-settings.js', pattern: /\/js\/admin-settings\.js\?v=[a-zA-Z0-9]+/ },
+    { file: 'public/js/admin-settings-sync.js', pattern: /\/js\/admin-settings-sync\.js\?v=[a-zA-Z0-9]+/ },
     { file: 'public/js/admin-import-export.js', pattern: /\/js\/admin-import-export\.js\?v=[a-zA-Z0-9]+/ },
     { file: 'public/favicon.svg', pattern: /\/favicon\.svg\?v=[a-zA-Z0-9]+/ },
   ]

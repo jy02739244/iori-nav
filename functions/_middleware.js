@@ -3,6 +3,7 @@
 import { ensureSchemaReady } from './lib/schema-migration';
 import { HOME_CACHE_VERSION, HOME_CACHE_TTL } from './constants';
 import { normalizeSortOrder } from './lib/utils';
+import { getBookmarkSyncClient } from './lib/bookmark-sync-auth';
 
 // 排序值归一化只保留 lib/utils.js 一份实现。这里继续导出，是为了让既有的
 // `from '_middleware'` 调用点不必改动；新代码请直接从 lib/utils 引入。
@@ -480,7 +481,13 @@ export async function onRequest(context) {
 
     // CSRF 校验：仅对状态变更方法 + /api/* 路径生效
     if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method) && url.pathname.startsWith('/api/')) {
-      if (url.pathname === '/api/config/submit') {
+      if (url.pathname === '/api/sync/bookmarks' && method === 'POST') {
+        // 专用授权码只开放这个同步入口，不能访问其他管理 API。
+        const client = await getBookmarkSyncClient(request, env);
+        if (!client) return respond(errorResponse('授权码无效或连接已撤销', 401));
+        if (!context.data) context.data = {};
+        context.data.bookmarkSyncClient = client;
+      } else if (url.pathname === '/api/config/submit') {
         // 公开提交接口：使用 Origin 校验
         if (!validateOrigin(request)) {
           return respond(errorResponse('Forbidden: invalid origin', 403));
