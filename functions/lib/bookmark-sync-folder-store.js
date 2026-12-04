@@ -3,6 +3,16 @@ import { buildPrivateDescendantStatements } from './privacy-guard';
 const categoryIdSql = 'COALESCE(?, (SELECT id FROM category WHERE sync_key = ?))';
 const refValues = ref => [typeof ref === 'number' ? ref : null, typeof ref === 'string' ? ref : null];
 
+export function preserveInitialSyncRoots(db, clientId, snapshot, rootIds) {
+  const roots = snapshot.folders.filter(folder => folder.parentId === null && rootIds[folder.id])
+    .map(folder => ({ key: `${clientId}:${folder.id}`, categoryId: Number(rootIds[folder.id]),
+      data: { ...folder, parentCategoryId: 0 } }));
+  if (!roots.length) return [];
+  return [db.prepare(`INSERT INTO bookmark_sync_folders (sync_key, category_id, sync_data)
+    SELECT json_extract(value, '$.key'), json_extract(value, '$.categoryId'), json_extract(value, '$.data')
+    FROM json_each(?) WHERE true ON CONFLICT(sync_key) DO NOTHING`).bind(JSON.stringify(roots))];
+}
+
 export function buildSyncFolderStatements(db, actions) {
   const statements = [];
   for (const folder of actions) {

@@ -13,7 +13,15 @@ export function buildTwoWaySyncPlan(client, snapshot, data, ignoreIds = [], newB
     throw syncError('忽略列表无效');
   }
   const prefix = `${client.id}:`;
-  const { ids } = getSyncProjectScope(client, snapshot, data);
+  const { ids, roots } = getSyncProjectScope(client, snapshot, data);
+  const rootActions = [];
+  for (const { chromeId, category } of roots) {
+    if (!snapshot.projectRoots?.[chromeId] || data.mappings.some(row => row.sync_key === prefix + chromeId)) continue;
+    const folder = snapshot.folders.find(row => row.id === chromeId);
+    const sync_data = JSON.stringify({ ...folder, parentCategoryId: 0 });
+    data = { ...data, mappings: [...data.mappings, { sync_key: prefix + chromeId, category_id: category.id, sync_data }] };
+    rootActions.push({ kind: 'map', key: prefix + chromeId, target: category.id, parentSource: 0, data: JSON.stringify(folder) });
+  }
   const downloads = buildDownloadedBindings(prefix, snapshot, data, ids, downloaded);
   data = downloads.data;
   const categoryById = new Map(data.categories.map(row => [row.id, row]));
@@ -39,7 +47,7 @@ export function buildTwoWaySyncPlan(client, snapshot, data, ignoreIds = [], newB
     .map(mapping => siteById.get(mapping.site_id)?.catelog_id));
   const plan = buildBookmarkSyncPlan(client, effective, data.categories, data.sites, data.mappings, true,
     newBookmarksPrivate, { ignoredIds: ignored, protectedCategoryIds });
-  plan.categoryActions.unshift(...downloads.folderActions);
+  plan.categoryActions.unshift(...rootActions, ...downloads.folderActions);
   plan.pendingDeletions = plan.pendingDeletions.filter(item => {
     if (item.kind !== 'folder') return false;
     const mapping = folderMappings.get(item.key);

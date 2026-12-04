@@ -91,11 +91,15 @@ export function normalizeBookmarkDesc(value, options = {}) {
 }
 
 export function validateImportSizes(categories, sites) {
-  if (Array.isArray(categories) && categories.length > INPUT_LIMITS.importCategories) {
+  return validateImportCounts(Array.isArray(categories) ? categories.length : 0, Array.isArray(sites) ? sites.length : 0);
+}
+
+export function validateImportCounts(categoryCount, siteCount) {
+  if (categoryCount > INPUT_LIMITS.importCategories) {
     return { ok: false, message: `导入分类数量不能超过 ${INPUT_LIMITS.importCategories} 个` };
   }
 
-  if (Array.isArray(sites) && sites.length > INPUT_LIMITS.importSites) {
+  if (siteCount > INPUT_LIMITS.importSites) {
     return { ok: false, message: `导入书签数量不能超过 ${INPUT_LIMITS.importSites} 个` };
   }
 

@@ -1,6 +1,34 @@
-import { flattenBookmarkFolder } from '../../extension/bookmark-tree.js';
+import { readBookmarkSnapshot } from '../../extension/bookmark-tree.js';
 import { previewTwoWay, applyTwoWay } from '../../extension/sync-engine.js';
 import { fixture, pair, call } from './bookmark-sync-fixture.mjs';
+
+export function limitD1Queries(db) {
+  let count = 0;
+  let isBatch = false;
+  const prepare = db.prepare;
+  const batch = db.batch;
+  function countQuery() {
+    if (++count > 50) throw new Error('D1_ERROR: Too many SQL queries');
+  }
+  db.prepare = sql => {
+    const statement = prepare(sql);
+    for (const method of ['first', 'all', 'run']) {
+      const original = statement[method];
+      statement[method] = async () => {
+        if (!isBatch) countQuery();
+        return original();
+      };
+    }
+    return statement;
+  };
+  db.batch = async statements => {
+    countQuery();
+    isBatch = true;
+    try { return await batch(statements); }
+    finally { isBatch = false; }
+  };
+  return { reset() { count = 0; }, get count() { return count; } };
+}
 
 // 模拟原生书签 API 的树和位置语义，服务端使用真实 SQLite 与 API 路由。
 export async function twoWayFixture() {
@@ -73,7 +101,7 @@ export async function twoWayFixture() {
     },
   };
   const config = { siteUrl: 'https://nav.example', token, sourceId: 'browser-1', folderId: 'root' };
-  const read = async () => flattenBookmarkFolder(subtree('root'), config.sourceId);
+  const read = async () => readBookmarkSnapshot(config);
   const request = async (_, body) => {
     const result = await call(state.env, token, body);
     if (result.status !== 200) throw new Error(result.body.message);

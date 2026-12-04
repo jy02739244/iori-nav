@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/css/admin-card-preview.css?v=ebc1ba0a" />
   <link rel="stylesheet" href="/css/admin-feedback.css?v=15b4dada" />
   <link rel="stylesheet" href="/css/admin-dropdown.css?v=9efddb85" />
-  <link rel="stylesheet" href="/css/tailwind.min.css?v=eb523845">
+  <link rel="stylesheet" href="/css/tailwind.min.css?v=a29e9130">
   <link rel="stylesheet" href="/css/admin-graph.css?v=06182517" />
 </head>
 
@@ -1421,16 +1421,9 @@
           </div>
 
           <div id="sync-settings" class="settings-tab-content">
-            <p class="form-hint">Chrome 与项目双向同步新增、修改、移动和顺序。范围为所选文件夹和对应项目分类及全部子级。首次预览确认后开启。扩展里可选择新增书签私密（默认）或公开，也可选择确认后删除或自动同步删除，已有隐私设置保留，冲突由你处理。</p>
-            <ol class="form-hint">
-              <li><a href="/downloads/iori-nav-chrome.zip" download>下载 Chrome 扩展</a>并解压。</li>
-              <li>在 Chrome 地址栏输入 chrome://extensions，开启「开发者模式」，点击「加载已解压的扩展程序」，选择解压后的文件夹。</li>
-              <li>在下方生成授权码，点击扩展图标，填写本站地址和授权码。扩展会直接列出书签文件夹，选择需要同步的文件夹即可，同级同名分类直接合并。</li>
-              <li>保存连接，点击「预览合并」，确认后开启双向同步。Chrome 修改自动同步，项目修改每分钟检查一次；第一版升级后需要重新预览确认。</li>
-            </ol>
             <div class="form-group-stack">
               <label for="syncConnectionName" class="form-label-icon">连接名称</label>
-              <input id="syncConnectionName" class="form-input" maxlength="80" placeholder="例如：家里的 Chrome" autocomplete="off">
+              <input id="syncConnectionName" class="form-input" maxlength="80" placeholder="例如：家里的 Edge" autocomplete="off">
               <button id="syncCreateBtn" type="button" class="button-secondary">生成授权码</button>
               <div id="syncPairing" hidden>
                 <label for="syncSiteUrl" class="form-label-icon">本站地址</label>
@@ -1438,7 +1431,7 @@
                 <label for="syncToken" class="form-label-icon">授权码（仅显示这一次）</label>
                 <input id="syncToken" type="password" class="form-input" readonly autocomplete="off">
                 <button id="syncCopyBtn" type="button" class="button-secondary">复制授权码</button>
-                <p class="form-hint">每个浏览器安装和同步文件夹使用独立连接。更换文件夹请生成新的授权码。</p>
+                <p class="form-hint">每个浏览器安装和所选文件夹组使用独立连接。更换文件夹请生成新的授权码。</p>
               </div>
             </div>
             <p id="syncStatus" class="form-hint" role="status" aria-live="polite"></p>
@@ -1446,6 +1439,16 @@
               <button id="syncRefreshBtn" type="button" class="button-secondary">刷新连接列表</button>
               <div id="syncConnections"></div>
             </div>
+            <section class="batch-actions-section pt-3">
+              <h4 class="text-sm font-bold text-gray-700">同步说明</h4>
+              <ol class="form-hint" style="list-style: decimal; padding-inline-start: 1.25rem;">
+                <li>下载扩展：<a id="syncExtensionDownload" href="https://github.com/jy02739244/iori-nav/releases" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">GitHub 下载</a><span id="syncExtensionVersion"></span> / <a href="/downloads/iori-nav-chrome.zip" download style="text-decoration: underline;">本站打包版</a>。解压后，在 Chrome / Edge 的扩展管理页开启「开发者模式」，点「加载已解压的扩展程序」。</li>
+                <li>在上方生成授权码，在扩展中填写本站地址和授权码，选择同步文件夹（含子文件夹）。新浏览器也可点「从站点选择分类」创建文件夹。</li>
+                <li>保存连接，点「预览合并」并确认，开启双向同步。第一版升级后也需重新确认。</li>
+              </ol>
+              <p class="form-hint">浏览器书签改动会自动同步；扩展默认每 5 分钟检查站点变更，也可在扩展设置中改为 10、30 或 60 分钟。</p>
+              <p class="form-hint">更新扩展：等同步结束后暂时停用扩展，用新版覆盖原目录，再启用并重新加载；不要卸载重装。</p>
+            </section>
           </div>
 
           <!-- 备份设置内容 -->
@@ -1824,7 +1827,7 @@
   <script src="/js/admin-settings-ai.js?v=e3dc6717"></script>
   <script src="/js/admin-settings-backup-ui.js?v=68eb553d"></script>
   <script src="/js/admin-settings-backup.js?v=6673ac41"></script>
-  <script src="/js/admin-settings-sync.js?v=d8c44f02"></script>
+  <script src="/js/admin-settings-sync.js?v=f8804fdc"></script>
   <script src="/js/admin-settings.js?v=636689c0"></script>
   <script src="/js/admin-import-export.js?v=443f2c90"></script>
 </body>

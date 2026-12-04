@@ -166,6 +166,39 @@ test('双方修改不同字段可合并，项目文件夹改名和顺序同步�
   assert.equal((await f.preview()).details.length, 0);
 });
 
+test('冲突阻止下载时不保存临时关联，恢复后补齐子分类和书签', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  const folder = await f.folder('原名称');
+  await f.sync();
+  const projectId = f.storage.twoWayState.links.folders[folder.id];
+  const rename = f.db.prepare('UPDATE category SET catelog=? WHERE id=?');
+  await chrome.bookmarks.update(folder.id, { title: '浏览器改名' });
+  rename.run('项目改名', projectId);
+  const child = f.db.prepare("INSERT INTO category (catelog,parent_id,is_private) VALUES ('待下载分类',?,1) RETURNING id").get(projectId);
+  const item = f.db.prepare("INSERT INTO sites (name,url,catelog_id,is_private) VALUES ('待下载书签','https://blocked-download.example',?,1) RETURNING id").get(child.id);
+
+  const { preview } = await f.sync();
+  assert.equal(preview.conflicts.length, 1);
+  assert.equal(preview.added, 0);
+  const { folders, bookmarks } = f.storage.twoWayState.links;
+  const folderAlias = `remote-folder-${child.id}`;
+  const bookmarkAlias = `remote-bookmark-${item.id}`;
+  assert.equal(folders[folderAlias], undefined);
+  assert.equal(bookmarks[bookmarkAlias], undefined);
+
+  // 模拟旧版错误保存的关联，不用清空连接也能恢复下载。
+  folders[folderAlias] = String(child.id);
+  bookmarks[bookmarkAlias] = String(item.id);
+  await chrome.bookmarks.update(folder.id, { title: '原名称' });
+  rename.run('原名称', projectId);
+  assert.equal((await f.preview()).added, 2);
+  await f.sync();
+  const downloaded = [...f.nodes.values()].find(node => node.url === 'https://blocked-download.example');
+  assert.equal(f.nodes.get(downloaded.parentId).parentId, folder.id);
+  assert.equal(f.storage.twoWayState.links.bookmarks[downloaded.id], String(item.id));
+});
+
 test('项目删除保留 Chrome 并防止回流，确认后仅删除选中项', async () => {
   const f = await twoWayFixture();
   const folder = await f.folder('被删子级');
@@ -251,7 +284,7 @@ test('过期预览在任一边变化后拒绝写入，根目录删除停止同�
   assert.equal(f.nodes.get(c.id).title, '初始书签');
   p = await f.preview();
   await chrome.bookmarks.update(c.id, { title: '新 Chrome 名称' });
-  await assert.rejects(f.sync({ digest: p.chromeDigest, projectDigest: p.projectDigest }), /Chrome 书签已变化/);
+  await assert.rejects(f.sync({ digest: p.chromeDigest, projectDigest: p.projectDigest }), /浏览器书签已变化/);
   const snapshot = await f.read();
   const project = await f.request(f.config, { mode: 'project', version: 2, snapshot });
   const preview = await f.request(f.config, { mode: 'preview', version: 2, snapshot, projectDigest: project.digest });
@@ -405,7 +438,7 @@ test('确认删除非空手动关联分类后保留待确认状态，内容确�
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM bookmark_sync_folders WHERE category_id=?').get(child).n, 0);
 });
 
-test('开启自动删除会处理两个方向已有待删除项，改回默认模式后重新要求确认', async () => {
+test('开启自动删除会处理两个方向已有待删除项，切换到确认模式后重新要求确认', async () => {
   const f = await twoWayFixture();
   const a = await f.bookmark('Chrome 删除', 'https://auto-chrome.example/');
   const b = await f.bookmark('项目删除', 'https://auto-project.example/');

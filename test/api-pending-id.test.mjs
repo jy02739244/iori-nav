@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { onRequestDelete, onRequestPut } from '../functions/api/pending/[id].js';
-import { getHomeDirtyKey } from '../functions/_middleware.js';
+import { getHomeDirtyKey, GRAPH_CACHE_GENERATION_KEY } from '../functions/_middleware.js';
 
 function createKv(initialEntries = {}) {
   const store = new Map(Object.entries(initialEntries));
@@ -206,7 +206,7 @@ test('DELETE /api/pending/:id returns 404 in one statement when the row does not
   assert.deepEqual(calls[0].params, ['99']);
 });
 
-test('DELETE /api/pending/:id deletes an existing row in one statement', async () => {
+test('DELETE /api/pending/:id deletes an existing row and updates the sync version', async () => {
   const calls = [];
   const db = {
     prepare(sql) {
@@ -236,8 +236,10 @@ test('DELETE /api/pending/:id deletes an existing row in one statement', async (
 
   assert.equal(response.status, 200);
   assert.equal(body.code, 200);
-  assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].params, ['7']);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0], { sql: 'DELETE FROM pending_sites WHERE id = ?', params: ['7'] });
+  assert.match(calls[1].sql, /INSERT OR REPLACE INTO settings/);
+  assert.equal(calls[1].params[0], GRAPH_CACHE_GENERATION_KEY);
 });
 
 test('DELETE /api/pending/:id treats a missing meta block as success', async () => {

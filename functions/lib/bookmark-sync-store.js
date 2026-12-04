@@ -1,5 +1,6 @@
 import { buildFaviconUrl } from './utils';
 import { buildSyncFolderStatements } from './bookmark-sync-folder-store';
+import { buildSyncReadScope } from './bookmark-sync-read-scope';
 
 export const SYNC_PLAN_TABLES = [
   { key: 'categories', table: 'category', columns: ['id', 'catelog', 'parent_id', 'sort_order', 'is_private', 'sync_key', 'sync_data'] },
@@ -9,16 +10,29 @@ export const SYNC_PLAN_TABLES = [
   { key: 'pendingSites', table: 'pending_sites', columns: ['id', 'catelog_id', 'catelog_name'] },
 ];
 
-export function syncPlanReadStatements(db) {
-  return SYNC_PLAN_TABLES.map(({ table, columns }) => db.prepare(`SELECT ${columns.join(', ')} FROM ${table} ORDER BY ${columns[0]}`));
+export function syncPlanReadStatements(db, scope = {}) {
+  return SYNC_PLAN_TABLES.map(({ key, table, columns }) => {
+    const filter = scope[key];
+    return db.prepare(`SELECT ${columns.join(', ')} FROM ${table}${filter ? ` WHERE ${filter.where}` : ''} ORDER BY ${columns[0]}`)
+      .bind(...(filter?.params || []));
+  });
 }
 
 export function syncPlanDataFromResults(results) {
   return Object.fromEntries(SYNC_PLAN_TABLES.map(({ key }, index) => [key, results[index].results || []]));
 }
 
-export async function readBookmarkSyncPlanData(db) {
-  return syncPlanDataFromResults(await Promise.all(syncPlanReadStatements(db).map(statement => statement.all())));
+export async function readBookmarkSyncPlanData(db, client, snapshot) {
+  if (!client) return syncPlanDataFromResults(await Promise.all(syncPlanReadStatements(db).map(statement => statement.all())));
+  // shortcut: 分类、文件夹关联和 URL 元数据仍全量读取，量大时再缩小合并依赖并维护等价 URL 索引。
+  const metadata = syncPlanReadStatements(db);
+  const [categories, mappings, siteUrls] = await Promise.all([metadata[0].all(), metadata[2].all(),
+    db.prepare('SELECT id, url FROM sites ORDER BY url, id').all()]);
+  const data = { categories: categories.results || [], mappings: mappings.results || [], siteUrls: siteUrls.results || [] };
+  const readScope = buildSyncReadScope(client, snapshot, data);
+  const statements = syncPlanReadStatements(db, readScope);
+  const [sites, siteMappings, pendingSites] = await Promise.all([statements[1].all(), statements[3].all(), statements[4].all()]);
+  return { ...data, sites: sites.results || [], siteMappings: siteMappings.results || [], pendingSites: pendingSites.results || [], readScope };
 }
 
 export function buildBookmarkSyncStatements(db, plan, confirmedIds, iconApi) {

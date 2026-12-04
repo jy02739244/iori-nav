@@ -12,7 +12,7 @@ export function buildDownloadedBindings(prefix, snapshot, data, scopeIds, downlo
     const value = item?.chrome;
     if (!['folders', 'bookmarks'].includes(item?.kind) || !value
       || typeof value.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(value.id)
-      || value.id === snapshot.folderId || seen.has(value.id)
+      || (snapshot.folderIds || [snapshot.folderId]).includes(value.id) || seen.has(value.id)
       || typeof value.parentId !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(value.parentId)
       || !Number.isInteger(value.index) || value.index < 0
       || typeof item.projectId !== 'string' || !/^[1-9]\d*$/.test(item.projectId) || !Number.isSafeInteger(Number(item.projectId))) {

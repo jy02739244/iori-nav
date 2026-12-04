@@ -1,0 +1,48 @@
+name: 发布浏览器书签同步扩展
+
+on:
+  push:
+    tags:
+      - 'extension-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出扩展版本
+        uses: actions/checkout@v4
+
+      - name: 配置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: 校验发布标签
+        run: node -e "require('node:assert/strict').equal(process.env.GITHUB_REF_NAME, 'extension-v' + require('./extension/manifest.json').version)"
+
+      - name: 安装依赖并校验已提交的下载包
+        run: |
+          npm ci
+          npm run check
+
+      - name: 上传下载包并发布正式版本
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > "$RUNNER_TEMP/extension-release-notes.md" <<'NOTES'
+          支持 Chrome、Edge 等 Chromium 浏览器一个或多个书签文件夹的双向同步。
+
+          更新方法：等待同步结束，暂时关闭扩展，将 ZIP 解压并覆盖原目录，再开启扩展并点击「重新加载」。保留原目录和扩展即可保留授权码及同步记录，请勿卸载重装。
+
+          使用多文件夹同步前请先更新站点代码。已有单文件夹连接继续有效；更换已绑定范围需创建新的授权码并预览确认。
+          NOTES
+          gh release create "$GITHUB_REF_NAME" \
+            public/downloads/iori-nav-chrome.zip \
+            public/downloads/iori-nav-extension.json \
+            --verify-tag --latest --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/extension-release-notes.md"

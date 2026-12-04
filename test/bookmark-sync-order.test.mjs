@@ -35,7 +35,7 @@ test('排序开始前及自身移动期间的手动拖动均停止同步，保�
           return result;
         };
       }
-      await assert.rejects(f.sync(), /Chrome 书签已变化/);
+      await assert.rejects(f.sync(), /浏览器书签已变化/);
       assert.equal(hasChanged, true);
       assert.deepEqual(f.nodes.get('root').children, timing === '排序前' ? [c.id, a.id, b.id] : [c.id, b.id, a.id]);
       assert.deepEqual(f.storage.twoWayState, baseline);

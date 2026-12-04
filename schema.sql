@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS pending_sites (
   catelog_name TEXT,
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+CREATE INDEX IF NOT EXISTS idx_pending_sites_catelog_id ON pending_sites(catelog_id);
 
 -- 分类表
 CREATE TABLE IF NOT EXISTS category (

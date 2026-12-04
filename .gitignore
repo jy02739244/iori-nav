@@ -27,7 +27,10 @@ playwright/.cache/
 .codex/
 .claude/
 .kiro/
-.github/
+.github/*
+!.github/workflows/
+.github/workflows/*
+!.github/workflows/extension-release.yml
 .agent/
 .roo/
 .zcode/

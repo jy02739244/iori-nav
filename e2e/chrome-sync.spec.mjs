@@ -139,8 +139,9 @@ test('Chrome 扩展双向同步、隐私选项、冲突、删除模式与撤销�
       chrome.bookmarks.create({ parentId, title: '第一次导入', url: 'https://sync-native-e2e.example/first' }), folder.id);
     const options = await context.newPage();
     await options.goto(`chrome-extension://${extensionId}/options.html`);
-    await expect(options.locator('#deleteMode')).toHaveValue('confirm');
+    await expect(options.locator('#deleteMode')).toHaveValue('automatic');
     await expect(options.locator('#newBookmarkVisibility')).toHaveValue('private');
+    await expect(options.getByLabel('站点变更检查间隔')).toHaveValue('5');
     await expect(options.locator('#folder')).toContainText('iori-nav 测试文件夹');
     await options.selectOption('#folder', folder.id);
     await expect(options.locator('#createFolder')).toHaveCount(0);
@@ -150,6 +151,12 @@ test('Chrome 扩展双向同步、隐私选项、冲突、删除模式与撤销�
     await options.selectOption('#folder', folder.id);
     await options.click('button[type="submit"]');
     await expect(options.locator('#status')).toContainText('连接已保存');
+    expect(await worker.evaluate(async () => (await chrome.storage.local.get('config')).config.autoDelete)).toBe(true);
+    await options.selectOption('#deleteMode', 'confirm');
+    await options.click('button[type="submit"]');
+    await expect(options.locator('button[type="submit"]')).toBeEnabled();
+    await expect(options.locator('#status')).toContainText('连接已保存');
+    expect(await worker.evaluate(async () => (await chrome.storage.local.get('config')).config.autoDelete)).toBe(false);
     await options.click('#previewBtn');
     await expect(options.locator('#summary')).toContainText('将新增 1 项、更新 1 项');
     await expect(options.locator('#changes')).toContainText(`合并文件夹：${rootName}`);
@@ -169,10 +176,6 @@ test('Chrome 扩展双向同步、隐私选项、冲突、删除模式与撤销�
     expect(sameName[0].is_private).toBe(0);
     expect(sameName[0].sort_order).toBe(37);
 
-    await worker.evaluate(async id => chrome.bookmarks.update(id, { title: '自动改名', url: 'https://sync-native-e2e.example/changed' }), bookmark.id);
-    await expect.poll(async () => (await projectSites()).find(site => site.id === imported.id)?.name).toBe('自动改名');
-    expect((await projectSites()).find(site => site.id === imported.id).url).toBe('https://sync-native-e2e.example/changed');
-
     async function waitIdle() {
       await expect.poll(async () => options.evaluate(async () =>
         (await chrome.runtime.sendMessage({ action: 'state' })).data.running)).toBe(false);
@@ -181,6 +184,38 @@ test('Chrome 扩展双向同步、隐私选项、冲突、删除模式与撤销�
       await waitIdle();
       await worker.evaluate(async () => chrome.alarms.create('iori-sync-periodic', { when: Date.now() + 100 }));
     }
+    await waitIdle();
+    expect(await worker.evaluate(async () => (await chrome.alarms.get('iori-sync-periodic')).periodInMinutes)).toBe(5);
+    await worker.evaluate(() => {
+      globalThis.syncPollModes = [];
+      globalThis.syncPollFetch = fetch;
+      globalThis.fetch = async (url, options) => {
+        const response = await globalThis.syncPollFetch(url, options);
+        if (url.endsWith('/api/sync/bookmarks')) globalThis.syncPollModes.push(JSON.parse(options.body).mode);
+        return response;
+      };
+    });
+    await pollProject();
+    await expect.poll(async () => worker.evaluate(() => globalThis.syncPollModes)).toEqual(['version']);
+    await waitIdle();
+    expect(await worker.evaluate(() => globalThis.syncPollModes)).toEqual(['version']);
+    await worker.evaluate(() => { globalThis.fetch = globalThis.syncPollFetch; });
+
+    const interval = options.getByLabel('站点变更检查间隔');
+    await interval.selectOption('30');
+    await options.click('#refreshFolders');
+    await expect(options.locator('#refreshFolders')).toBeEnabled();
+    await expect(interval).toHaveValue('30');
+    await options.click('button[type="submit"]');
+    await expect(options.locator('#status')).toContainText('连接已保存');
+    expect(await worker.evaluate(async () => (await chrome.alarms.get('iori-sync-periodic')).periodInMinutes)).toBe(30);
+    await options.reload();
+    await expect(interval).toHaveValue('30');
+
+    await worker.evaluate(async id => chrome.bookmarks.update(id, { title: '自动改名', url: 'https://sync-native-e2e.example/changed' }), bookmark.id);
+    await expect.poll(async () => (await projectSites()).find(site => site.id === imported.id)?.name).toBe('自动改名');
+    expect((await projectSites()).find(site => site.id === imported.id).url).toBe('https://sync-native-e2e.example/changed');
+
     async function editProjectSite(id, changes) {
       await page.evaluate(async ({ id, changes }) => {
         const { data: current } = await (await fetch(`/api/config/${id}`)).json();
@@ -317,7 +352,7 @@ test('Chrome 扩展双向同步、隐私选项、冲突、删除模式与撤销�
     await pollProject();
     await expect.poll(async () => worker.evaluate(async () => (await chrome.storage.local.get('status')).status.pendingCount)).toBe(1);
     await options.click('#previewBtn');
-    await expect(options.locator('#deletions')).toContainText('从 Chrome 删除书签：项目新增书签');
+    await expect(options.locator('#deletions')).toContainText('从 浏览器 删除书签：项目新增书签');
     await options.locator('#deletions input').check();
     options.once('dialog', dialog => dialog.accept());
     await options.click('#applyBtn');

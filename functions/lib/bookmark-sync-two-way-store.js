@@ -1,8 +1,12 @@
 import { buildFaviconUrl } from './utils';
 import { buildSyncFolderStatements } from './bookmark-sync-folder-store';
 import { buildBookmarkSyncStatements } from './bookmark-sync-store';
+import { syncError } from './bookmark-sync-model';
 
-function siteActionChunks(plan, iconApi) {
+// db.batch() 只占一次 D1 查询额度；这里独立控制常规批次的写入语句数。
+const SYNC_WRITE_STATEMENT_LIMIT = 24;
+
+function siteActionChunks(plan, iconApi, statementBudget, allowOversizedGroup) {
   const groups = new Map();
   for (const action of plan.siteActions) {
     const key = action.urlGroup ?? action.key;
@@ -11,7 +15,7 @@ function siteActionChunks(plan, iconApi) {
     site.logo = action.action === 'add' ? buildFaviconUrl(action.url, null, iconApi) : null;
     groups.get(key).push({ site, bytes: new TextEncoder().encode(JSON.stringify(site)).byteLength + 1 });
   }
-  const chunks = [];
+  let chunks = [];
   let chunk = [];
   let bytes = 2;
   let count = 0;
@@ -20,15 +24,25 @@ function siteActionChunks(plan, iconApi) {
     const size = group.reduce((sum, item) => sum + item.bytes, 0);
     if (count && (count + group.length > 200 || totalBytes + size > 1500000)) break;
     // 依赖组不能拆成多次提交，大组只拆 SQL 绑定，仍在同一 D1 事务内写入。
+    const nextChunks = [...chunks];
+    let nextChunk = [...chunk];
+    let nextBytes = bytes;
     for (const item of group) {
-      if (chunk.length && (chunk.length >= 200 || bytes + item.bytes > 1500000)) {
-        chunks.push(chunk);
-        chunk = [];
-        bytes = 2;
+      if (nextChunk.length && (nextChunk.length >= 200 || nextBytes + item.bytes > 1500000)) {
+        nextChunks.push(nextChunk);
+        nextChunk = [];
+        nextBytes = 2;
       }
-      chunk.push(item.site);
-      bytes += item.bytes;
+      nextChunk.push(item.site);
+      nextBytes += item.bytes;
     }
+    const statements = [...nextChunks, nextChunk].reduce((total, actions) => total + Number(actions.length > 0)
+      + Number(actions.some(item => item.action === 'update')) + Number(actions.some(item => item.action === 'add')), 0);
+    // 超预算的依赖组独占一批，否则下次重试仍无法提交。
+    if (statements > statementBudget && (!allowOversizedGroup || count)) break;
+    chunks = nextChunks;
+    chunk = nextChunk;
+    bytes = nextBytes;
     count += group.length;
     totalBytes += size;
   }
@@ -36,11 +50,35 @@ function siteActionChunks(plan, iconApi) {
   return { chunks, count };
 }
 
-export function buildTwoWaySyncStatements(db, plan, confirmedIds, iconApi) {
-  const folders = plan.categoryActions.slice(0, 8);
-  const statements = buildSyncFolderStatements(db, folders);
-  if (folders.length < plan.categoryActions.length) return { statements, hasMore: true };
-  const { chunks, count } = siteActionChunks(plan, iconApi);
+export function buildTwoWaySyncStatements(db, plan, confirmedIds, iconApi, statementBudget = SYNC_WRITE_STATEMENT_LIMIT) {
+  const statements = [];
+  function partial() {
+    if (!statements.length) throw syncError('单组同步写入超过单批语句预算', 413);
+    return { statements, hasMore: true };
+  }
+  function append(next, allowOversizedGroup = false) {
+    if (next.length && statements.length + next.length > statementBudget
+      && (!allowOversizedGroup || statements.length)) return false;
+    statements.push(...next);
+    return true;
+  }
+  // 分类创建/更新与其关联一起提交，避免低预算下反复重做未保存基线的操作。
+  for (let index = 0; index < plan.categoryActions.length; index++) {
+    const folder = plan.categoryActions[index];
+    const next = plan.categoryActions[index + 1];
+    const actions = [folder];
+    if (folder.mergeGroup !== undefined) {
+      while (plan.categoryActions[index + 1]?.mergeGroup === folder.mergeGroup) {
+        actions.push(plan.categoryActions[++index]);
+      }
+    } else if (['create', 'update'].includes(folder.kind) && next?.kind === 'map') {
+      actions.push(next);
+      index++;
+    }
+    // 超预算的递归合并独占一批，不能拆开或永远延后。
+    if (!append(buildSyncFolderStatements(db, actions), folder.mergeGroup !== undefined)) return partial();
+  }
+  const { chunks, count } = siteActionChunks(plan, iconApi, statementBudget - statements.length, statements.length === 0);
   // 计划已校验最终网址归属，API 的事务内快照保护阻止并发写入使计划失效。
   for (const actions of chunks) {
     const updates = actions.filter(item => item.action === 'update');
@@ -82,20 +120,22 @@ export function buildTwoWaySyncStatements(db, plan, confirmedIds, iconApi) {
         .bind(JSON.stringify(actions)));
     }
   }
-  if (count < plan.siteActions.length) return { statements, hasMore: true };
+  if (count < plan.siteActions.length) return partial();
+  const deletions = [];
   const bookmarkDeletions = plan.pendingDeletions.filter(item => item.kind === 'bookmark' && confirmedIds.has(item.id));
   if (bookmarkDeletions.length) {
-    statements.push(db.prepare('DELETE FROM sites WHERE id IN (SELECT value FROM json_each(?))')
+    deletions.push(db.prepare('DELETE FROM sites WHERE id IN (SELECT value FROM json_each(?))')
       .bind(JSON.stringify(bookmarkDeletions.map(item => item.localId))));
-    statements.push(db.prepare('DELETE FROM bookmark_sync_sites WHERE sync_key IN (SELECT value FROM json_each(?))')
+    deletions.push(db.prepare('DELETE FROM bookmark_sync_sites WHERE sync_key IN (SELECT value FROM json_each(?))')
       .bind(JSON.stringify(bookmarkDeletions.map(item => item.key))));
   }
   const folderDeletions = buildBookmarkSyncStatements(db, { categoryActions: [], siteActions: [],
     pendingDeletions: plan.pendingDeletions.filter(item => item.kind === 'folder'), twoWay: true }, confirmedIds, iconApi);
-  statements.push(...folderDeletions.statements);
-  if (plan.orphanSiteKeys.length) statements.push(db.prepare('DELETE FROM bookmark_sync_sites WHERE sync_key IN (SELECT value FROM json_each(?))')
+  deletions.push(...folderDeletions.statements);
+  if (plan.orphanSiteKeys.length) deletions.push(db.prepare('DELETE FROM bookmark_sync_sites WHERE sync_key IN (SELECT value FROM json_each(?))')
     .bind(JSON.stringify(plan.orphanSiteKeys)));
-  if (plan.orphanFolderKeys.length) statements.push(db.prepare('DELETE FROM bookmark_sync_folders WHERE sync_key IN (SELECT value FROM json_each(?))')
+  if (plan.orphanFolderKeys.length) deletions.push(db.prepare('DELETE FROM bookmark_sync_folders WHERE sync_key IN (SELECT value FROM json_each(?))')
     .bind(JSON.stringify(plan.orphanFolderKeys)));
+  if (!append(deletions)) return partial();
   return { statements, hasMore: false };
 }

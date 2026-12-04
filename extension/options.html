@@ -9,58 +9,149 @@
 </head>
 <body>
   <main>
-    <h1>iori-nav 书签同步</h1>
-    <p>让 Chrome 与导航站的书签双向同步，双方的新增和修改都会同步到另一边。</p>
-    <p class="hint">范围为所选 Chrome 文件夹及对应的项目分类，包含全部子级。删除可选确认或自动同步，同时修改同一字段时由你选择保留哪一边。</p>
-    <form id="connectionForm">
-      <label for="siteUrl">站点地址</label>
-      <input id="siteUrl" type="url" placeholder="https://nav.example.com" required autocomplete="url">
-      <label for="token">授权码</label>
-      <input id="token" type="password" placeholder="在项目后台「设置 → 同步」中生成" required autocomplete="off">
-      <label for="folder">参与同步的 Chrome 文件夹</label>
-      <select id="folder" required></select>
-      <p class="hint">这里直接列出浏览器里的书签文件夹，你无需查找电脑上的文件路径。包括所选文件夹的全部子文件夹。</p>
-      <div class="actions">
-        <button id="refreshFolders" type="button" class="secondary">刷新列表</button>
+    <header class="hero">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 6.5h11a2 2 0 0 1 2 2v5m0 9.5v3l-7-4-7 4V8.5a2 2 0 0 1 2-2Z"/>
+          <path d="M16 15h11m-3-3 3 3-3 3m3 3H16m3-3-3 3 3 3"/>
+        </svg>
       </div>
-      <label for="deleteMode">删除同步方式</label>
-      <select id="deleteMode">
-        <option value="confirm">确认后同步删除（默认）</option>
-        <option value="automatic">自动同步删除（双向）</option>
-      </select>
-      <p class="hint">开启自动删除后，一边删除或移出同步范围，另一边也会自动删除。同步根目录和仍有未同步内容的文件夹会保留。</p>
-      <label for="newBookmarkVisibility">新同步书签可见性</label>
-      <select id="newBookmarkVisibility">
-        <option value="private">私密（默认）</option>
-        <option value="public">公开</option>
-      </select>
-      <p class="hint">只影响后续新建的同步分类和书签，已有隐私设置保留。私密分类内的书签仍为私密。</p>
-      <div class="actions">
-        <button type="submit">保存连接</button>
-        <button id="disconnect" type="button" class="secondary">断开本机连接</button>
+      <div class="hero-copy">
+        <p class="eyebrow">IORI NAV <span aria-hidden="true">/</span> 浏览器扩展</p>
+        <h1>书签同步</h1>
+        <p>在浏览器与导航站之间双向同步书签。</p>
+      </div>
+      <span class="browser-label">Chrome / Edge</span>
+    </header>
+
+    <form id="connectionForm" class="setup">
+      <section class="panel" aria-labelledby="connectionTitle">
+        <header class="panel-heading">
+          <span class="step" aria-hidden="true">01</span>
+          <div>
+            <h2 id="connectionTitle">连接与范围</h2>
+            <p class="hint">连接导航站，选择要同步的书签文件夹。</p>
+          </div>
+        </header>
+        <div class="fields pair-fields">
+          <div class="field">
+            <label for="siteUrl">站点地址</label>
+            <input id="siteUrl" type="url" placeholder="https://nav.example.com" required autocomplete="url">
+          </div>
+          <div class="field">
+            <label for="token">授权码</label>
+            <input id="token" type="password" placeholder="站点后台 → 设置 → 同步" required autocomplete="off">
+          </div>
+        </div>
+        <div class="field scope-field">
+          <label for="folder">参与同步的浏览器书签文件夹</label>
+          <select id="folder" multiple size="7" required aria-describedby="folderHint"></select>
+          <p id="folderHint" class="hint">按住 Ctrl（macOS 为 Command）多选，Shift 连续选择。同步包含全部子文件夹；父子同时选中时只同步一次。更换已绑定的范围需使用新授权码。</p>
+          <div class="actions">
+            <button id="refreshFolders" type="button" class="secondary">刷新列表</button>
+            <button id="loadCategories" type="button" class="secondary">从站点选择分类</button>
+          </div>
+        </div>
+        <div id="bootstrap" hidden>
+          <h3>从站点初始化书签</h3>
+          <div class="fields">
+            <div class="field">
+              <label for="destination">站点分类存放位置</label>
+              <select id="destination" aria-describedby="destinationHint"></select>
+              <p id="destinationHint" class="hint">可选择书签栏或其他书签。所选分类会下载到新文件夹，原有书签保留；已有连接需使用新授权码。</p>
+            </div>
+            <div class="field">
+              <label for="projectCategories">参与同步的站点分类</label>
+              <select id="projectCategories" multiple size="7" aria-describedby="categoriesHint"></select>
+              <p id="categoriesHint" class="hint">可多选顶层分类，自动包含全部子级。</p>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="selectAllCategories" type="button" class="secondary">全选分类</button>
+            <button id="bootstrapBtn" type="button">创建分类文件夹并保存连接</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="preferencesTitle">
+        <header class="panel-heading">
+          <span class="step" aria-hidden="true">02</span>
+          <div>
+            <h2 id="preferencesTitle">同步偏好</h2>
+            <p class="hint">设置删除规则、可见性和检查间隔。</p>
+          </div>
+        </header>
+        <div class="fields preferences">
+          <div class="field">
+            <label for="deleteMode">删除同步方式</label>
+            <select id="deleteMode" aria-describedby="deleteModeHint">
+              <option value="automatic">自动同步删除（双向，默认）</option>
+              <option value="confirm">确认后同步删除</option>
+            </select>
+            <p id="deleteModeHint" class="hint">自动模式下，一边删除或移出范围，另一边也会删除。若想逐项确认，请选「确认后同步删除」。</p>
+          </div>
+          <div class="field">
+            <label for="newBookmarkVisibility">新同步书签可见性</label>
+            <select id="newBookmarkVisibility" aria-describedby="visibilityHint">
+              <option value="private">私密（默认）</option>
+              <option value="public">公开</option>
+            </select>
+            <p id="visibilityHint" class="hint">只影响后续新建的分类和书签。已有内容的可见性不变，私密分类内的书签仍为私密。</p>
+          </div>
+          <div class="field">
+            <label for="pollInterval">站点变更检查间隔</label>
+            <select id="pollInterval" aria-describedby="pollIntervalHint">
+              <option value="5">5 分钟（默认）</option>
+              <option value="10">10 分钟</option>
+              <option value="30">30 分钟</option>
+              <option value="60">60 分钟</option>
+            </select>
+            <p id="pollIntervalHint" class="hint">保存后生效，只影响站点轮询。本机书签修改仍会主动同步。</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="save-bar">
+        <p id="status" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button type="submit">保存连接</button>
+          <button id="disconnect" type="button" class="secondary">断开本机连接</button>
+        </div>
       </div>
     </form>
-    <p id="status" role="status" aria-live="polite"></p>
-    <section>
-      <h2>预览与同步</h2>
-      <p class="hint">首次确认后自动同步新增、改名、网址修改、移动和顺序变化。同级同名文件夹直接合并，已有同网址书签保留，项目里的描述、图标和隐私设置会保留。</p>
-      <button id="previewBtn" type="button" class="secondary">预览合并</button>
+
+    <section class="panel sync-panel" aria-labelledby="syncTitle">
+      <header class="preview-heading">
+        <div class="panel-heading">
+          <span class="step" aria-hidden="true">03</span>
+          <div>
+            <h2 id="syncTitle">预览与同步</h2>
+            <p class="hint">先检查合并内容，再确认同步。首次确认后开启自动同步。</p>
+          </div>
+        </div>
+        <button id="previewBtn" type="button" class="secondary">预览合并</button>
+      </header>
       <div id="preview" hidden>
         <p id="summary"></p>
         <ul id="changes"></ul>
         <details id="skippedWrap" hidden><summary id="skippedSummary"></summary><ul id="skipped"></ul></details>
-        <div id="conflictsWrap" hidden>
+        <div id="conflictsWrap" class="review-group" hidden>
           <h3>双方修改冲突</h3>
-          <p class="hint">请选择保留 Chrome 或项目的值。未选择的内容暂不同步，其他内容可以继续同步。</p>
+          <p class="hint">请选择保留浏览器或项目的值。未选择的内容暂不同步，其他内容可以继续同步。</p>
           <div id="conflicts"></div>
         </div>
-        <div id="deletionsWrap" hidden>
+        <div id="deletionsWrap" class="review-group" hidden>
           <h3 id="deletionsTitle">待确认删除</h3>
-          <p id="deletionsHint" class="hint">一边删除或移出范围后，另一边默认保留。勾选后才会删除；仍有内容的文件夹会保留。</p>
+          <p id="deletionsHint" class="hint"></p>
           <div id="deletions"></div>
         </div>
         <button id="applyBtn" type="button">确认合并并开启双向同步</button>
       </div>
+    </section>
+
+    <section class="updates" aria-labelledby="updateTitle">
+      <h2 id="updateTitle">扩展更新</h2>
+      <a id="updateReleases" target="_blank" rel="noopener noreferrer">GitHub 发布页</a>
     </section>
   </main>
 </body>

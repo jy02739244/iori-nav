@@ -10,6 +10,19 @@ function hasGeneratedSuffix(name, original) {
     .slice(0, INPUT_LIMITS.categoryName - suffix.length).replace(/[\uD800-\uDBFF]$/, '') + suffix);
 }
 
+export function hasNestedSyncRoots(rootIds, parentOf) {
+  if (rootIds.size < 2) return false;
+  const visited = new Set();
+  for (const rootId of rootIds) {
+    for (let parent = parentOf(rootId); parent; parent = parentOf(parent)) {
+      if (parent !== rootId && rootIds.has(parent)) return true;
+      if (visited.has(parent)) break;
+      visited.add(parent);
+    }
+  }
+  return false;
+}
+
 // 独立记录来源，合并分类不会让另一个文件夹失去同步关联。
 export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canEditExisting = false, newItemsPrivate = true,
   { ignoredIds = new Set(), protectedCategoryIds = new Set() } = {}) {
@@ -95,9 +108,9 @@ export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canE
         && resolve(intended?.parent ?? row.parent) === resolve(parent);
     });
 
-  function merge(source, target) {
-    // 先搬到目标父级，下一条语句才合并重名子级；各批次都保持有效树结构。
-    actions.push({ kind: 'merge', fromId: source.ref, target: target.ref });
+  function merge(source, target, mergeGroup) {
+    // 父级搬迁后无法在下批重算出所有重名子级，递归操作必须一起提交。
+    actions.push({ kind: 'merge', fromId: source.ref, target: target.ref, mergeGroup });
     redirects.set(source.ref, target.ref);
     nodes.delete(source.ref);
     for (const mapping of mappingByKey.values()) {
@@ -112,7 +125,7 @@ export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canE
     for (const child of children) {
       if (!nodes.has(child.ref)) continue;
       const sibling = findSibling(child.catelog, target.ref, child.ref);
-      if (sibling) merge(child, sibling);
+      if (sibling) merge(child, sibling, mergeGroup);
     }
   }
 
@@ -127,8 +140,10 @@ export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canE
     }
     const parentTarget = folder.parentId ? resolve(targets.get(folder.parentId)) : 0;
     const { old, parent, name, isOwned, shared, changesCategory } = desiredFolder(folder, row, mapping, parentTarget);
-    let target = findSibling(name, parent, row?.ref);
+    // 按 ID 选择的根分类各自保留，重名不能改变初始化的关联。
+    let target = snapshot.projectRoots?.[folder.id] && row ? null : findSibling(name, parent, row?.ref);
     const mutationsBefore = actions.length;
+    let mergeGroup;
     if (target && row && !shared) {
       // 父级合并会递归移动、合并子级，来源和目标的待处理内容都必须保留。
       if (protectedNodes.has(row.ref) || protectedNodes.has(target.ref)) {
@@ -137,7 +152,8 @@ export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canE
         skipped.push({ id: folder.id, name: folder.name, reason: '分类内有待处理内容，合并已延后' });
         continue;
       }
-      merge(row, target);
+      mergeGroup = row.ref;
+      merge(row, target, mergeGroup);
     } else if (!target) {
       if (row && (!changesCategory || !shared)) {
         target = row;
@@ -161,7 +177,7 @@ export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canE
     const storedFolder = { id: old.id, name: old.name, parentId: old.parentId, index: old.index };
     if (!mapping || mapping.category_id !== target.ref || JSON.stringify(storedFolder) !== data
       || old.parentCategoryId !== parentTarget || actions.length > mutationsBefore) {
-      actions.push({ kind: 'map', key, target: target.ref, parentSource: parentTarget, data });
+      actions.push({ kind: 'map', key, target: target.ref, parentSource: parentTarget, data, mergeGroup });
       const action = target !== row && (row || typeof target.ref === 'number' || target.ref !== key) ? 'merge' : row ? 'update' : 'add';
       details.push({ id: folder.id, kind: 'folder', name: target.catelog, action });
     }
@@ -171,5 +187,6 @@ export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canE
     if (intendedRef !== target.ref) redirects.set(intendedRef, target.ref);
     if (row) intendedNodes.delete(row.ref);
   }
-  return { actions, details, deferredIds, skipped, mappings: originalMappings, targets, resolve };
+  return { actions, details, deferredIds, skipped, mappings: originalMappings, targets, resolve,
+    parentOf: ref => nodes.get(ref)?.parent };
 }

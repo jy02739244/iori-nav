@@ -1,16 +1,12 @@
-import { flattenBookmarkFolder, snapshotDigest } from './bookmark-tree.js';
+import { getBookmarkFolderIds, readBookmarkSnapshot, snapshotDigest } from './bookmark-tree.js';
+import { copyBrowserLinks } from './sync-merge.js';
 
 export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, isCurrent) {
   const aliases = new Map();
-  const links = { folders: {}, bookmarks: {} };
-  for (const kind of ['folders', 'bookmarks']) {
-    for (const [chromeId, projectId] of Object.entries(plan.links[kind])) {
-      if (!chromeId.startsWith('remote-')) links[kind][chromeId] = projectId;
-    }
-  }
-  const subtree = await chrome.bookmarks.getSubTree(config.folderId);
-  const start = flattenBookmarkFolder(subtree[0], config.sourceId);
-  if (await snapshotDigest(start) !== plan.chromeDigest) throw new Error('Chrome 书签已变化，请重新预览');
+  const links = copyBrowserLinks(plan.links);
+  const rootIds = new Set(getBookmarkFolderIds(config));
+  const start = await readBookmarkSnapshot(config);
+  if (await snapshotDigest(start) !== plan.chromeDigest) throw new Error('浏览器书签已变化，请重新预览');
   const expectedChildren = new Map(start.folders.map(folder => [folder.id, []]));
   for (const item of [...start.folders, ...start.bookmarks]) {
     if (item.parentId !== null) expectedChildren.get(item.parentId).push(item);
@@ -22,7 +18,7 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
     const children = await chrome.bookmarks.getChildren(parentId);
     const expected = expectedChildren.get(parentId);
     if (!expected || expected.length !== children.length || children.some((child, index) => child.id !== expected[index])) {
-      throw new Error('Chrome 书签已变化，请重新预览');
+      throw new Error('浏览器书签已变化，请重新预览');
     }
     return children;
   }
@@ -40,7 +36,7 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
     let currentId = id;
     const seen = new Set();
     while (currentId && !seen.has(currentId)) {
-      if (currentId === config.folderId) return;
+      if (rootIds.has(currentId)) return;
       seen.add(currentId);
       const [node] = await chrome.bookmarks.get(currentId);
       currentId = node?.parentId;
@@ -52,9 +48,9 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
     const [node] = await chrome.bookmarks.get(action.id);
     const expected = action.expected;
     if (expected && (node.title !== expected.name || node.url !== expected.url
-      || action.id !== config.folderId && (node.parentId !== expected.parentId
+      || !rootIds.has(action.id) && (node.parentId !== expected.parentId
         || node.index !== expectedChildren.get(node.parentId)?.indexOf(node.id)))) {
-      throw new Error('Chrome 书签已变化，请重新预览');
+      throw new Error('浏览器书签已变化，请重新预览');
     }
     return node;
   }
@@ -103,7 +99,7 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
       if (action.changes.name !== undefined) changes.title = action.changes.name;
       if (action.kind === 'bookmark' && action.changes.url !== undefined) changes.url = action.changes.url;
       if (Object.keys(changes).length) node = await chrome.bookmarks.update(node.id, changes);
-      if (parentId && action.id !== config.folderId && node.parentId !== parentId) {
+      if (parentId && !rootIds.has(action.id) && node.parentId !== parentId) {
         await checkOrder(node.parentId);
         await checkOrder(parentId);
         const oldParentId = node.parentId;
@@ -130,6 +126,7 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
   const preservedDeletions = [];
   for (const deletion of deletions) {
     if (!(await isCurrent())) throw new Error('连接已更改，同步已停止');
+    if (rootIds.has(deletion.chromeId)) throw new Error('同步根文件夹不能删除');
     const node = await checkExpected({ id: deletion.chromeId, expected: deletion.expected });
     await checkOrder(node.parentId);
     if (node.url === undefined && (await checkOrder(node.id)).length) {
@@ -164,7 +161,7 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
     const items = siblings.get(parentId) || [];
     const expected = new Map(items.map(item => [item.id, item]));
     if (items.length !== children.length || children.some(child => !expected.has(child.id))) {
-      throw new Error('Chrome 书签已变化，请重新预览');
+      throw new Error('浏览器书签已变化，请重新预览');
     }
     const movable = items.filter(item => !item.isProtected).sort((a, b) => a.index - b.index
       || Number(b.isChanged) - Number(a.isChanged));
@@ -172,7 +169,7 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
     const desired = children.map(child => expected.get(child.id).isProtected ? child.id : movable[next++].id);
     async function moveTo(id, index) {
       const item = expected.get(id);
-      if (!item || item.isProtected) throw new Error('Chrome 书签已变化，请重新预览');
+      if (!item || item.isProtected) throw new Error('浏览器书签已变化，请重新预览');
       if (!(await isCurrent())) throw new Error('连接已更改，同步已停止');
       await checkExpected({ id, expected: item });
       const node = await chrome.bookmarks.move(id, { parentId, ...(index === undefined ? {} : { index }) });

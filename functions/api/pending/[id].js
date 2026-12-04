@@ -1,5 +1,5 @@
 // functions/api/pending/[id].js
-import { isAdminAuthenticated, errorResponse, jsonResponse, markHomeCacheDirty, normalizeSortOrder } from '../../_middleware';
+import { isAdminAuthenticated, errorResponse, jsonResponse, clearGraphCache, markHomeCacheDirty, normalizeSortOrder } from '../../_middleware';
 import { buildFaviconUrl, getUrlMatchCandidates, normalizeUrlForStorage } from '../../lib/utils';
 import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName, normalizeBookmarkUrl } from '../../lib/validators';
 
@@ -120,6 +120,9 @@ export async function onRequestDelete(context) {
     if (result?.meta?.changes === 0) {
       return errorResponse('Pending config not found', 404);
     }
+
+    // 驳回可能解除同步分类的删除保护，只更新 D1 版本，不写 KV 脏标记。
+    await clearGraphCache(env);
 
     return jsonResponse({
       code: 200,

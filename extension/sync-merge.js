@@ -10,12 +10,23 @@ const fieldsFor = kind => kind === 'bookmarks' ? ['name', 'url', 'parentId', 'in
 const fieldLabels = { name: '名称', url: '网址', parentId: '位置', index: '顺序' };
 const byId = items => new Map((items || []).map(item => [item.id, item]));
 
+export function copyBrowserLinks(links) {
+  const forKind = kind => Object.fromEntries(Object.entries(links?.[kind] || {}).filter(([id]) => !id.startsWith('remote-')));
+  return { folders: forKind('folders'), bookmarks: forKind('bookmarks') };
+}
+
 export function buildSyncMerge(chromeSnapshot, project, previous = {}, resolutions = {}) {
-  const links = { folders: { ...previous.links?.folders }, bookmarks: { ...previous.links?.bookmarks } };
+  const rootIds = new Set(chromeSnapshot.folderIds || [chromeSnapshot.folderId]);
+  const permanentIds = new Set(chromeSnapshot.permanentFolderIds || (chromeSnapshot.rootIsPermanent ? [chromeSnapshot.folderId] : []));
+  const links = copyBrowserLinks(previous.links);
   for (const kind of ['folders', 'bookmarks']) {
     for (const binding of project.bindings[kind]) links[kind][binding.chromeId] = binding.projectId;
   }
-  if (project.rootId) links.folders[chromeSnapshot.folderId] = project.rootId;
+  if (project.rootIds) {
+    for (const [chromeId, projectId] of Object.entries(project.rootIds)) {
+      if (projectId) links.folders[chromeId] = projectId;
+    }
+  } else if (project.rootId) links.folders[chromeSnapshot.folderId] = project.rootId;
   const chrome = { folders: byId(chromeSnapshot.folders), bookmarks: byId(chromeSnapshot.bookmarks) };
   const remote = { folders: byId(project.folders), bookmarks: byId(project.bookmarks) };
   const actions = [];
@@ -29,7 +40,7 @@ export function buildSyncMerge(chromeSnapshot, project, previous = {}, resolutio
     return field === 'index' ? `第 ${value + 1} 项` : value;
   }
   for (const folder of chromeSnapshot.folders) {
-    if (links.folders[folder.id] || folder.id === chromeSnapshot.folderId) continue;
+    if (links.folders[folder.id] || rootIds.has(folder.id)) continue;
     const parentId = links.folders[folder.parentId];
     const match = project.folders.find(item => item.parentId === parentId && item.name === folder.name.trim());
     if (match) links.folders[folder.id] = match.id;
@@ -92,7 +103,7 @@ export function buildSyncMerge(chromeSnapshot, project, previous = {}, resolutio
       if (!projectId) continue;
       const projectItem = remote[kind].get(projectId);
       if (!projectItem) {
-        if (current.id === chromeSnapshot.folderId) continue;
+        if (rootIds.has(current.id)) continue;
         ignoreIds.add(current.id);
         pendingDeletions.push({ id: `chrome:${current.id}`, chromeId: current.id,
           kind: kind === 'folders' ? 'folder' : 'bookmark', name: current.name, url: current.url,
@@ -112,7 +123,7 @@ export function buildSyncMerge(chromeSnapshot, project, previous = {}, resolutio
       const changes = {};
       let isConflicted = false;
       for (const field of fieldsFor(kind)) {
-        if (current.id === chromeSnapshot.folderId && chromeSnapshot.rootIsPermanent && field === 'name') {
+        if (permanentIds.has(current.id) && field === 'name') {
           if (c.name !== p.name) skipped.push({ name: current.name, reason: 'Chrome 内置根文件夹名称不能修改，保留浏览器名称', direction: 'chrome' });
           continue;
         }
@@ -160,7 +171,7 @@ export function buildSyncMerge(chromeSnapshot, project, previous = {}, resolutio
 
 export function buildSyncBaseline(chrome, project, links, previous = {}, preservedIds = []) {
   const next = { chrome: { folders: [...chrome.folders], bookmarks: [...chrome.bookmarks] },
-    project: { folders: [...project.folders], bookmarks: [...project.bookmarks] }, links };
+    project: { folders: [...project.folders], bookmarks: [...project.bookmarks] }, links: copyBrowserLinks(links) };
   const preserved = new Set(preservedIds);
   for (const kind of ['folders', 'bookmarks']) {
     // 两边分别记录实际完成的状态，别名、跳过项导致的索引差异也不会被吞掉。

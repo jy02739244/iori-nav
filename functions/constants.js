@@ -18,11 +18,11 @@
  */
 
 // 数据库 Schema 版本 - 修改此值会触发迁移
-// v11：在删除事务中校验预览状态，并回滚过期计划
-export const SCHEMA_VERSION = 'v11';
+// v12：待审核站点按同步分类读取时使用索引
+export const SCHEMA_VERSION = 'v12';
 
 // 上一个数据库 Schema 版本 - 仅用于首次迁移成功后 best-effort 清理旧迁移标记
-export const PREVIOUS_SCHEMA_VERSION = 'v10';
+export const PREVIOUS_SCHEMA_VERSION = 'v11';
 
 // 首页 HTML 缓存版本 - 修改此值会强制刷新首页缓存
 // v42：TTL 从 30 天缩短到 6 小时。缓存键还带 D1 generation，数据写入后轮换。
@@ -118,6 +118,7 @@ CREATE INDEX IF NOT EXISTS idx_sites_sort_order ON sites(sort_order);
 CREATE INDEX IF NOT EXISTS idx_sites_private_sort ON sites(is_private, sort_order);
 CREATE INDEX IF NOT EXISTS idx_sites_catelog_name ON sites(catelog_name);
 CREATE INDEX IF NOT EXISTS idx_sites_url ON sites(url);
+CREATE INDEX IF NOT EXISTS idx_pending_sites_catelog_id ON pending_sites(catelog_id);
 `;
 
 // 字体映射表

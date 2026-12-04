@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 const source = path.join(__dirname, '..', 'extension');
 const output = path.join(__dirname, '..', 'public', 'downloads', 'iori-nav-chrome.zip');
+const versionOutput = path.join(path.dirname(output), 'iori-nav-extension.json');
 const table = Array.from({ length: 256 }, (_, value) => {
   for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
   return value >>> 0;
@@ -16,7 +17,9 @@ function crc32(bytes) {
 }
 assert.equal(crc32(Buffer.from('123456789')), 0xcbf43926);
 const names = fs.readdirSync(source).filter(name => /\.(js|json|html|css|md)$/.test(name)).sort();
-assert.equal(JSON.parse(fs.readFileSync(path.join(source, 'manifest.json'), 'utf8')).manifest_version, 3);
+const manifest = JSON.parse(fs.readFileSync(path.join(source, 'manifest.json'), 'utf8'));
+assert.equal(manifest.manifest_version, 3);
+const versionInfo = JSON.stringify({ version: manifest.version }, null, 2) + '\n';
 const local = [];
 const directory = [];
 let offset = 0;
@@ -57,9 +60,12 @@ const archive = Buffer.concat([...local, central, end]);
 if (process.argv.includes('--check')) {
   assert.ok(fs.existsSync(output) && fs.readFileSync(output).equals(archive),
     '扩展下载包与源码不同步，请运行 npm run build:extension 并一并提交 ZIP');
-  console.log('Chrome 扩展下载包与源码一致。');
+  assert.ok(fs.existsSync(versionOutput) && fs.readFileSync(versionOutput, 'utf8') === versionInfo,
+    '扩展版本信息与源码不同步，请运行 npm run build:extension 并一并提交版本 JSON');
+  console.log('浏览器扩展下载包、版本信息与源码一致。');
 } else {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, archive);
-  console.log(`Chrome 扩展已打包：${path.relative(path.join(__dirname, '..'), output)}`);
+  fs.writeFileSync(versionOutput, versionInfo);
+  console.log(`浏览器扩展 ${manifest.version} 已打包：${path.relative(path.join(__dirname, '..'), output)}`);
 }
