@@ -17,11 +17,10 @@
     const cardSettings = isMobilePreview ? {
       gridCols: shared.getRadioValue(refs.mobileGridColsRadios, current.mobile_layout_grid_cols || '3'),
       cardStyle: current.mobile_layout_card_style || 'style2',
+      backgroundTransparency: shared.getPreviewInputValue(refs.mobileBackgroundTransparencyRange, current.mobile_layout_background_transparency ?? '0'),
       hideCardDesc: !!refs.mobileHideDescSwitch?.checked,
       hideCardLinks: !!refs.mobileHideLinksSwitch?.checked,
       hideCardCategory: !!refs.mobileHideCategorySwitch?.checked,
-      frosted: !!refs.mobileFrostedGlassSwitch?.checked,
-      frostedIntensity: shared.getPreviewInputValueOrDefault(refs.mobileFrostedGlassIntensityRange, current.mobile_layout_frosted_glass_intensity, '15'),
       cardRadius: shared.getPreviewInputValueOrDefault(refs.mobileCardRadiusInput, current.mobile_layout_card_border_radius, '12'),
       cardTitleFont: shared.getPreviewInputValue(refs.mobileCardTitleFontInput, current.mobile_card_title_font || ''),
       cardTitleSize: shared.getPreviewInputValueOrDefault(refs.mobileCardTitleSizeInput, current.mobile_card_title_size, '13'),
@@ -32,11 +31,10 @@
     } : {
       gridCols: shared.getRadioValue(refs.gridColsRadios, current.layout_grid_cols || '4'),
       cardStyle: current.layout_card_style || 'style1',
+      backgroundTransparency: shared.getPreviewInputValue(refs.backgroundTransparencyRange, current.layout_background_transparency ?? '0'),
       hideCardDesc: !!refs.hideDescSwitch?.checked,
       hideCardLinks: !!refs.hideLinksSwitch?.checked,
       hideCardCategory: !!refs.hideCategorySwitch?.checked,
-      frosted: !!refs.frostedGlassSwitch?.checked,
-      frostedIntensity: shared.getPreviewInputValueOrDefault(refs.frostedGlassIntensityRange, current.layout_frosted_glass_intensity, '15'),
       cardRadius: shared.getPreviewInputValueOrDefault(refs.cardRadiusInput, current.layout_card_border_radius, '12'),
       cardTitleFont: shared.getPreviewInputValue(refs.cardTitleFontInput, current.card_title_font || ''),
       cardTitleSize: shared.getPreviewInputValueOrDefault(refs.cardTitleSizeInput, current.card_title_size, '14'),
@@ -74,7 +72,6 @@
           || window.IoriWallpaperDefaults?.resolveWallpaperUrl?.('', style)
           || '';
       })(),
-      bgBlur: !!refs.bgBlurSwitch?.checked,
       bgBlurIntensity: shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityRange, current.layout_bg_blur_intensity, '0'),
       titleFont: shared.getPreviewInputValue(refs.homeTitleFontInput, current.home_title_font || ''),
       titleSize: shared.getPreviewInputValue(refs.homeTitleSizeInput, current.home_title_size || ''),
@@ -126,6 +123,7 @@
       return;
     }
 
+    const isFrosted = Number(settings.backgroundTransparency) > 0 && Number(settings.backgroundTransparency) < 100;
     const hideCopyText = shared.shouldHideCopyTextForPreview(settings.previewDevice, settings.gridCols);
 
     grid.innerHTML = cards.map(card => {
@@ -149,9 +147,9 @@
         'flex-col',
         'overflow-hidden',
         'transition-all',
-        settings.frosted ? '' : 'bg-white border border-primary-100/60 shadow-sm',
+        isFrosted ? '' : 'bg-white border border-primary-100/60 shadow-sm',
         settings.cardStyle === 'style2' ? 'style-2' : (isNavigationTileStyle ? 'style-3' : ''),
-        settings.frosted ? 'frosted frosted-glass-effect' : '',
+        isFrosted ? 'frosted frosted-glass-effect' : '',
         hideCardDesc ? 'is-desc-hidden' : '',
         hideCardLinks ? 'is-links-hidden' : '',
       ].filter(Boolean).join(' ');
@@ -270,18 +268,20 @@
     root.classList.toggle('uses-card-style-3', settings.cardStyle === 'style3');
     if (!isMobilePreview) root.classList.remove('mobile-menu-open');
     const fallbackGridCols = isMobilePreview ? 3 : 4;
-    const maxGridCols = isMobilePreview ? 3 : 7;
+    const maxGridCols = isMobilePreview ? 4 : 7;
     const previewGridCols = Math.min(Math.max(Number(settings.gridCols) || fallbackGridCols, 1), maxGridCols);
     root.style.setProperty('--preview-grid-cols', String(previewGridCols));
+    root.dataset.gridCols = String(previewGridCols);
     const cardRadius = shared.getPreviewNumberOrDefault(settings.cardRadius, 12);
-    const frostedBlur = shared.getPreviewNumberOrDefault(settings.frostedIntensity, 15);
     root.style.setProperty('--preview-card-radius', `${cardRadius}px`);
     root.style.setProperty('--card-radius', `${cardRadius}px`);
     root.style.setProperty('--card-padding', '1rem');
-    root.style.setProperty('--frosted-glass-blur', `${frostedBlur}px`);
-    root.style.setProperty('--preview-frosted-blur', `${frostedBlur}px`);
-    root.style.setProperty('--preview-bg-blur', settings.bgBlur ? `${Number(settings.bgBlurIntensity) || 0}px` : '0px');
-    root.style.setProperty('--preview-bg-scale', settings.bgBlur ? '1.04' : '1');
+    const transparency = Number(settings.backgroundTransparency);
+    root.style.setProperty('--card-background-opacity', String(1 - transparency / 100));
+    root.style.setProperty('--card-background-filter', transparency > 0 && transparency < 100 ? 'blur(15px)' : 'none');
+    const bgBlurIntensity = Number(settings.bgBlurIntensity) || 0;
+    root.style.setProperty('--preview-bg-blur', `${bgBlurIntensity}px`);
+    root.style.setProperty('--preview-bg-scale', bgBlurIntensity > 0 ? '1.04' : '1');
 
     if (wallpaper) {
       wallpaper.style.backgroundImage = settings.wallpaper ? `url("${settings.wallpaper.replace(/"/g, '%22')}")` : '';

@@ -116,6 +116,14 @@ test('mobile style three has its own compact card config', () => {
   assert.equal(configs.mobile.hideDesc, true);
   assert.equal(configs.mobile.hideLinks, true);
   assert.equal(configs.mobile.hideCategory, true);
+  assert.equal(configs.mobile.backgroundTransparency, '0');
+  const hidden = buildCardHydrationState([], parseSettings([
+    { key: 'layout_card_style', value: 'style3' },
+    { key: 'mobile_layout_card_style', value: 'style3' },
+    { key: 'mobile_layout_show_icon_frame', value: 'false' },
+  ]));
+  assert.equal(hidden.configs.mobile.backgroundTransparency, '100');
+  assert.equal(hidden.configs.desktop.backgroundTransparency, '0');
 });
 
 test('card hydration state shares sanitization and render config', () => {
@@ -247,18 +255,14 @@ test('narrow mobile compact density styles target configured card and column com
   assert.match(compactThreeColumnBlock, /\.site-category/);
 });
 
-test('style three CSS keeps the compact glass navigation treatment', () => {
+test('style three CSS keeps glass on the icon and titles outside the tile', () => {
   const css = readFileSync('public/css/style.css', 'utf8');
 
   assert.match(css, /\.site-card\.style-3 \{/);
-  assert.match(css, /\.site-card\.style-3\s*\{[^}]*min-height: 85px;[^}]*height: auto !important/);
-  assert.match(css, /\.site-card\.style-3:not\(\.frosted-glass-effect\)/);
-  assert.match(css, /\.site-card\.style-3\.frosted-glass-effect/);
-  assert.match(css, /background-color: rgba\(255, 255, 255, 0\.15\) !important/);
+  assert.match(css, /\.site-card\.style-3\s*\{[^}]*min-height: 96px;[^}]*height: auto !important/);
+  assert.match(css, /--card-background-opacity/);
   assert.match(css, /#sitesGrid\.desktop-card-style3/);
   assert.match(css, /#sitesGrid\.mobile-card-style3/);
-  assert.match(css, /max-width: 55rem/);
-  assert.match(css, /html\.dark body\.custom-wallpaper \.site-card\.style-3\.frosted-glass-effect/);
   assert.match(css, /body\.desktop-page-style3 \.home-search-shell/);
   assert.match(css, /body\.desktop-page-style3 footer/);
   assert.match(css, /body\.mobile-page-style3\s*\{[^}]*--search-engine-text-color/);
@@ -266,7 +270,7 @@ test('style three CSS keeps the compact glass navigation treatment', () => {
   assert.match(css, /body\.mobile-page-style3 footer/);
 });
 
-test('style three preserves the image background used by transparent logos', () => {
+test('style three lets transparent logos use the icon tile background', () => {
   const { configs } = buildCardHydrationState([], parseSettings([
     { key: 'layout_card_style', value: 'style3' },
   ]));
@@ -276,7 +280,7 @@ test('style three preserves the image background used by transparent logos', () 
   for (const file of ['public/css/style.css', 'public/css/admin-preview-cards.css']) {
     const css = readFileSync(file, 'utf8');
     const imageRule = css.match(/\.site-card\.style-3 \.site-icon img\s*\{([^}]+)\}/)?.[1] || '';
-    assert.doesNotMatch(imageRule, /background(?:-color)?:\s*transparent/, file);
+    assert.match(imageRule, /background(?:-color)?:\s*transparent/, file);
   }
 });
 

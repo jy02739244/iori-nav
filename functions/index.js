@@ -251,6 +251,7 @@ export async function onRequest(context) {
   const getMobileGridClass = (cols) => {
     if (cols === '1') return 'grid-cols-1';
     if (cols === '3') return 'grid-cols-3';
+    if (cols === '4') return 'grid-cols-4';
     return 'grid-cols-2';
   };
   const getDesktopGridClass = (cols) => {
@@ -418,7 +419,8 @@ export async function onRequest(context) {
   const defaultBgColor = '#fdf8f3';
   let bgLayerHtml = '';
   if (safeWallpaperUrl) {
-    const blurStyle = S.layout_enable_bg_blur ? `filter: blur(${S.layout_bg_blur_intensity}px); transform: scale(1.02);` : '';
+    const bgBlurIntensity = Number(S.layout_bg_blur_intensity) || 0;
+    const blurStyle = bgBlurIntensity > 0 ? `filter: blur(${bgBlurIntensity}px); transform: scale(1.02);` : '';
     bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="width: 100%; height: 100%; object-fit: cover; ${blurStyle}" /></div>`;
   } else {
     bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; background-color: ${defaultBgColor};"></div>`;
@@ -444,6 +446,8 @@ export async function onRequest(context) {
   const frostedBlur = normalizeCssPixelValue(S.layout_frosted_glass_intensity, 15);
   const mobileFrostedBlur = normalizeCssPixelValue(S.mobile_layout_frosted_glass_intensity, frostedBlur);
   headInjections += `<style>:root { --card-padding: 1.25rem; --card-radius: ${cardRadius}px; --frosted-glass-blur: ${frostedBlur}px; }@media (max-width: 767px) { :root { --card-radius: ${mobileCardRadius}px; --frosted-glass-blur: ${mobileFrostedBlur}px; } }</style>`;
+  const backgroundCss = (value) => `--card-background-opacity: ${1 - Number(value) / 100}; --card-background-filter: ${Number(value) > 0 && Number(value) < 100 ? 'blur(15px)' : 'none'};`;
+  headInjections += `<style>:root { ${backgroundCss(S.layout_background_transparency)} }@media (max-width: 767px) { :root { ${backgroundCss(S.mobile_layout_background_transparency)} } }</style>`;
 
   // 自定义字体
   const usedFonts = new Set();
@@ -517,7 +521,6 @@ export async function onRequest(context) {
     gridCols: S.layout_grid_cols,
     cardStyle: S.layout_card_style,
     cardAnimation: S.layout_card_animation,
-    enableFrostedGlass: S.layout_enable_frosted_glass,
     rememberLastCategory: S.home_remember_last_category,
     // 当前 SSR 已渲染的分类（用于前端 Auto-restore 判断是否可跳过重绘）
     ssrCatalogId: catalogExists ? requestedCatalogId : 'all',

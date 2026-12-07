@@ -25,15 +25,13 @@
       hideDescSwitch: document.getElementById('hideDescSwitch'),
       hideLinksSwitch: document.getElementById('hideLinksSwitch'),
       hideCategorySwitch: document.getElementById('hideCategorySwitch'),
+      backgroundTransparencyRange: document.getElementById('backgroundTransparency'),
+      backgroundTransparencyValue: document.getElementById('backgroundTransparencyValue'),
       hideAdminSwitch: document.getElementById('hideAdminSwitch'),
-      frostedGlassSwitch: document.getElementById('frostedGlassSwitch'),
-      frostedGlassIntensityRange: document.getElementById('frostedGlassIntensity'),
-      frostedGlassIntensityValue: document.getElementById('frostedGlassIntensityValue'),
       gridColsRadios: document.getElementsByName('gridCols'),
       categoryPositionRadios: document.getElementsByName('categoryPosition'),
       categoryFlowRadios: document.getElementsByName('categoryFlow'),
       customWallpaperInput: document.getElementById('customWallpaperInput'),
-      bgBlurSwitch: document.getElementById('bgBlurSwitch'),
       bgBlurIntensityRange: document.getElementById('bgBlurIntensity'),
       bgBlurIntensityValue: document.getElementById('bgBlurIntensityValue'),
       bingCountrySelect: document.getElementById('bingCountry'),
@@ -79,9 +77,8 @@
       mobileHideDescSwitch: document.getElementById('mobileHideDescSwitch'),
       mobileHideLinksSwitch: document.getElementById('mobileHideLinksSwitch'),
       mobileHideCategorySwitch: document.getElementById('mobileHideCategorySwitch'),
-      mobileFrostedGlassSwitch: document.getElementById('mobileFrostedGlassSwitch'),
-      mobileFrostedGlassIntensityRange: document.getElementById('mobileFrostedGlassIntensity'),
-      mobileFrostedGlassIntensityValue: document.getElementById('mobileFrostedGlassIntensityValue'),
+      mobileBackgroundTransparencyRange: document.getElementById('mobileBackgroundTransparency'),
+      mobileBackgroundTransparencyValue: document.getElementById('mobileBackgroundTransparencyValue'),
       mobileGridColsRadios: document.getElementsByName('mobileGridCols'),
       mobileCardAnimationSelect: document.getElementById('mobileCardAnimationSelect'),
       mobileCardRadiusInput: document.getElementById('mobileCardRadius'),
@@ -145,16 +142,6 @@
       if (radio.value === String(value)) {
         radio.checked = true;
       }
-    }
-  }
-
-  function updateToggleContainer(switchElement, containerId) {
-    const container = document.getElementById(containerId);
-    if (!container || !switchElement) return;
-    if (switchElement.checked) {
-      container.classList.remove('opacity-50', 'pointer-events-none');
-    } else {
-      container.classList.add('opacity-50', 'pointer-events-none');
     }
   }
 
@@ -271,7 +258,6 @@
     currentSettings.home_remember_last_category = !!refs.homeRememberLastCategorySwitch?.checked;
     currentSettings.home_search_engine_enabled = !!refs.searchEngineSwitch?.checked;
     currentSettings.layout_custom_wallpaper = refs.customWallpaperInput?.value.trim() || '';
-    currentSettings.layout_enable_bg_blur = !!refs.bgBlurSwitch?.checked;
     currentSettings.layout_bg_blur_intensity = refs.bgBlurIntensityRange?.value || '0';
     currentSettings.bing_country = refs.bingCountrySelect?.value || '';
     currentSettings.wallpaper_cid_360 = refs.category360Select?.value || '36';
@@ -303,8 +289,7 @@
       }
     }
 
-    currentSettings.layout_enable_frosted_glass = !!refs.frostedGlassSwitch?.checked;
-    currentSettings.layout_frosted_glass_intensity = refs.frostedGlassIntensityRange?.value || '15';
+    currentSettings.layout_background_transparency = refs.backgroundTransparencyRange?.value ?? '0';
     currentSettings.layout_card_style = document.querySelector('#desktopCardSettingsPanel .card-style-btn.active')?.dataset.style || 'style1';
     currentSettings.layout_card_animation = refs.cardAnimationSelect?.value || 'radial';
     currentSettings.layout_card_border_radius = refs.cardRadiusInput?.value || '12';
@@ -315,11 +300,10 @@
     currentSettings.card_desc_size = refs.cardDescSizeInput?.value.trim() || '';
     currentSettings.card_desc_color = refs.cardDescColorInput?.value.trim() || '';
 
+    currentSettings.mobile_layout_background_transparency = refs.mobileBackgroundTransparencyRange?.value ?? '0';
     currentSettings.mobile_layout_hide_desc = !!refs.mobileHideDescSwitch?.checked;
     currentSettings.mobile_layout_hide_links = !!refs.mobileHideLinksSwitch?.checked;
     currentSettings.mobile_layout_hide_category = !!refs.mobileHideCategorySwitch?.checked;
-    currentSettings.mobile_layout_enable_frosted_glass = !!refs.mobileFrostedGlassSwitch?.checked;
-    currentSettings.mobile_layout_frosted_glass_intensity = refs.mobileFrostedGlassIntensityRange?.value || '15';
     for (const radio of refs.mobileGridColsRadios || []) {
       if (radio.checked) {
         currentSettings.mobile_layout_grid_cols = radio.value;
@@ -411,6 +395,8 @@
 
     setChecked(refs.hideDescSwitch, currentSettings.layout_hide_desc);
     setChecked(refs.hideLinksSwitch, currentSettings.layout_hide_links);
+    setRangeValue(refs.backgroundTransparencyRange, refs.backgroundTransparencyValue, currentSettings.layout_background_transparency ?? '0');
+    setRangeValue(refs.mobileBackgroundTransparencyRange, refs.mobileBackgroundTransparencyValue, currentSettings.mobile_layout_background_transparency ?? '0');
     setChecked(refs.hideCategorySwitch, currentSettings.layout_hide_category);
     setChecked(refs.hideAdminSwitch, currentSettings.home_hide_admin);
     setChecked(refs.hideTitleSwitch, currentSettings.layout_hide_title);
@@ -435,9 +421,6 @@
     setValue(refs.homeDefaultCategorySelect, currentSettings.home_default_category || '');
     setChecked(refs.homeRememberLastCategorySwitch, currentSettings.home_remember_last_category);
     setChecked(refs.searchEngineSwitch, currentSettings.home_search_engine_enabled);
-    setChecked(refs.frostedGlassSwitch, currentSettings.layout_enable_frosted_glass);
-    setRangeValue(refs.frostedGlassIntensityRange, refs.frostedGlassIntensityValue, currentSettings.layout_frosted_glass_intensity || '15');
-    updateToggleContainer(refs.frostedGlassSwitch, 'frostedGlassIntensityContainer');
     setValue(refs.customWallpaperInput, currentSettings.layout_custom_wallpaper || '');
     if (refs.customWallpaperInput && !String(currentSettings.layout_custom_wallpaper || '').trim()) {
       const style = currentSettings.layout_card_style || 'style1';
@@ -445,9 +428,7 @@
         || refs.customWallpaperInput.placeholder
         || 'https://example.com/wallpaper.jpg';
     }
-    setChecked(refs.bgBlurSwitch, currentSettings.layout_enable_bg_blur);
     setRangeValue(refs.bgBlurIntensityRange, refs.bgBlurIntensityValue, currentSettings.layout_bg_blur_intensity || '0');
-    updateToggleContainer(refs.bgBlurSwitch, 'bgBlurIntensityContainer');
     setValue(refs.bingCountrySelect, currentSettings.bing_country || '');
     setRadioValue(refs.gridColsRadios, currentSettings.layout_grid_cols);
     const categoryPosition = normalizeCategoryPosition(
@@ -471,9 +452,6 @@
     setChecked(refs.mobileHideDescSwitch, currentSettings.mobile_layout_hide_desc);
     setChecked(refs.mobileHideLinksSwitch, currentSettings.mobile_layout_hide_links);
     setChecked(refs.mobileHideCategorySwitch, currentSettings.mobile_layout_hide_category);
-    setChecked(refs.mobileFrostedGlassSwitch, currentSettings.mobile_layout_enable_frosted_glass);
-    setRangeValue(refs.mobileFrostedGlassIntensityRange, refs.mobileFrostedGlassIntensityValue, currentSettings.mobile_layout_frosted_glass_intensity || '15');
-    updateToggleContainer(refs.mobileFrostedGlassSwitch, 'mobileFrostedGlassIntensityContainer');
     setRadioValue(refs.mobileGridColsRadios, currentSettings.mobile_layout_grid_cols || '3');
     setValue(refs.mobileCardAnimationSelect, currentSettings.mobile_layout_card_animation || 'radial');
     setRangeValue(refs.mobileCardRadiusInput, refs.mobileCardRadiusValue, currentSettings.mobile_layout_card_border_radius || '12');
@@ -495,8 +473,9 @@
       currentSettings.mobile_card_desc_font,
     ].forEach(font => ns.preview?.loadFont?.(font));
 
-    ns.preview?.selectCardStyle?.(currentSettings.layout_card_style || 'style1');
-    ns.preview?.selectMobileCardStyle?.(currentSettings.mobile_layout_card_style || 'style2');
+    // 回填已保存的设置时保留自定义值，只有点击风格按钮才加载预设。
+    ns.preview?.selectCardStyle?.(currentSettings.layout_card_style || 'style1', false);
+    ns.preview?.selectMobileCardStyle?.(currentSettings.mobile_layout_card_style || 'style2', false);
     ns.preview?.updatePreviewCards?.();
     ns.preview?.updatePreviewWidth?.();
   }
@@ -507,6 +486,5 @@
     collectSettingsFromInputs,
     updateProviderUI,
     updateUIFromSettings,
-    updateToggleContainer,
   };
 })();

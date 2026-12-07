@@ -49,8 +49,8 @@
     const hideDesc = !!refs.hideDescSwitch?.checked;
     const hideLinks = !!refs.hideLinksSwitch?.checked;
     const hideCategory = !!refs.hideCategorySwitch?.checked;
-    const enableFrosted = !!refs.frostedGlassSwitch?.checked;
-    const frostedIntensity = refs.frostedGlassIntensityRange?.value || '15';
+    const transparency = Number(refs.backgroundTransparencyRange?.value ?? shared.getCurrentSettings().layout_background_transparency ?? 0);
+    const enableFrosted = transparency > 0 && transparency < 100;
     const radius = refs.cardRadiusInput?.value || '12';
 
     const titleFont = refs.cardTitleFontInput?.value || '';
@@ -70,6 +70,8 @@
     ].forEach(card => {
       if (!card) return;
       card.style.setProperty('--card-radius', radius + 'px');
+      card.style.setProperty('--card-background-opacity', String(1 - transparency / 100));
+      card.style.setProperty('--card-background-filter', enableFrosted ? 'blur(15px)' : 'none');
 
       const desc = card.querySelector('.preview-desc');
       const links = card.querySelector('.preview-links');
@@ -98,11 +100,9 @@
 
       if (enableFrosted) {
         card.classList.add('frosted-glass-effect');
-        card.style.setProperty('--frosted-glass-blur', frostedIntensity + 'px');
         card.classList.remove('bg-white');
       } else {
         card.classList.remove('frosted-glass-effect');
-        card.style.removeProperty('--frosted-glass-blur');
         card.classList.add('bg-white');
       }
     });
@@ -165,9 +165,68 @@
     });
   }
 
- function selectCardStyle(style) {
+ function applyCardStylePreset(device, style) {
+    const refs = shared.getRefs();
+    const isMobile = device === 'mobile';
+    const prefix = isMobile ? 'mobile_' : '';
+    const gridCols = (isMobile
+      ? { style1: '2', style2: '3', style3: '4' }
+      : { style1: '4', style2: '5', style3: '6' })[style];
+    const transparency = style === 'style3' ? '100' : '65';
+    const titleSize = isMobile ? '13' : '14';
+    const descSize = isMobile ? '11' : '14';
+    const hideCategory = style !== 'style1';
+    const hideDetails = style === 'style3' || (isMobile && style === 'style2');
+    Object.assign(shared.getCurrentSettings(), {
+      [`${prefix}layout_grid_cols`]: gridCols,
+      [`${prefix}layout_background_transparency`]: transparency,
+      [`${prefix}layout_card_border_radius`]: '15',
+      [`${prefix}layout_hide_category`]: hideCategory,
+      [`${prefix}layout_hide_links`]: hideDetails,
+      [`${prefix}layout_hide_desc`]: hideDetails,
+      [`${prefix}card_title_size`]: titleSize,
+      [`${prefix}card_desc_size`]: descSize,
+      [`${prefix}card_title_color`]: '',
+      [`${prefix}card_desc_color`]: '',
+    });
+
+    for (const radio of (isMobile ? refs.mobileGridColsRadios : refs.gridColsRadios) || []) {
+      radio.checked = radio.value === gridCols;
+    }
+    for (const [input, label, value] of [
+      [isMobile ? refs.mobileBackgroundTransparencyRange : refs.backgroundTransparencyRange,
+        isMobile ? refs.mobileBackgroundTransparencyValue : refs.backgroundTransparencyValue, transparency],
+      [isMobile ? refs.mobileCardRadiusInput : refs.cardRadiusInput,
+        isMobile ? refs.mobileCardRadiusValue : refs.cardRadiusValue, '15'],
+      [isMobile ? refs.mobileCardTitleSizeInput : refs.cardTitleSizeInput, null, titleSize],
+      [isMobile ? refs.mobileCardDescSizeInput : refs.cardDescSizeInput, null, descSize],
+    ]) {
+      if (input) input.value = value;
+      if (label) label.textContent = value;
+    }
+    for (const [input, value] of [
+      [isMobile ? refs.mobileHideCategorySwitch : refs.hideCategorySwitch, hideCategory],
+      [isMobile ? refs.mobileHideLinksSwitch : refs.hideLinksSwitch, hideDetails],
+      [isMobile ? refs.mobileHideDescSwitch : refs.hideDescSwitch, hideDetails],
+    ]) {
+      if (input) input.checked = value;
+    }
+    for (const [input, picker] of [
+      [isMobile ? refs.mobileCardTitleColorInput : refs.cardTitleColorInput,
+        isMobile ? refs.mobileCardTitleColorPicker : refs.cardTitleColorPicker],
+      [isMobile ? refs.mobileCardDescColorInput : refs.cardDescColorInput,
+        isMobile ? refs.mobileCardDescColorPicker : refs.cardDescColorPicker],
+    ]) {
+      if (!input) continue;
+      input.value = '';
+      if (picker) syncColorFollowDefaultState(picker, input, '');
+    }
+  }
+
+ function selectCardStyle(style, applyPreset = true) {
     const currentSettings = shared.getCurrentSettings();
     currentSettings.layout_card_style = style;
+    if (applyPreset) applyCardStylePreset('desktop', style);
 
     const btn1 = document.getElementById('btnStyle1');
     const btn2 = document.getElementById('btnStyle2');
@@ -195,6 +254,10 @@
     }
 
     syncCardContentHideOptions('desktop', style);
+    if (applyPreset) {
+      updatePreviewCards();
+      updatePreviewWidth();
+    }
     const wallpaperInput = document.getElementById('customWallpaperInput');
     if (wallpaperInput && !wallpaperInput.value.trim()) {
       wallpaperInput.placeholder = ns.wallpaper?.getStyleDefaultWallpaper?.(style) || wallpaperInput.placeholder;
@@ -203,9 +266,10 @@
     render.triggerPreviewAnimationForDevice('desktop');
   }
 
- function selectMobileCardStyle(style) {
+ function selectMobileCardStyle(style, applyPreset = true) {
     const currentSettings = shared.getCurrentSettings();
     currentSettings.mobile_layout_card_style = style;
+    if (applyPreset) applyCardStylePreset('mobile', style);
 
     const btn1 = document.getElementById('mobileBtnStyle1');
     const btn2 = document.getElementById('mobileBtnStyle2');
@@ -255,15 +319,13 @@
       refs.homeHitokotoColorInput,
       refs.homeDefaultCategorySelect,
       refs.customWallpaperInput,
-      refs.bgBlurSwitch,
       refs.bgBlurIntensityRange,
     ];
     const desktopCardInputs = [
       refs.hideDescSwitch,
       refs.hideLinksSwitch,
       refs.hideCategorySwitch,
-      refs.frostedGlassSwitch,
-      refs.frostedGlassIntensityRange,
+      refs.backgroundTransparencyRange,
       refs.cardRadiusInput,
       refs.cardTitleFontInput,
       refs.cardTitleSizeInput,
@@ -276,8 +338,7 @@
       refs.mobileHideDescSwitch,
       refs.mobileHideLinksSwitch,
       refs.mobileHideCategorySwitch,
-      refs.mobileFrostedGlassSwitch,
-      refs.mobileFrostedGlassIntensityRange,
+      refs.mobileBackgroundTransparencyRange,
       refs.mobileCardAnimationSelect,
       refs.mobileCardRadiusInput,
       refs.mobileCardTitleFontInput,
@@ -437,8 +498,6 @@
     refs.hideDescSwitch?.addEventListener('change', updatePreviewCards);
     refs.hideLinksSwitch?.addEventListener('change', updatePreviewCards);
     refs.hideCategorySwitch?.addEventListener('change', updatePreviewCards);
-    refs.frostedGlassSwitch?.addEventListener('change', updatePreviewCards);
-    refs.frostedGlassIntensityRange?.addEventListener('input', updatePreviewCards);
 
     refs.cardRadiusInput?.addEventListener('input', () => {
       if (refs.cardRadiusValue) refs.cardRadiusValue.textContent = refs.cardRadiusInput.value;
@@ -481,6 +540,13 @@
     setupColorPicker(refs.cardDescColorInput, refs.cardDescColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.mobileCardTitleColorInput, refs.mobileCardTitleColorPicker, () => render.schedulePreviewRenderForDevice('mobile'));
     setupColorPicker(refs.mobileCardDescColorInput, refs.mobileCardDescColorPicker, () => render.schedulePreviewRenderForDevice('mobile'));
+    for (const [input, value] of [
+      [refs.backgroundTransparencyRange, refs.backgroundTransparencyValue],
+      [refs.mobileBackgroundTransparencyRange, refs.mobileBackgroundTransparencyValue],
+    ]) {
+      input?.addEventListener('input', () => { if (value) value.textContent = input.value; });
+    }
+    refs.backgroundTransparencyRange?.addEventListener('input', updatePreviewCards);
     bindLivePreviewEvents();
   }
 

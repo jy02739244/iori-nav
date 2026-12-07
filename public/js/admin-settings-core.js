@@ -163,33 +163,9 @@
       saveSettings();
     });
 
-    refs.frostedGlassSwitch?.addEventListener('change', () => {
-      ns.form?.updateToggleContainer?.(refs.frostedGlassSwitch, 'frostedGlassIntensityContainer');
-    });
-
-    refs.frostedGlassIntensityRange?.addEventListener('input', () => {
-      if (refs.frostedGlassIntensityValue) {
-        refs.frostedGlassIntensityValue.textContent = refs.frostedGlassIntensityRange.value;
-      }
-    });
-
-    refs.bgBlurSwitch?.addEventListener('change', () => {
-      ns.form?.updateToggleContainer?.(refs.bgBlurSwitch, 'bgBlurIntensityContainer');
-    });
-
     refs.bgBlurIntensityRange?.addEventListener('input', () => {
       if (refs.bgBlurIntensityValue) {
         refs.bgBlurIntensityValue.textContent = refs.bgBlurIntensityRange.value;
-      }
-    });
-
-    refs.mobileFrostedGlassSwitch?.addEventListener('change', () => {
-      ns.form?.updateToggleContainer?.(refs.mobileFrostedGlassSwitch, 'mobileFrostedGlassIntensityContainer');
-    });
-
-    refs.mobileFrostedGlassIntensityRange?.addEventListener('input', () => {
-      if (refs.mobileFrostedGlassIntensityValue) {
-        refs.mobileFrostedGlassIntensityValue.textContent = refs.mobileFrostedGlassIntensityRange.value;
       }
     });
   }

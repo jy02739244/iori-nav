@@ -56,13 +56,18 @@
     }
 
     function applyCardGridColumns() {
-      if (!sitesGrid || getCardDevice() !== 'mobile') return;
+      if (!sitesGrid) return;
+      const device = getCardDevice();
+      const transparency = Number(cardConfig.backgroundTransparency ?? 0);
+      sitesGrid.style.setProperty('--card-background-opacity', String(1 - transparency / 100));
+      sitesGrid.style.setProperty('--card-background-filter', transparency > 0 && transparency < 100 ? 'blur(15px)' : 'none');
+      if (device !== 'mobile') return;
       const cols = String(cardConfig.gridCols || '2');
-      const mobileGridClass = cols === '1' ? 'grid-cols-1' : (cols === '3' ? 'grid-cols-3' : 'grid-cols-2');
+      const mobileGridClass = ['1', '2', '3', '4'].includes(cols) ? `grid-cols-${cols}` : 'grid-cols-2';
       const mobileCardStyleClass = cardConfig.cardStyle === 'style3'
         ? 'mobile-card-style3'
         : (cardConfig.cardStyle === 'style2' ? 'mobile-card-style2' : 'mobile-card-style1');
-      sitesGrid.classList.remove('grid-cols-1', 'grid-cols-2', 'grid-cols-3');
+      sitesGrid.classList.remove('grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4');
       sitesGrid.classList.remove('mobile-card-style1', 'mobile-card-style2', 'mobile-card-style3');
       sitesGrid.classList.add(mobileGridClass);
       sitesGrid.classList.add(mobileCardStyleClass);
@@ -316,6 +321,7 @@
     }
 
     function init() {
+      applyCardGridColumns();
       animateCardBatch(initialCards);
       initialCards.forEach((card) => {
         bindCardAnimationCleanup(card);

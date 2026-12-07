@@ -572,77 +572,25 @@ body:not(.app-ready) #sidebar a[href="?catalog=all"] {
     border-top: 1px solid rgba(255,255,255,0.1);
 }
 
-/* 风格三：紧凑导航块；毛玻璃开=玻璃块，关=与风格一二相同的实色白底 */
+/* 风格三：独立图标与框外标题，保留整块点击区域。 */
 .site-card.style-3 {
-  min-height: 85px;
+  min-height: 96px;
   height: auto !important;
-  border-radius: var(--card-radius) !important;
+  border-radius: 0 !important;
 }
 
-/* 关闭毛玻璃：白色实底（与风格一/二一致） */
-.site-card.style-3:not(.frosted-glass-effect) {
-  background-color: #ffffff !important;
-  border: 1px solid rgba(219, 234, 254, 0.6) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-  color: #1f2937;
+.site-card.style-3,
+.site-card.style-3:hover,
+html.dark .site-card.style-3 {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-.site-card.style-3:not(.frosted-glass-effect):hover {
-  border-color: rgba(59, 130, 246, 0.35) !important;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+.site-card.style-3:hover {
   transform: translateY(-2px);
-}
-
-html.dark .site-card.style-3:not(.frosted-glass-effect) {
-  background-color: rgb(31, 41, 55) !important;
-  border-color: rgba(255, 255, 255, 0.05) !important;
-  color: #f3f4f6;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-}
-
-html.dark .site-card.style-3:not(.frosted-glass-effect):hover {
-  border-color: rgba(255, 255, 255, 0.3) !important;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-}
-
-/* 开启毛玻璃：玻璃导航块 */
-.site-card.style-3.frosted-glass-effect {
-  background-color: rgba(255, 255, 255, 0.15) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  color: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(var(--frosted-glass-blur, 15px)) !important;
-  -webkit-backdrop-filter: blur(var(--frosted-glass-blur, 15px)) !important;
-}
-
-body:not(.custom-wallpaper) .site-card.style-3.frosted-glass-effect {
-  background-color: rgba(30, 41, 59, 0.88) !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-}
-
-.site-card.style-3.frosted-glass-effect:hover {
-  background-color: rgba(255, 255, 255, 0.3) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
-  transform: translateY(-2px);
-}
-
-body:not(.custom-wallpaper) .site-card.style-3.frosted-glass-effect:hover {
-  background-color: rgba(30, 41, 59, 0.96) !important;
-}
-
-body.custom-wallpaper .site-card.style-3.frosted-glass-effect,
-html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect {
-  background-color: rgba(255, 255, 255, 0.15) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
-}
-
-body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover,
-html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover {
-  background-color: rgba(255, 255, 255, 0.3) !important;
-  border-color: rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15) !important;
 }
 
 .site-card.style-3 .site-card-content {
@@ -656,8 +604,14 @@ html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover {
   justify-content: center;
   width: 100%;
   flex: 1;
-  padding: 0.5rem;
+  padding: 0.25rem;
+  border-radius: 8px;
   box-sizing: border-box;
+}
+
+.site-card.style-3 .site-card-content > a:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: -2px;
 }
 
 .site-card.style-3 .flex.items-start {
@@ -672,9 +626,15 @@ html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  margin: 0 auto 6px;
+  width: 60px;
+  height: auto;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 0 auto 8px;
+  border-radius: var(--card-radius, 12px);
+  background-color: #ffffff;
+  border: 0;
+  box-shadow: none;
   opacity: 1;
   flex-shrink: 0;
 }
@@ -683,11 +643,17 @@ html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover {
 .site-card.style-3 .site-icon div {
   width: 34px !important;
   height: 34px !important;
+  max-width: 65%;
+  max-height: 65%;
   margin: 0 auto;
   border-radius: 6px;
   font-size: 1rem;
   line-height: 34px;
   object-fit: contain;
+}
+
+.site-card.style-3 .site-icon img {
+  background-color: transparent;
 }
 
 .site-card.style-3 .flex-1 {
@@ -713,20 +679,17 @@ html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover {
   transform: none !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-/* 默认色不设 !important，以便后台 card_title_color（含 !important）可覆盖 */
-.site-card.style-3:not(.frosted-glass-effect) .site-title {
   color: #111827;
 }
 
-html.dark .site-card.style-3:not(.frosted-glass-effect) .site-title {
+html.dark .site-card.style-3 .site-title {
   color: #f3f4f6;
 }
 
-/* 毛玻璃默认白字；用户自定义标题色仍可通过注入的 color !important 覆盖 */
-.site-card.style-3.frosted-glass-effect .site-title {
-  color: rgba(255, 255, 255, 0.96);
+/* 框外标题按壁纸决定默认色，自定义标题颜色仍可覆盖。 */
+body.custom-wallpaper .site-card.style-3 .site-title {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .site-card.style-3 .site-category,
@@ -737,22 +700,56 @@ html.dark .site-card.style-3:not(.frosted-glass-effect) .site-title {
 
 @media (min-width: 768px) {
   #sitesGrid.desktop-card-style3 {
-    width: 100%;
-    max-width: 55rem;
+    width: fit-content;
+    max-width: 100%;
     margin-right: auto;
     margin-left: auto;
-    gap: 15px;
+    gap: 16px;
   }
+
+  #sitesGrid.desktop-card-style3 .site-card {
+    width: 92px;
+    max-width: 100%;
+  }
+
 }
 
 @media (max-width: 767px) {
+  #sitesGrid.grid-cols-4:is(.mobile-card-style1, .mobile-card-style2) {
+    --card-padding: 0.625rem 0.25rem;
+    gap: 0.5rem;
+  }
+
+  #sitesGrid.grid-cols-4:is(.mobile-card-style1, .mobile-card-style2) :is(.site-icon, .site-icon img, .site-icon div) {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+  }
+
+  #sitesGrid.grid-cols-4.mobile-card-style1 .site-icon {
+    margin-right: 0.25rem !important;
+  }
+
   #sitesGrid.mobile-card-style3 {
     gap: 0.625rem;
   }
 
-  .site-card.style-3 {
-    min-height: 82px;
+  #sitesGrid.mobile-card-style3.grid-cols-4 {
+    gap: 0.5rem;
   }
+
+  .main-content > section > div:has(> #sitesGrid.grid-cols-4) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .site-card.style-3 {
+    min-height: 92px;
+  }
+
+  .site-card.style-3 .site-icon {
+    width: 56px;
+  }
+
 }
 
 /* 复制提示 */
@@ -841,7 +838,7 @@ html.dark .site-card.style-3:not(.frosted-glass-effect) .site-title {
   position: relative;
 }
 
-.site-card.card-anim-flipIn.frosted-glass-effect {
+.site-card.card-anim-flipIn.frosted-glass-effect:not(.style-3) {
   animation-name: cardFrostedFlipShellIn;
   background: rgba(255, 255, 255, 0.4) !important;
   border: 1px solid rgba(255, 255, 255, 0.6) !important;
@@ -858,7 +855,7 @@ html.dark .site-card.style-3:not(.frosted-glass-effect) .site-title {
   content: none;
 }
 
-.dark .site-card.card-anim-flipIn.frosted-glass-effect {
+.dark .site-card.card-anim-flipIn.frosted-glass-effect:not(.style-3) {
   background: rgba(30, 41, 59, 0.4) !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3) !important;
@@ -2020,4 +2017,20 @@ html:not(.dark) .dropdown-item.active {
     margin-top: 0.125rem;
     margin-bottom: 0;
   }
+}
+
+/* 背景透明度共用实色、半透明与无背景三种状态。 */
+:root { --card-background-rgb: 255, 255, 255; }
+html.dark { --card-background-rgb: 31, 41, 55; }
+
+#sitesGrid .site-card:not(.style-3),
+#sitesGrid .site-card.style-3 .site-icon {
+  background: rgba(var(--card-background-rgb), var(--card-background-opacity, 1)) !important;
+  backdrop-filter: var(--card-background-filter, none) !important;
+  -webkit-backdrop-filter: var(--card-background-filter, none) !important;
+}
+
+#sitesGrid .site-card:not(.style-3) {
+  border: 1px solid rgba(219, 234, 254, calc(var(--card-background-opacity, 1) * 0.6)) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, calc(var(--card-background-opacity, 1) * 0.06)) !important;
 }

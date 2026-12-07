@@ -145,11 +145,17 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
 
+.home-live-preview-wallpaper,
 .home-live-preview-bg,
 .home-live-preview-vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+.home-live-preview-wallpaper {
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 .home-live-preview-bg {

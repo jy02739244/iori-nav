@@ -42,14 +42,18 @@ export const SETTINGS_SCHEMA = {
     bing_country: { default: '', type: 'string' },
     layout_enable_frosted_glass: { default: false, type: 'bool' },
     layout_frosted_glass_intensity: { default: '15', type: 'string' },
-    layout_enable_bg_blur: { default: false, type: 'bool' },
+    layout_enable_bg_blur: { default: false, type: 'bool' }, // 兼容旧版后台提交，效果只读取虚化程度。
     layout_bg_blur_intensity: { default: '0', type: 'string' },
     layout_card_style: { default: 'style1', type: 'string' },
+    layout_show_icon_frame: { default: true, type: 'bool' },
+    layout_background_transparency: { default: '', type: 'string' },
     layout_card_animation: { default: 'radial', type: 'string' },
     layout_card_border_radius: { default: '12', type: 'string' },
     mobile_layout_hide_desc: { default: true, type: 'bool' },
     mobile_layout_hide_links: { default: true, type: 'bool' },
     mobile_layout_hide_category: { default: false, type: 'bool' },
+    mobile_layout_show_icon_frame: { default: true, type: 'bool' },
+    mobile_layout_background_transparency: { default: '', type: 'string' },
     mobile_layout_enable_frosted_glass: { default: false, type: 'bool' },
     mobile_layout_frosted_glass_intensity: { default: '15', type: 'string' },
     mobile_layout_grid_cols: { default: '3', type: 'string' },
@@ -196,7 +200,7 @@ export function normalizeSettingValueForStorage(key, value) {
         return { ok: false, message: 'Invalid layout_grid_cols' };
     }
 
-    if (key === 'mobile_layout_grid_cols' && !['1', '2', '3'].includes(text)) {
+    if (key === 'mobile_layout_grid_cols' && !['1', '2', '3', '4'].includes(text)) {
         return { ok: false, message: 'Invalid mobile_layout_grid_cols' };
     }
 
@@ -238,6 +242,11 @@ export function normalizeSettingValueForStorage(key, value) {
 
     if (key === 'bing_country' && !['', 'spotlight'].includes(text)) {
         return { ok: false, message: 'Invalid bing_country' };
+    }
+
+    if (key === 'layout_background_transparency' || key === 'mobile_layout_background_transparency') {
+        const normalized = normalizeIntegerRange(text, 0, 100, '0');
+        return normalized === null ? { ok: false, message: `Invalid ${key}` } : { ok: true, value: normalized };
     }
 
     if (key === 'layout_frosted_glass_intensity') {
@@ -346,5 +355,17 @@ export function parseSettings(dbResults) {
     settings.mobile_card_title_size = settings.mobile_card_title_size || SETTINGS_SCHEMA.mobile_card_title_size.default;
     settings.mobile_card_desc_size = settings.mobile_card_desc_size || SETTINGS_SCHEMA.mobile_card_desc_size.default;
 
+    settings.layout_background_transparency = resolveBackgroundTransparency(settings);
+    settings.mobile_layout_background_transparency = resolveBackgroundTransparency(settings, 'mobile');
     return settings;
+}
+
+export function resolveBackgroundTransparency(settings = {}, device = 'desktop') {
+    const prefix = device === 'mobile' ? 'mobile_' : '';
+    const value = String(settings[`${prefix}layout_background_transparency`] ?? '').trim();
+    if (value !== '' && Number.isFinite(Number(value))) return String(Math.min(100, Math.max(0, Number(value))));
+    const isStyle3 = settings[`${prefix}layout_card_style`] === 'style3';
+    if (isStyle3 && settings[`${prefix}layout_show_icon_frame`] === false) return '100';
+    // 旧毛玻璃背景的 alpha：风格三 0.35，其余风格 0.4。
+    return (settings[`${prefix}layout_enable_frosted_glass`] ?? settings.layout_enable_frosted_glass) ? (isStyle3 ? '65' : '60') : '0';
 }

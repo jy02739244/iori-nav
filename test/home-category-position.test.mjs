@@ -159,6 +159,25 @@ test('home uses style default wallpaper when custom wallpaper is empty', async (
   assert.doesNotMatch(customHtml, /main\.ssss\.nyc\.mn\/background\.webp/);
 });
 
+test('home wallpaper blur depends only on intensity and defaults to off', async () => {
+  for (const rows of [
+    [],
+    [{ key: 'layout_bg_blur_intensity', value: '0' }, { key: 'layout_enable_bg_blur', value: 'true' }],
+    [{ key: 'layout_bg_blur_intensity', value: '25' }],
+    [{ key: 'layout_bg_blur_intensity', value: '50' }, { key: 'layout_enable_bg_blur', value: 'false' }],
+  ]) {
+    const html = await renderHome(rows);
+    const background = html.match(/<div id="fixed-background"[^>]*><img[^>]*>/)?.[0];
+    assert.ok(background);
+    const intensity = rows.find(row => row.key === 'layout_bg_blur_intensity')?.value || '0';
+    if (intensity === '0') {
+      assert.doesNotMatch(background, /filter:|transform:/);
+    } else {
+      assert.ok(background.includes(`filter: blur(${intensity}px); transform: scale(1.02);`));
+    }
+  }
+});
+
 test('home footer text can be configured from settings', async () => {
   const defaultHtml = await renderHome();
   const configuredHtml = await renderHome([
@@ -178,9 +197,14 @@ test('home grid uses configured mobile card columns', async () => {
   const threeColHtml = await renderHome([
     { key: 'mobile_layout_grid_cols', value: '3' },
   ]);
+  const fourColHtml = await renderHome([
+    { key: 'mobile_layout_grid_cols', value: '4' },
+    { key: 'mobile_layout_card_style', value: 'style3' },
+  ]);
 
   assert.match(oneColHtml, /id="sitesGrid" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 mobile-card-style2/);
   assert.match(threeColHtml, /id="sitesGrid" class="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 mobile-card-style2/);
+  assert.match(fourColHtml, /id="sitesGrid" class="grid grid-cols-4 md:grid-cols-3 lg:grid-cols-4 mobile-card-style3/);
 });
 
 test('home grid marks the configured mobile card style', async () => {
@@ -201,6 +225,19 @@ test('home grid marks style three independently for desktop and mobile', async (
   assert.match(html, /class="site-card[^"\n]*style-3/);
   assert.match(html, /desktop-page-style3 mobile-page-style3/);
   assert.match(html, /class="home-search-shell/);
+  assert.doesNotMatch(html, /mobile-icon-frame-hidden/);
+  assert.doesNotMatch(html, /desktop-icon-frame-hidden/);
+  const hiddenHtml = await renderHome([
+    { key: 'mobile_layout_card_style', value: 'style3' },
+    { key: 'mobile_layout_show_icon_frame', value: 'false' },
+  ]);
+  assert.match(hiddenHtml, /@media \(max-width: 767px\) \{ :root \{ --card-background-opacity: 0; --card-background-filter: none;/);
+  const desktopHiddenHtml = await renderHome([
+    { key: 'layout_card_style', value: 'style3' },
+    { key: 'layout_show_icon_frame', value: 'false' },
+  ]);
+  assert.match(desktopHiddenHtml, /:root \{ --card-background-opacity: 0; --card-background-filter: none;/);
+  assert.doesNotMatch(desktopHiddenHtml, /mobile-icon-frame-hidden/);
 });
 
 test('style three with category on top marks body class for compact top nav', async () => {

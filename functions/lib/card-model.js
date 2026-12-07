@@ -1,4 +1,5 @@
 import { escapeHTML, sanitizeUrl } from './utils';
+import { resolveBackgroundTransparency } from './settings-parser';
 
 function getDeviceSetting(settings, device, key, fallback = '') {
   const mobileKey = `mobile_${key}`;
@@ -20,7 +21,8 @@ export function buildCardTemplateConfig(settings = {}, device = 'desktop') {
   const hideDesc = isNavigationTileStyle || getDeviceSetting(settings, device, 'layout_hide_desc', isMobile) === true;
   const hideLinks = isNavigationTileStyle || getDeviceSetting(settings, device, 'layout_hide_links', isMobile) === true;
   const hideCategory = isNavigationTileStyle || getDeviceSetting(settings, device, 'layout_hide_category', false) === true;
-  const enableFrostedGlass = getDeviceSetting(settings, device, 'layout_enable_frosted_glass', false) === true;
+  const backgroundTransparency = resolveBackgroundTransparency(settings, device);
+  const enableFrostedGlass = Number(backgroundTransparency) > 0 && Number(backgroundTransparency) < 100;
   const cardAnimation = getDeviceSetting(settings, device, 'layout_card_animation', 'radial') || 'radial';
   const gridCols = getDeviceSetting(settings, device, 'layout_grid_cols', isMobile ? '3' : '4') || (isMobile ? '3' : '4');
   const hideCopyText = isMobile ? Number(gridCols) >= 3 : (Number(gridCols) || 4) >= 5;
@@ -31,7 +33,6 @@ export function buildCardTemplateConfig(settings = {}, device = 'desktop') {
   const descColor = getDeviceSetting(settings, device, 'card_desc_color', '');
   const descFont = getDeviceSetting(settings, device, 'card_desc_font', '');
   const cardRadius = getDeviceSettingOrDefault(settings, device, 'layout_card_border_radius', '12');
-  const frostedGlassIntensity = getDeviceSettingOrDefault(settings, device, 'layout_frosted_glass_intensity', '15');
 
   return {
     device,
@@ -39,6 +40,7 @@ export function buildCardTemplateConfig(settings = {}, device = 'desktop') {
     hideLinks,
     hideCategory,
     enableFrostedGlass,
+    backgroundTransparency,
     cardStyle,
     cardAnimation,
     gridCols,
@@ -50,7 +52,6 @@ export function buildCardTemplateConfig(settings = {}, device = 'desktop') {
     descColor,
     descFont,
     cardRadius,
-    frostedGlassIntensity,
     aboveFoldImageCount: 8,
     baseCardClass: enableFrostedGlass
       ? 'site-card group h-full flex flex-col overflow-hidden transition-all'

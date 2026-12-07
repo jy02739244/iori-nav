@@ -5,6 +5,7 @@
     'layout_hide_desc',
     'layout_hide_links',
     'layout_hide_category',
+    'layout_show_icon_frame',
     'layout_hide_title',
     'layout_hide_subtitle',
     'home_hide_stats',
@@ -13,10 +14,10 @@
     'home_search_engine_enabled',
     'home_remember_last_category',
     'layout_enable_frosted_glass',
-    'layout_enable_bg_blur',
     'mobile_layout_hide_desc',
     'mobile_layout_hide_links',
     'mobile_layout_hide_category',
+    'mobile_layout_show_icon_frame',
     'mobile_layout_enable_frosted_glass',
   ];
 
@@ -48,6 +49,8 @@
     'layout_custom_wallpaper',
     'layout_menu_layout',
     'layout_bg_blur_intensity',
+    'layout_background_transparency',
+    'mobile_layout_background_transparency',
     'wallpaper_source',
     'wallpaper_cid_360',
     'layout_card_style',
@@ -133,12 +136,13 @@
       layout_grid_cols: '4',
       layout_custom_wallpaper: '',
       layout_menu_layout: 'horizontal',
-      layout_enable_bg_blur: false,
       layout_bg_blur_intensity: '0',
       bing_country: '',
       wallpaper_source: 'bing',
       wallpaper_cid_360: '36',
       layout_card_style: 'style1',
+      layout_show_icon_frame: true,
+      layout_background_transparency: '0',
       layout_card_animation: 'radial',
       layout_card_border_radius: '12',
       card_title_font: '',
@@ -150,6 +154,8 @@
       mobile_layout_hide_desc: true,
       mobile_layout_hide_links: true,
       mobile_layout_hide_category: false,
+      mobile_layout_show_icon_frame: true,
+      mobile_layout_background_transparency: '0',
       mobile_layout_enable_frosted_glass: false,
       mobile_layout_frosted_glass_intensity: '15',
       mobile_layout_grid_cols: '3',
@@ -229,6 +235,17 @@
 
     if (serverSettings.mobile_layout_grid_cols === undefined) {
       targetSettings.mobile_layout_grid_cols = '3';
+    }
+
+    for (const prefix of ['', 'mobile_']) {
+      const key = `${prefix}layout_background_transparency`;
+      if (serverSettings[key] === undefined || String(serverSettings[key]).trim() === '') {
+        const isStyle3 = targetSettings[`${prefix}layout_card_style`] === 'style3';
+        const hasFrame = !isStyle3 || targetSettings[`${prefix}layout_show_icon_frame`] !== false;
+        targetSettings[key] = !hasFrame ? '100' : (targetSettings[`${prefix}layout_enable_frosted_glass`] ? (isStyle3 ? '65' : '60') : '0');
+      } else {
+        targetSettings[key] = String(serverSettings[key]);
+      }
     }
 
     return targetSettings;

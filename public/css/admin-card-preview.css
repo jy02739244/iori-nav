@@ -49,7 +49,7 @@
   transition: all 0.3s ease;
 }
 
-.site-card:hover .site-icon {
+.site-card:not(.style-3):hover .site-icon {
   transform: scale(1.1);
 }
 
@@ -62,7 +62,7 @@
   color: #111827;
 }
 
-.site-card:hover .site-title {
+.site-card:not(.style-3):hover .site-title {
   color: #2563eb;
 }
 
