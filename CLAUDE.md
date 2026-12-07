@@ -64,12 +64,14 @@ npx wrangler d1 execute book --remote --file=schema.sql
 - `cachedTemplateHtml` 在 Worker 实例内缓存，避免每次 MISS 重复 `ASSETS.fetch('/index.html')`
 - 标签间空白会被 `>\s+<` → `><` 压缩，所以模板里**不要塞 `<pre>` / `<textarea>`**
 
-### 4. 认证 / CSRF / 防爆破（全在 `_middleware.js`）
+### 4. 认证 / CSRF / 防爆破
 
 - 登录走 form POST，成功后写 `admin_session=<uuid>; HttpOnly; Secure; SameSite=Lax`，对应 KV `session_${token}`；TTL 用户可选 1/7/30/60/90 天
 - CSRF：登录同时生成 `csrf_${token}` 写 KV，`functions/admin/index.js` 把它注入到 admin HTML `<meta name="csrf-token">`
 - 中间件对 `/api/*` 的 `POST/PUT/DELETE/PATCH` 强制校验 `X-CSRF-Token` 头（**`/api/config/submit` 例外**：用 Origin/Referer 同源校验，因为它是匿名公开提交接口）
-- 登录失败计数 `login_fail_${ip}`：5 次/10 分钟锁定
+- `lib/rate-limit.js` 使用 D1 `rate_limits` 原子占用额度：登录 5 次/600 秒、投稿 5 次/60 秒、WebDAV 各操作 10 次/60 秒；获准请求刷新过期时间，拒绝不刷新
+- 登录在解析表单前占用额度；成功仅按 `key + window_id + attempts` 条件清零，避免清掉后续计数；超额返回 429、数据库故障返回 503
+- IP 只读取 `CF-Connecting-IP`，缺失共用 `unknown`；过期记录 1% 概率限量清理 200 条，限流表写入不触发缓存失效
 - 字符串比较使用 `timingSafeEqual()` 防时序攻击
 
 ### 5. Settings 双层缓存
@@ -93,7 +95,7 @@ npx wrangler d1 execute book --remote --file=schema.sql
 
 ```
 functions/
-├── _middleware.js        # 全局中间件 + 工具函数（认证 / CSRF / 限流 / 缓存 dirty 标记）
+├── _middleware.js        # 全局中间件 + 工具函数（认证 / CSRF / 缓存 dirty 标记）
 ├── constants.js          # SCHEMA_VERSION / HOME_CACHE_VERSION / DB_SCHEMA / FONT_MAP
 ├── index.js              # 首页 SSR 入口
 ├── admin/                # /admin、/admin/login、/admin/logout
@@ -117,7 +119,7 @@ wrangler.toml             # 已 gitignore，本地需自填 D1/KV id
 ## 写代码的几条硬性约束
 
 - **修改 `public/css/tailwind.css` 必须 `npm run build:css`** 否则上线无样式
-- **任何写 D1 的接口都要 `markHomeCacheDirty(env, scope)`**，否则首页 KV 缓存会一直返回旧 HTML
+- **修改书签、分类或首页设置后要 `markHomeCacheDirty(env, scope)`**，否则首页 KV 缓存会一直返回旧 HTML；限流计数不影响首页，不打脏标记
 - **新加 setting 字段：在 `lib/settings-parser.js` 的 `SETTINGS_SCHEMA` 里先注册**，否则 SSR 读不到
 - **不要在 commit 时手动改 HTML 里的 `?v=` 参数**，pre-commit hook 会改回去
 - API 文件命名：动态路由用方括号（`api/config/[id].js`、`api/categories/[id].js`）
@@ -127,8 +129,8 @@ wrangler.toml             # 已 gitignore，本地需自填 D1/KV id
 
 | 绑定名 | 类型 | 必需 |
 | :--- | :--- | :--- |
-| `NAV_DB` | D1 数据库（默认名 `book`） | ✅ |
-| `NAV_AUTH` | KV（同时存 session / CSRF / 限流计数器 / settings 缓存 / home HTML 缓存） | ✅ |
+| `NAV_DB` | D1 数据库（默认名 `book`，含原子限流计数） | ✅ |
+| `NAV_AUTH` | KV（同时存 session / CSRF / settings 缓存 / home HTML 缓存） | ✅ |
 
 可选环境变量：`ENABLE_PUBLIC_SUBMISSION`、`SITE_NAME`、`SITE_DESCRIPTION`、`FOOTER_TEXT`、`ICON_API`、`AI_REQUEST_DELAY`。
 后台凭据通过 KV 条目 `admin_username` / `admin_password` 配置；两者长度都不得超过 `MAX_TIMING_SAFE_INPUT_LENGTH`（4096），超长会触发登录页的配置错误提示。

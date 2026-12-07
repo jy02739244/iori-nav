@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRateLimitDb } from './helpers/rate-limit-fixture.mjs';
 
 import { onRequestPost, onRequestGet, onRequestDelete } from '../functions/api/backup/webdav.js';
 import { INPUT_LIMITS, IMPORT_BODY_MAX_BYTES } from '../functions/lib/validators.js';
@@ -20,8 +21,8 @@ function createKv(initialEntries = {}) {
   };
 }
 
-function createDb({ settings = {}, sites = [], categories = [] } = {}) {
-  return {
+function createDb(t, { settings = {}, sites = [], categories = [] } = {}) {
+  return createRateLimitDb(t, {
     prepare(sql) {
       const makeStatement = (params = []) => ({
         async all() {
@@ -49,7 +50,7 @@ function createDb({ settings = {}, sites = [], categories = [] } = {}) {
         all: makeStatement().all,
       };
     },
-  };
+  });
 }
 
 function buildRequest() {
@@ -120,20 +121,20 @@ const PROPFIND_XML = `<?xml version="1.0"?>
   </D:response>
 </D:multistatus>`;
 
-test('POST /api/backup/webdav rejects unauthenticated requests', async () => {
+test('POST /api/backup/webdav rejects unauthenticated requests', async t => {
   const request = new Request('https://example.com/api/backup/webdav', { method: 'POST' });
   const response = await onRequestPost({
     request,
-    env: { NAV_AUTH: createKv(), NAV_DB: createDb() },
+    env: { NAV_AUTH: createKv(), NAV_DB: createDb(t) },
   });
   assert.equal(response.status, 401);
 });
 
-test('POST /api/backup/webdav returns 400 when WebDAV is not configured', async () => {
+test('POST /api/backup/webdav returns 400 when WebDAV is not configured', async t => {
   const kv = createKv({ session_token: '1' });
   const response = await onRequestPost({
     request: buildRequest(),
-    env: { NAV_AUTH: kv, NAV_DB: createDb() },
+    env: { NAV_AUTH: kv, NAV_DB: createDb(t) },
   });
   const body = await response.json();
   assert.equal(response.status, 400);
@@ -142,13 +143,13 @@ test('POST /api/backup/webdav returns 400 when WebDAV is not configured', async 
 
 // 只缺密码时不能提「地址」：多标签页里另一个标签清了密码，本标签地址还填着，
 // 合成一条提示会让用户对着已填好的地址排查
-test('POST /api/backup/webdav names only the missing field', async () => {
+test('POST /api/backup/webdav names only the missing field', async t => {
   const kv = createKv({ session_token: '1' });
   const response = await onRequestPost({
     request: buildRequest(),
     env: {
       NAV_AUTH: kv,
-      NAV_DB: createDb({ settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'user' } }),
+      NAV_DB: createDb(t, { settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'user' } }),
     },
   });
   const body = await response.json();
@@ -157,9 +158,9 @@ test('POST /api/backup/webdav names only the missing field', async () => {
   assert.doesNotMatch(body.message, /地址/);
 });
 
-test('POST /api/backup/webdav uploads full bookmarks including private ones', async () => {
+test('POST /api/backup/webdav uploads full bookmarks including private ones', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'user', webdav_password: 'secret', webdav_dir: 'iori-nav' },
     sites: SAMPLE_DATA.sites,
     categories: SAMPLE_DATA.categories,
@@ -188,9 +189,9 @@ test('POST /api/backup/webdav uploads full bookmarks including private ones', as
   assert.ok(uploaded.sites.some(s => s.is_private === 1), '私密书签应包含在备份中');
 });
 
-test('POST /api/backup/webdav accepts a restorable category-only backup', async () => {
+test('POST /api/backup/webdav accepts a restorable category-only backup', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_password: 'secret' },
     categories: [{ id: 1, catelog: '空分类', parent_id: 0, is_private: 0 }],
     sites: [],
@@ -205,9 +206,9 @@ test('POST /api/backup/webdav accepts a restorable category-only backup', async 
   assert.deepEqual(JSON.parse(calls[0].init.body).sites, []);
 });
 
-test('POST /api/backup/webdav rejects legacy rows that the importer would skip', async () => {
+test('POST /api/backup/webdav rejects legacy rows that the importer would skip', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_password: 'secret' },
     categories: [{ id: 1, catelog: '默认', parent_id: 0 }],
     sites: [{
@@ -232,10 +233,10 @@ test('POST /api/backup/webdav rejects legacy rows that the importer would skip',
   assert.equal(fetched, false, '会被恢复器跳过的数据不应上传');
 });
 
-test('POST /api/backup/webdav names the bookmark that exceeds the name limit', async () => {
+test('POST /api/backup/webdav names the bookmark that exceeds the name limit', async t => {
   const kv = createKv({ session_token: '1' });
   const longName = `超长书签-${'长'.repeat(INPUT_LIMITS.bookmarkName)}`;
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_password: 'secret' },
     categories: [{ id: 1, catelog: '默认', parent_id: 0 }],
     sites: [{
@@ -260,7 +261,7 @@ test('POST /api/backup/webdav names the bookmark that exceeds the name limit', a
   assert.equal(fetched, false, '不可恢复的数据不应上传为成功备份');
 });
 
-test('POST /api/backup/webdav refuses backups that the importer cannot restore', async () => {
+test('POST /api/backup/webdav refuses backups that the importer cannot restore', async t => {
   const kv = createKv({ session_token: '1' });
   const sites = Array.from({ length: INPUT_LIMITS.importSites + 1 }, (_, i) => ({
     id: i + 1,
@@ -268,7 +269,7 @@ test('POST /api/backup/webdav refuses backups that the importer cannot restore',
     url: `https://example.com/${i + 1}`,
     catelog_id: 1,
   }));
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_password: 'secret' },
     sites,
     categories: [{ id: 1, catelog: '默认', parent_id: 0 }],
@@ -287,9 +288,9 @@ test('POST /api/backup/webdav refuses backups that the importer cannot restore',
   assert.equal(fetched, false, '不可恢复的数据不应上传为成功备份');
 });
 
-test('POST /api/backup/webdav creates missing directory via MKCOL then retries PUT', async () => {
+test('POST /api/backup/webdav creates missing directory via MKCOL then retries PUT', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'user', webdav_password: 'secret', webdav_dir: 'iori-nav/sub' },
     sites: SAMPLE_DATA.sites,
     categories: SAMPLE_DATA.categories,
@@ -323,9 +324,9 @@ test('POST /api/backup/webdav creates missing directory via MKCOL then retries P
   assert.equal(mkcolCalls[1].url, 'https://dav.example.com/iori-nav/sub/');
 });
 
-test('POST /api/backup/webdav surfaces WebDAV auth errors', async () => {
+test('POST /api/backup/webdav surfaces WebDAV auth errors', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'user', webdav_password: 'wrong' },
     sites: SAMPLE_DATA.sites,
     categories: SAMPLE_DATA.categories,
@@ -343,10 +344,10 @@ test('POST /api/backup/webdav surfaces WebDAV auth errors', async () => {
   assert.match(body.message, /认证失败/);
 });
 
-test('WebDAV requests never follow redirects with credentials attached', async () => {
+test('WebDAV requests never follow redirects with credentials attached', async t => {
   // 每个请求都带 Basic 凭据，跟随 30x 就可能把账号密码发给 Location 指向的主机
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'user', webdav_password: 'secret' },
     sites: SAMPLE_DATA.sites,
     categories: SAMPLE_DATA.categories,
@@ -370,11 +371,11 @@ test('WebDAV requests never follow redirects with credentials attached', async (
   assert.equal(JSON.stringify(body).includes('secret'), false, '错误信息不得回显密码');
 });
 
-test('POST /api/backup/webdav reports which directory level MKCOL failed on', async () => {
+test('POST /api/backup/webdav reports which directory level MKCOL failed on', async t => {
   // 中间层失败时若只回 false，用户看到的是 PUT 的 409，
   // 会对着「目录不存在」排查，而真实原因是某一层没有写权限
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: {
       webdav_url: 'https://dav.example.com/',
       webdav_username: 'user',
@@ -411,17 +412,17 @@ test('POST /api/backup/webdav reports which directory level MKCOL failed on', as
   assert.match(body.message, /403/, '应透出真实状态码而不是 PUT 的 409');
 });
 
-test('GET /api/backup/webdav rejects unauthenticated requests', async () => {
+test('GET /api/backup/webdav rejects unauthenticated requests', async t => {
   const response = await onRequestGet({
     request: new Request('https://example.com/api/backup/webdav', { method: 'GET' }),
-    env: { NAV_AUTH: createKv(), NAV_DB: createDb() },
+    env: { NAV_AUTH: createKv(), NAV_DB: createDb(t) },
   });
   assert.equal(response.status, 401);
 });
 
-test('GET /api/backup/webdav lists the 10 most recent backups', async () => {
+test('GET /api/backup/webdav lists the 10 most recent backups', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'u', webdav_password: 'p', webdav_dir: 'nav' },
   });
 
@@ -438,9 +439,9 @@ test('GET /api/backup/webdav lists the 10 most recent backups', async () => {
   assert.equal(body.data.backups[0].backupTime, '2026-02-02T08:00:00.000Z');
 });
 
-test('GET /api/backup/webdav?filename downloads and returns bookmark payload', async () => {
+test('GET /api/backup/webdav?filename downloads and returns bookmark payload', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'u', webdav_password: 'p', webdav_dir: 'nav' },
   });
 
@@ -460,9 +461,9 @@ test('GET /api/backup/webdav?filename downloads and returns bookmark payload', a
   assert.equal(body.data.category.length, 1);
 });
 
-test('GET /api/backup/webdav rejects legacy backups beyond the importer limit', async () => {
+test('GET /api/backup/webdav rejects legacy backups beyond the importer limit', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'u', webdav_password: 'p' },
   });
   const payload = {
@@ -481,9 +482,9 @@ test('GET /api/backup/webdav rejects legacy backups beyond the importer limit', 
   assert.match(body.message, /10000/);
 });
 
-test('GET /api/backup/webdav rejects an oversized download before buffering it', async () => {
+test('GET /api/backup/webdav rejects an oversized download before buffering it', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'u', webdav_password: 'p' },
   });
 
@@ -515,10 +516,10 @@ test('GET /api/backup/webdav rejects an oversized download before buffering it',
   );
 });
 
-test('GET /api/backup/webdav caps an oversized PROPFIND listing', async () => {
+test('GET /api/backup/webdav caps an oversized PROPFIND listing', async t => {
   // 列表响应同样是外部服务器控制的，不能裸 res.text() 全量读进来
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'u', webdav_password: 'p' },
   });
 
@@ -546,9 +547,9 @@ test('GET /api/backup/webdav caps an oversized PROPFIND listing', async () => {
   );
 });
 
-test('GET /api/backup/webdav rejects an oversized download declared via Content-Length', async () => {
+test('GET /api/backup/webdav rejects an oversized download declared via Content-Length', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'u', webdav_password: 'p' },
   });
 
@@ -579,9 +580,9 @@ test('GET /api/backup/webdav rejects an oversized download declared via Content-
   assert.equal(bodyRead, false, '声明的 Content-Length 超限时不应读取响应体');
 });
 
-test('GET /api/backup/webdav rejects filenames outside the backup pattern', async () => {
+test('GET /api/backup/webdav rejects filenames outside the backup pattern', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'u', webdav_password: 'p' },
   });
 
@@ -597,9 +598,9 @@ test('GET /api/backup/webdav rejects filenames outside the backup pattern', asyn
   assert.equal(fetched, false, '非法文件名不应发出任何网络请求');
 });
 
-test('DELETE /api/backup/webdav deletes the selected backup', async () => {
+test('DELETE /api/backup/webdav deletes the selected backup', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: { webdav_url: 'https://dav.example.com/', webdav_username: 'u', webdav_password: 'p', webdav_dir: 'nav' },
   });
   const filename = 'iori-nav-backup-20260202-080000-000-20260202080000aaaaaaaaaaaaaaaaaa.json';
@@ -619,11 +620,11 @@ test('DELETE /api/backup/webdav deletes the selected backup', async () => {
   assert.equal(calls[0].init.redirect, 'manual');
 });
 
-test('DELETE /api/backup/webdav rejects unauthenticated and invalid filenames before WebDAV fetch', async () => {
+test('DELETE /api/backup/webdav rejects unauthenticated and invalid filenames before WebDAV fetch', async t => {
   const filename = 'iori-nav-backup-20260202-080000-000-20260202080000aaaaaaaaaaaaaaaaaa.json';
   const unauthenticated = await onRequestDelete({
     request: new Request(`https://example.com/api/backup/webdav?filename=${filename}`, { method: 'DELETE' }),
-    env: { NAV_AUTH: createKv(), NAV_DB: createDb() },
+    env: { NAV_AUTH: createKv(), NAV_DB: createDb(t) },
   });
   assert.equal(unauthenticated.status, 401);
 
@@ -636,7 +637,7 @@ test('DELETE /api/backup/webdav rejects unauthenticated and invalid filenames be
     request: buildDeleteRequest('../../other.json'),
     env: {
       NAV_AUTH: createKv({ session_token: '1' }),
-      NAV_DB: createDb({ settings: { webdav_url: 'https://dav.example.com/', webdav_password: 'p' } }),
+      NAV_DB: createDb(t, { settings: { webdav_url: 'https://dav.example.com/', webdav_password: 'p' } }),
     },
   });
 
@@ -644,7 +645,7 @@ test('DELETE /api/backup/webdav rejects unauthenticated and invalid filenames be
   assert.equal(fetched, false, '非法文件名不应触发 WebDAV DELETE');
 });
 
-test('DELETE /api/backup/webdav reports a backup already removed remotely', async () => {
+test('DELETE /api/backup/webdav reports a backup already removed remotely', async t => {
   const filename = 'iori-nav-backup-20260202-080000-000-20260202080000aaaaaaaaaaaaaaaaaa.json';
   stubFetchOnce(() => new Response(null, { status: 404 }));
 
@@ -652,7 +653,7 @@ test('DELETE /api/backup/webdav reports a backup already removed remotely', asyn
     request: buildDeleteRequest(filename),
     env: {
       NAV_AUTH: createKv({ session_token: '1' }),
-      NAV_DB: createDb({ settings: { webdav_url: 'https://dav.example.com/', webdav_password: 'p' } }),
+      NAV_DB: createDb(t, { settings: { webdav_url: 'https://dav.example.com/', webdav_password: 'p' } }),
     },
   });
   const body = await response.json();
@@ -661,9 +662,9 @@ test('DELETE /api/backup/webdav reports a backup already removed remotely', asyn
   assert.match(body.message, /不存在或已被删除/);
 });
 
-test('POST /api/backup/webdav supports non-ASCII credentials', async () => {
+test('POST /api/backup/webdav supports non-ASCII credentials', async t => {
   const kv = createKv({ session_token: '1' });
-  const db = createDb({
+  const db = createDb(t, {
     settings: {
       webdav_url: 'https://dav.example.com/',
       webdav_username: '张三',
@@ -689,4 +690,34 @@ test('POST /api/backup/webdav supports non-ASCII credentials', async () => {
   const header = calls[0].init.headers.Authorization;
   const decoded = new TextDecoder().decode(Buffer.from(header.replace('Basic ', ''), 'base64'));
   assert.equal(decoded, '张三:应用授权码', 'WebDAV 服务端应能解回原始凭据');
+});
+
+test('WebDAV 各操作独立限流，超额时不请求远端', async t => {
+  const env = { NAV_AUTH: createKv({ session_token: '1' }), NAV_DB: createDb(t) };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected remote request'); });
+  for (const [handler, makeRequest] of [
+    [onRequestPost, buildRequest], [onRequestGet, buildGetRequest], [onRequestDelete, () => buildDeleteRequest('invalid')],
+  ]) {
+    const responses = await Promise.all(Array.from({ length: 20 }, () => handler({ env, request: makeRequest() })));
+    assert.equal(responses.filter(response => response.status === 400).length, 10, '获准请求继续校验配置');
+    assert.equal(responses.filter(response => response.status === 429).length, 10);
+  }
+  assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+test('WebDAV 限流库不可用返回 503，保留鉴权优先顺序', async t => {
+  t.mock.method(console, 'error', () => {});
+  const env = { NAV_AUTH: createKv({ session_token: '1' }), NAV_DB: {
+    prepare() { throw new Error('D1 unavailable'); },
+  } };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected remote request'); });
+  for (const [handler, request] of [
+    [onRequestPost, buildRequest()], [onRequestGet, buildGetRequest()], [onRequestDelete, buildDeleteRequest('invalid')],
+  ]) {
+    assert.equal((await handler({ request, env })).status, 503);
+  }
+  assert.equal((await onRequestPost({
+    request: new Request('https://example.com/api/backup/webdav', { method: 'POST' }), env,
+  })).status, 401);
+  assert.equal(fetchMock.mock.callCount(), 0);
 });

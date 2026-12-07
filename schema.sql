@@ -54,6 +54,15 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT
 );
 
+-- 请求开始前原子占用额度，过期记录按索引限量清理
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  window_id TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_expires_at ON rate_limits(expires_at);
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_category_sync_key ON category(sync_key);
 
 -- 每个扩展安装使用独立连接；授权码仅保存 SHA-256 摘要

@@ -35,7 +35,7 @@ test.describe('后台管理', () => {
   test('密码错误时停留在登录页并给出提示', async ({ page }) => {
     test.skip(!USER || !PASS, '缺少 E2E_ADMIN_USER / E2E_ADMIN_PASS，跳过需要凭据的用例');
 
-    // 先用正确凭据登录一次，服务端会在登录成功时清空 IP 失败计数，
+    // 先用正确凭据登录一次，无并发后续尝试时服务端会清空 IP 尝试计数，
     // 避免反复运行本用例累积到 5 次触发本地 10 分钟锁定
     await submitLogin(page, PASS);
     await expect(page).toHaveURL(/\/admin$/);

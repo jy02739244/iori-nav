@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRateLimitDb } from './helpers/rate-limit-fixture.mjs';
+import { DB_SCHEMA } from '../functions/constants.js';
 
 import { onRequestPost } from '../functions/api/config/submit.js';
 import { INPUT_LIMITS } from '../functions/lib/validators.js';
@@ -16,7 +18,7 @@ function createKv(initialEntries = {}) {
   };
 }
 
-test('public submit does not expose duplicate site URL existence', async () => {
+test('public submit does not expose duplicate site URL existence', async t => {
   const runCalls = [];
   const firstSqlCalls = [];
   const db = {
@@ -58,7 +60,7 @@ test('public submit does not expose duplicate site URL existence', async () => {
   const env = {
     ENABLE_PUBLIC_SUBMISSION: 'true',
     NAV_AUTH: createKv(),
-    NAV_DB: db,
+    NAV_DB: createRateLimitDb(t, db),
   };
 
   const response = await onRequestPost({ request, env });
@@ -73,7 +75,7 @@ test('public submit does not expose duplicate site URL existence', async () => {
   assert.equal(insertCall.params[1], 'https://private.example.com');
 });
 
-test('public submit rejects overlong bookmark text before writing pending site', async () => {
+test('public submit rejects overlong bookmark text before writing pending site', async t => {
   const db = {
     prepare(sql) {
       return {
@@ -110,7 +112,7 @@ test('public submit rejects overlong bookmark text before writing pending site',
     env: {
       ENABLE_PUBLIC_SUBMISSION: 'true',
       NAV_AUTH: createKv(),
-      NAV_DB: db,
+      NAV_DB: createRateLimitDb(t, db),
     },
   });
   const body = await response.json();
@@ -119,7 +121,7 @@ test('public submit rejects overlong bookmark text before writing pending site',
   assert.match(body.message, /书签名称不能超过/);
 });
 
-test('public submit requires Turnstile token when configured', async () => {
+test('public submit requires Turnstile token when configured', async t => {
   const db = {
     prepare(sql) {
       return {
@@ -157,7 +159,7 @@ test('public submit requires Turnstile token when configured', async () => {
       TURNSTILE_SITE_KEY: 'site-key',
       TURNSTILE_SECRET_KEY: 'secret-key',
       NAV_AUTH: createKv(),
-      NAV_DB: db,
+      NAV_DB: createRateLimitDb(t, db),
     },
   });
   const body = await response.json();
@@ -166,7 +168,7 @@ test('public submit requires Turnstile token when configured', async () => {
   assert.match(body.message, /请先完成人机验证/);
 });
 
-test('public submit verifies Turnstile token before inserting pending site', async () => {
+test('public submit verifies Turnstile token before inserting pending site', async t => {
   const originalFetch = globalThis.fetch;
   const runCalls = [];
   const db = {
@@ -222,7 +224,7 @@ test('public submit verifies Turnstile token before inserting pending site', asy
         TURNSTILE_SITE_KEY: 'site-key',
         TURNSTILE_SECRET_KEY: 'secret-key',
         NAV_AUTH: createKv(),
-        NAV_DB: db,
+        NAV_DB: createRateLimitDb(t, db),
       },
     });
     const body = await response.json();
@@ -232,4 +234,37 @@ test('public submit verifies Turnstile token before inserting pending site', asy
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('20 次并发投稿只写入 5 条待审核书签', async t => {
+  const db = createRateLimitDb(t);
+  db.sqlite.exec(DB_SCHEMA);
+  db.sqlite.exec("INSERT INTO category (id, catelog) VALUES (1, '公开分类')");
+  const env = { ENABLE_PUBLIC_SUBMISSION: 'true', NAV_DB: db, NAV_AUTH: createKv() };
+  const responses = await Promise.all(Array.from({ length: 20 }, (_, i) => onRequestPost({
+    env,
+    request: new Request('https://example.com/api/config/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.1' },
+      body: JSON.stringify({ name: `投稿 ${i}`, url: `https://example.com/${i}`, catelog_id: 1 }),
+    }),
+  })));
+  assert.equal(responses.filter(response => response.status === 201).length, 5);
+  assert.equal(responses.filter(response => response.status === 429).length, 15);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM pending_sites').get().n, 5);
+});
+
+test('投稿限流故障返回 503，禁用投稿时不查询限流库', async t => {
+  t.mock.method(console, 'error', () => {});
+  let queries = 0;
+  const env = { ENABLE_PUBLIC_SUBMISSION: 'true', NAV_DB: {
+    prepare() { queries++; throw new Error('D1 unavailable'); },
+  } };
+  const request = new Request('https://example.com/api/config/submit', { method: 'POST', body: '{}' });
+  const response = await onRequestPost({ request, env });
+  assert.equal(response.status, 503);
+  assert.equal(queries, 1);
+  assert.equal(request.bodyUsed, false);
+  env.ENABLE_PUBLIC_SUBMISSION = 'false';
+  assert.equal((await onRequestPost({ request, env })).status, 403);
+  assert.equal(queries, 1);
 });

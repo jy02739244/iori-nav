@@ -1,7 +1,8 @@
 // functions/api/backup/webdav.js
 // 手动触发的书签 WebDAV 备份（仅备份分类 + 书签，含私密内容）
 
-import { isAdminAuthenticated, errorResponse, jsonResponse, checkRateLimit } from '../../_middleware';
+import { isAdminAuthenticated, errorResponse, jsonResponse } from '../../_middleware';
+import { consumeRateLimit, getClientIp, RATE_LIMIT_UNAVAILABLE_MESSAGE } from '../../lib/rate-limit';
 import { fetchBookmarkExport, validateBookmarkExportForImport } from '../../lib/bookmark-export';
 import {
   uploadToWebdav,
@@ -103,9 +104,12 @@ async function prepareWebdav(context, rateKey, busyMessage) {
   }
 
   // 这些接口都会向外部服务器发请求，做一层轻量限流
-  const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown';
-  const { allowed } = await checkRateLimit(env, `${rateKey}_${ip}`, 10, 60);
-  if (!allowed) {
+  const ip = getClientIp(request);
+  const grant = await consumeRateLimit(env, `${rateKey}_${ip}`, 10, 60);
+  if (grant.unavailable) {
+    return { error: errorResponse(RATE_LIMIT_UNAVAILABLE_MESSAGE, 503) };
+  }
+  if (!grant.allowed) {
     return { error: errorResponse(busyMessage, 429) };
   }
 

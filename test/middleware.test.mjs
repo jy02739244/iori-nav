@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 
 import {
   buildSessionCookie,
-  checkRateLimit,
   clearHomeCache,
   clearHomeCacheDirty,
   clearHomeCacheDirtyIfValue,
@@ -141,14 +140,6 @@ test('validateOrigin only accepts same-host Origin or Referer headers', () => {
     headers: { Referer: 'http://example.com/path' },
   })), false);
   assert.equal(validateOrigin(new Request('https://example.com/api/config/submit')), false);
-});
-
-test('checkRateLimit increments counts and blocks after the limit', async () => {
-  const env = { NAV_AUTH: createKv() };
-
-  assert.deepEqual(await checkRateLimit(env, 'rate_key', 2, 60), { allowed: true, remaining: 1 });
-  assert.deepEqual(await checkRateLimit(env, 'rate_key', 2, 60), { allowed: true, remaining: 0 });
-  assert.deepEqual(await checkRateLimit(env, 'rate_key', 2, 60), { allowed: false, remaining: 0 });
 });
 
 test('clearHomeCache deletes only versioned home cache keys', async () => {

@@ -18,11 +18,11 @@
  */
 
 // 数据库 Schema 版本 - 修改此值会触发迁移
-// v12：待审核站点按同步分类读取时使用索引
-export const SCHEMA_VERSION = 'v12';
+// v13：D1 原子限流计数及过期清理索引
+export const SCHEMA_VERSION = 'v13';
 
 // 上一个数据库 Schema 版本 - 仅用于首次迁移成功后 best-effort 清理旧迁移标记
-export const PREVIOUS_SCHEMA_VERSION = 'v11';
+export const PREVIOUS_SCHEMA_VERSION = 'v12';
 
 // 首页 HTML 缓存版本 - 修改此值会强制刷新首页缓存
 // v42：TTL 从 30 天缩短到 6 小时。缓存键还带 D1 generation，数据写入后轮换。
@@ -80,6 +80,14 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  window_id TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_expires_at ON rate_limits(expires_at);
 
 CREATE TABLE IF NOT EXISTS bookmark_sync_clients (
   id TEXT PRIMARY KEY,

@@ -1,6 +1,7 @@
 // functions/admin/login.js
 
-import { timingSafeEqual, checkLoginRateLimit, recordLoginFailure, clearLoginFailures, buildSessionCookie, MAX_TIMING_SAFE_INPUT_LENGTH } from '../_middleware';
+import { timingSafeEqual, buildSessionCookie, MAX_TIMING_SAFE_INPUT_LENGTH } from '../_middleware';
+import { consumeRateLimit, clearRateLimitIfUnchanged, getClientIp, RATE_LIMIT_UNAVAILABLE_MESSAGE } from '../lib/rate-limit';
 import { getTurnstileConfig, verifyTurnstileToken } from '../lib/turnstile';
 import { escapeHTML } from '../lib/utils';
 
@@ -15,7 +16,7 @@ const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_SECONDS = 600; // 10 分钟
 const ALLOWED_LOGIN_DURATIONS = new Set([1, 7, 30, 60, 90]);
 
-function renderLoginPage(message = '', env = {}) {
+function renderLoginPage(message = '', env = {}, status = 200) {
   const hasError = Boolean(message);
   const safeMessage = hasError ? escapeHTML(message) : '';
   const siteName = escapeHTML(env.SITE_NAME || '灰色轨迹');
@@ -138,6 +139,7 @@ function renderLoginPage(message = '', env = {}) {
 </html>`;
 
   return new Response(html, {
+    status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -160,12 +162,15 @@ export async function onRequestPost(context) {
 
   try {
     // 获取客户端 IP
-    const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown';
+    const ip = getClientIp(request);
 
-    // 暴力破解防护：检查 IP 是否被锁定
-    const { locked } = await checkLoginRateLimit(env, ip, MAX_LOGIN_ATTEMPTS, LOCKOUT_SECONDS);
-    if (locked) {
-      return renderLoginPage('登录尝试过于频繁，请 10 分钟后再试', env);
+    // 先占用额度，避免并发请求在失败计数写入前全部进入密码校验。
+    const grant = await consumeRateLimit(env, `login_${ip}`, MAX_LOGIN_ATTEMPTS, LOCKOUT_SECONDS);
+    if (grant.unavailable) {
+      return renderLoginPage(RATE_LIMIT_UNAVAILABLE_MESSAGE, env, 503);
+    }
+    if (!grant.allowed) {
+      return renderLoginPage('登录尝试过于频繁，请在最后一次获准尝试的 10 分钟后重试', env, 429);
     }
 
     const formData = await request.formData();
@@ -211,8 +216,9 @@ export async function onRequestPost(context) {
     const isValid = usernameValid && passwordValid;
 
     if (isValid) {
-      // 登录成功：清除失败计数
-      await clearLoginFailures(env, ip);
+      if (!(await clearRateLimitIfUnchanged(env, grant))) {
+        return renderLoginPage(RATE_LIMIT_UNAVAILABLE_MESSAGE, env, 503);
+      }
       const token = await createAdminSession(env, ttl);
 
       // 生成 CSRF token 并存入 KV，与 session 使用相同 TTL
@@ -228,8 +234,6 @@ export async function onRequestPost(context) {
       });
     }
 
-    // 登录失败：记录失败次数
-    await recordLoginFailure(env, ip, MAX_LOGIN_ATTEMPTS, LOCKOUT_SECONDS);
     return renderLoginPage('账号或密码错误，请重试', env);
   } catch (e) {
     console.error('Login error:', e);
