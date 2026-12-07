@@ -494,8 +494,8 @@ export async function onRequest(context) {
   const desktopCardDescStyle = getStyleStr(S.card_desc_size, S.card_desc_color, S.card_desc_font).replace('style="', '').replace('"', '');
   const mobileCardDescStyle = getStyleStr(S.mobile_card_desc_size, S.mobile_card_desc_color, S.mobile_card_desc_font).replace('style="', '').replace('"', '');
   if (desktopCardTitleStyle || mobileCardTitleStyle) {
-    if (desktopCardTitleStyle) customCardCss += `@media (min-width: 768px) { .site-title { ${desktopCardTitleStyle} } }`;
-    if (mobileCardTitleStyle) customCardCss += `@media (max-width: 767px) { .site-title { ${mobileCardTitleStyle} } }`;
+    if (desktopCardTitleStyle) customCardCss += `@media (min-width: 768px) { .site-title, .site-card.style-3 .site-title { ${desktopCardTitleStyle} } }`;
+    if (mobileCardTitleStyle) customCardCss += `@media (max-width: 767px) { .site-title, .site-card.style-3 .site-title { ${mobileCardTitleStyle} } }`;
   }
   if (desktopCardTitleColor) customCardCss += `@media (min-width: 768px) { body { --desktop-card-title-color: ${desktopCardTitleColor}; } }`;
   if (mobileCardTitleColor) customCardCss += `@media (max-width: 767px) { body { --mobile-card-title-color: ${mobileCardTitleColor}; } }`;

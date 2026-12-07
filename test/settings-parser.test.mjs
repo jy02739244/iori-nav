@@ -17,7 +17,7 @@ test('parseSettings applies documented defaults', () => {
   assert.equal(settings.mobile_layout_hide_desc, true);
   assert.equal(settings.mobile_layout_hide_links, true);
   assert.equal(settings.mobile_layout_card_style, 'style2');
-  assert.equal(settings.card_title_size, '16');
+  assert.equal(settings.card_title_size, '14');
   assert.equal(settings.card_desc_size, '14');
   assert.equal(settings.mobile_card_title_size, '13');
   assert.equal(settings.mobile_card_desc_size, '11');

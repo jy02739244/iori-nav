@@ -251,7 +251,7 @@ test('style three CSS keeps the compact glass navigation treatment', () => {
   const css = readFileSync('public/css/style.css', 'utf8');
 
   assert.match(css, /\.site-card\.style-3 \{/);
-  assert.match(css, /height: 85px !important/);
+  assert.match(css, /\.site-card\.style-3\s*\{[^}]*min-height: 85px;[^}]*height: auto !important/);
   assert.match(css, /\.site-card\.style-3:not\(\.frosted-glass-effect\)/);
   assert.match(css, /\.site-card\.style-3\.frosted-glass-effect/);
   assert.match(css, /background-color: rgba\(255, 255, 255, 0\.15\) !important/);
@@ -264,6 +264,20 @@ test('style three CSS keeps the compact glass navigation treatment', () => {
   assert.match(css, /body\.mobile-page-style3\s*\{[^}]*--search-engine-text-color/);
   assert.match(css, /body\.mobile-page-style3 \.home-search-shell/);
   assert.match(css, /body\.mobile-page-style3 footer/);
+});
+
+test('style three preserves the image background used by transparent logos', () => {
+  const { configs } = buildCardHydrationState([], parseSettings([
+    { key: 'layout_card_style', value: 'style3' },
+  ]));
+  assert.match(configs.desktop.logoClass, /bg-gray-100/);
+  assert.match(configs.desktop.logoClass, /dark:bg-gray-700/);
+
+  for (const file of ['public/css/style.css', 'public/css/admin-preview-cards.css']) {
+    const css = readFileSync(file, 'utf8');
+    const imageRule = css.match(/\.site-card\.style-3 \.site-icon img\s*\{([^}]+)\}/)?.[1] || '';
+    assert.doesNotMatch(imageRule, /background(?:-color)?:\s*transparent/, file);
+  }
 });
 
 test('footer colors follow desktop card style and stay white on mobile', () => {

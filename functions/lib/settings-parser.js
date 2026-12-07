@@ -65,7 +65,7 @@ export const SETTINGS_SCHEMA = {
     wallpaper_source: { default: 'bing', type: 'string' },
     wallpaper_cid_360: { default: '36', type: 'string' },
     card_title_font: { default: '', type: 'string' },
-    card_title_size: { default: '16', type: 'string' },
+    card_title_size: { default: '14', type: 'string' },
     card_title_color: { default: '', type: 'string' },
     card_desc_font: { default: '', type: 'string' },
     card_desc_size: { default: '14', type: 'string' },

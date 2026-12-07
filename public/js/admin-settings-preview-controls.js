@@ -54,7 +54,7 @@
     const radius = refs.cardRadiusInput?.value || '12';
 
     const titleFont = refs.cardTitleFontInput?.value || '';
-    const titleSize = refs.cardTitleSizeInput?.value || '';
+    const titleSize = refs.cardTitleSizeInput?.value.trim() || '14';
     const titleColor = refs.cardTitleColorInput?.value || '';
     const descFont = refs.cardDescFontInput?.value || '';
     const descSize = refs.cardDescSizeInput?.value || '';
@@ -78,7 +78,7 @@
 
       if (title) {
         if (titleFont) title.style.fontFamily = titleFont; else title.style.removeProperty('font-family');
-        if (titleSize) title.style.fontSize = titleSize + 'px'; else title.style.removeProperty('font-size');
+        title.style.fontSize = titleSize + 'px';
         if (titleColor) title.style.color = titleColor; else title.style.removeProperty('color');
       }
 

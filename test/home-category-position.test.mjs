@@ -81,6 +81,25 @@ test('home renders floating submission button only when public submission is ena
   assert.equal(enabledHtml.includes('addSiteBtnHorizontal'), false);
 });
 
+test('style three honors independent desktop and mobile title sizes', async () => {
+  const html = await renderHome([
+    { key: 'layout_card_style', value: 'style3' },
+    { key: 'mobile_layout_card_style', value: 'style3' },
+    { key: 'card_title_size', value: '22' },
+    { key: 'mobile_card_title_size', value: '18' },
+  ]);
+
+  assert.match(html, /@media \(min-width: 768px\) \{ \.site-title, \.site-card\.style-3 \.site-title \{ font-size: 22px;/);
+  assert.match(html, /@media \(max-width: 767px\) \{ \.site-title, \.site-card\.style-3 \.site-title \{ font-size: 18px;/);
+  for (const file of ['public/css/style.css', 'public/css/admin-preview-cards.css']) {
+    const css = readFileSync(file, 'utf8');
+    const titleRule = css.match(/\.site-card\.style-3 \.site-title\s*\{([^}]+)\}/)?.[1];
+    assert.ok(titleRule, file);
+    assert.match(titleRule, /font-size: 13px;/);
+    assert.doesNotMatch(titleRule, /font-size:[^;]*!important/);
+  }
+});
+
 test('home category navigation defaults below the search box', async () => {
   const html = await renderHome();
   const searchIndex = html.indexOf('id="headerSearchInput"');

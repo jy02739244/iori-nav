@@ -462,7 +462,7 @@
     ns.preview?.syncAnimationOptions?.();
     setRangeValue(refs.cardRadiusInput, refs.cardRadiusValue, currentSettings.layout_card_border_radius || '12');
     setValue(refs.cardTitleFontInput, currentSettings.card_title_font || '');
-    setValue(refs.cardTitleSizeInput, currentSettings.card_title_size || '16');
+    setValue(refs.cardTitleSizeInput, currentSettings.card_title_size || '14');
     // 留空表示跟随卡片风格默认色；不要回填 #111827，否则保存后会在风格三的深色背景上固化成深色文字
     setColorInputs(refs.cardTitleColorInput, refs.cardTitleColorPicker, currentSettings.card_title_color || '');
     setValue(refs.cardDescFontInput, currentSettings.card_desc_font || '');

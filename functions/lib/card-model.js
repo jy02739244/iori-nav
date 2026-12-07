@@ -24,7 +24,7 @@ export function buildCardTemplateConfig(settings = {}, device = 'desktop') {
   const cardAnimation = getDeviceSetting(settings, device, 'layout_card_animation', 'radial') || 'radial';
   const gridCols = getDeviceSetting(settings, device, 'layout_grid_cols', isMobile ? '3' : '4') || (isMobile ? '3' : '4');
   const hideCopyText = isMobile ? Number(gridCols) >= 3 : (Number(gridCols) || 4) >= 5;
-  const titleSize = getDeviceSetting(settings, device, 'card_title_size', isMobile ? '13' : '16') || (isMobile ? '13' : '16');
+  const titleSize = getDeviceSetting(settings, device, 'card_title_size', isMobile ? '13' : '14') || (isMobile ? '13' : '14');
   const titleColor = getDeviceSetting(settings, device, 'card_title_color', '');
   const titleFont = getDeviceSetting(settings, device, 'card_title_font', '');
   const descSize = getDeviceSetting(settings, device, 'card_desc_size', isMobile ? '11' : '14') || (isMobile ? '11' : '14');

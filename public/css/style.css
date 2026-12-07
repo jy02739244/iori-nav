@@ -575,7 +575,7 @@ body:not(.app-ready) #sidebar a[href="?catalog=all"] {
 /* 风格三：紧凑导航块；毛玻璃开=玻璃块，关=与风格一二相同的实色白底 */
 .site-card.style-3 {
   min-height: 85px;
-  height: 85px !important;
+  height: auto !important;
   border-radius: var(--card-radius) !important;
 }
 
@@ -647,7 +647,7 @@ html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover {
 
 .site-card.style-3 .site-card-content {
   justify-content: center;
-  min-height: 100%;
+  min-height: 0;
   padding: 0;
 }
 
@@ -655,7 +655,7 @@ html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 100%;
+  flex: 1;
   padding: 0.5rem;
   box-sizing: border-box;
 }
@@ -672,22 +672,21 @@ html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 25px;
-  height: 25px;
-  /* 图标与下方标题间距：原先四边 4px，现改为下方 8px */
-  margin: 0 auto 8px;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 6px;
   opacity: 1;
   flex-shrink: 0;
 }
 
 .site-card.style-3 .site-icon img,
 .site-card.style-3 .site-icon div {
-  width: 25px !important;
-  height: 25px !important;
+  width: 34px !important;
+  height: 34px !important;
   margin: 0 auto;
   border-radius: 6px;
-  font-size: 0.75rem;
-  line-height: 25px;
+  font-size: 1rem;
+  line-height: 34px;
   object-fit: contain;
 }
 
@@ -700,21 +699,20 @@ html.dark body.custom-wallpaper .site-card.style-3.frosted-glass-effect:hover {
 }
 
 .site-card.style-3 .site-title {
-  display: -webkit-box;
+  display: block;
   width: 100%;
-  min-height: 1.5em;
-  padding: 0 0.25rem;
+  padding: 0 2px;
   overflow: hidden;
-  font-size: 0.875rem;
+  font-family: 'Geist', 'Satoshi', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
   font-weight: 500;
-  line-height: 1.05;
+  line-height: 1.35;
   text-align: center;
   text-overflow: ellipsis;
-  white-space: normal;
-  word-break: break-word;
+  white-space: nowrap;
   transform: none !important;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* 默认色不设 !important，以便后台 card_title_color（含 !important）可覆盖 */
@@ -754,7 +752,6 @@ html.dark .site-card.style-3:not(.frosted-glass-effect) .site-title {
 
   .site-card.style-3 {
     min-height: 82px;
-    height: 82px !important;
   }
 }
 
