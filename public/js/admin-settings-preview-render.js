@@ -346,7 +346,7 @@
     updateHeroOrder(root, settings);
 
     if (metaRow) {
-      metaRow.style.display = (settings.hideStats && settings.hideHitokoto) ? 'none' : 'flex';
+      metaRow.style.display = settings.hideStats ? 'none' : 'flex';
     }
     if (statsText) {
       const countText = previewState?.isLoaded

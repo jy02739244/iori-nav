@@ -17,14 +17,14 @@
   <meta name="twitter:description" content="{{SITE_DESCRIPTION}}">
   <meta name="twitter:image" content="{{OG_IMAGE_URL}}">
   <link rel="icon" href="/favicon.svg?v=148aafdf" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css?v=70fc67cb">
+  <link rel="stylesheet" href="/css/style.css?v=1c0dd917">
   <script>
     // Init Theme ASAP to prevent FOUC
     if (localStorage.getItem('theme') === 'dark') {
       document.documentElement.classList.add('dark');
     }
   </script>
-  <link rel="stylesheet" href="/css/tailwind.min.css?v=5730ce2c">
+  <link rel="stylesheet" href="/css/tailwind.min.css?v=cd662c62">
 </head>
 <body class="bg-secondary-50 font-sans text-gray-800">
   <!-- SVG sprite: 高频复用图标在此定义一次，卡片等处通过 <use href="#icon-xxx"/> 引用 -->
@@ -122,9 +122,6 @@
         <h2 class="text-xl font-semibold text-gray-800 {{STATS_VISIBLE}}" {{STATS_STYLE}} data-role="list-heading" data-default="{{HEADING_DEFAULT}}" data-active="{{HEADING_ACTIVE}}">
           {{HEADING_TEXT}}
         </h2>
-        <div id="hitokoto-parent" class="text-sm {{HITOKOTO_CLASS}} md:block {{HITOKOTO_VISIBLE}}" {{HITOKOTO_STYLE}}>
-          <div id="hitokoto"><a href="#" target="_blank" id="hitokoto_text" {{HITOKOTO_STYLE}}>{{HITOKOTO_CONTENT}}</a></div>
-        </div>
       </div>
     </div>
     
@@ -150,6 +147,19 @@
     </footer>
   </main>
   
+  <!-- 一言固定在页面最下方，鼠标悬停时浮现「打开屏保」 -->
+  <div id="hitokoto-parent" class="home-hitokoto-bar text-sm {{HITOKOTO_CLASS}} {{HITOKOTO_VISIBLE}}" {{HITOKOTO_STYLE}}>
+    <button type="button" id="screensaverOpenBtn" class="home-screensaver-open">打开屏保</button>
+    <div id="hitokoto"><a href="#" target="_blank" id="hitokoto_text" {{HITOKOTO_STYLE}}>{{HITOKOTO_CONTENT}}</a></div>
+  </div>
+
+  <!-- 全屏屏保：只显示时间和一言，背景沿用当前壁纸 -->
+  <div id="homeScreensaver" class="home-screensaver" hidden aria-hidden="true">
+    <div class="home-screensaver-time" data-screensaver-time>--:--:--</div>
+    <p class="home-screensaver-hitokoto" data-screensaver-hitokoto></p>
+    <button type="button" id="screensaverCloseBtn" class="home-screensaver-close">关闭屏保</button>
+  </div>
+
   <button id="backToTop" class="fixed bottom-8 right-8 p-3 rounded-full bg-accent-500 text-white shadow-lg opacity-0 invisible transition-all duration-300 hover:bg-accent-600">
     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11l7-7 7 7M5 19l7-7 7 7" />
@@ -219,7 +229,7 @@
     </div>
   </div>
   
-  <script src="/js/home-ui.js?v=88e977b5"></script>
+  <script src="/js/home-ui.js?v=2afbcdac"></script>
   <script src="/js/home-cards.js?v=5a8693f2"></script>
   <script src="/js/home-submit.js?v=5457a66d"></script>
   <script src="/js/home-search.js?v=5eadfb7e"></script>

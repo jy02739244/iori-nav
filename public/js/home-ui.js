@@ -118,14 +118,9 @@
     const hitokotoContainer = document.querySelector('#hitokoto')?.parentElement;
     if (!hitokotoContainer || hitokotoContainer.classList.contains('hidden')) return;
 
-    // 一言只是装饰内容，请求失败时直接隐藏，不打断页面
+    // 一言只是装饰内容，请求失败时直接隐藏底部一言条，不打断页面
     const hideHitokoto = () => {
       hitokotoContainer.classList.add('hidden');
-      // 统计标题也被隐藏时整行已无内容，一并隐藏避免留下 my-8 的空白
-      const heading = hitokotoContainer.parentElement?.querySelector('[data-role="list-heading"]');
-      if (heading?.classList.contains('hidden')) {
-        hitokotoContainer.closest('.home-stats-row')?.classList.add('hidden');
-      }
     };
 
     fetch('https://v1.hitokoto.cn', { signal: AbortSignal.timeout(3000) })
@@ -200,6 +195,94 @@
     });
   }
 
+  // 全屏屏保：点底部一言上方浮现的「打开屏保」，全屏只显示时间和一言，
+  // 背景沿用当前壁纸；移动鼠标浮现「关闭屏保」，Esc 退出全屏也会一并关闭。
+  function initScreensaver() {
+    const openBtn = document.getElementById('screensaverOpenBtn');
+    const overlay = document.getElementById('homeScreensaver');
+    const closeBtn = document.getElementById('screensaverCloseBtn');
+    const timeEl = overlay?.querySelector('[data-screensaver-time]');
+    const hitokotoEl = overlay?.querySelector('[data-screensaver-hitokoto]');
+    if (!openBtn || !overlay || !closeBtn || !timeEl || !hitokotoEl) return;
+
+    const pad = (n) => String(n).padStart(2, '0');
+    let timer = null;
+    let controlsTimer = null;
+    let enteredFullscreen = false;
+
+    const tick = () => {
+      const now = new Date();
+      timeEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      clearTimeout(timer);
+      timer = setTimeout(tick, 1000 - now.getMilliseconds());
+    };
+
+    const showControls = () => {
+      overlay.classList.add('show-controls');
+      clearTimeout(controlsTimer);
+      controlsTimer = setTimeout(() => overlay.classList.remove('show-controls'), 2500);
+    };
+
+    const hideOverlay = () => {
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.classList.remove('show-controls');
+      clearTimeout(timer);
+      clearTimeout(controlsTimer);
+      enteredFullscreen = false;
+    };
+
+    const closeScreensaver = () => {
+      hideOverlay();
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+
+    const openScreensaver = () => {
+      hitokotoEl.textContent = document.getElementById('hitokoto_text')?.textContent?.trim() || '';
+      const wallpaperImg = document.querySelector('#fixed-background img');
+      // 壁纸图加载失败时保留 CSS 渐变底，不要盖成一片黑
+      const hasWallpaper = wallpaperImg?.src && wallpaperImg.complete && wallpaperImg.naturalWidth > 0;
+      overlay.style.backgroundImage = hasWallpaper
+        ? `url("${wallpaperImg.src.replace(/"/g, '%22')}"), linear-gradient(160deg, #334155, #0f172a)`
+        : '';
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      tick();
+      showControls();
+      // 全屏失败（浏览器不支持/被拒绝）时遮罩本身仍铺满窗口，不影响观看
+      try {
+        const result = overlay.requestFullscreen?.();
+        result?.catch?.(() => {});
+      } catch {
+        // 忽略：退化为窗口内全屏遮罩
+      }
+    };
+
+    openBtn.addEventListener('click', openScreensaver);
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeScreensaver();
+    });
+    overlay.addEventListener('mousemove', showControls);
+    overlay.addEventListener('touchstart', showControls, { passive: true });
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement === overlay) {
+        enteredFullscreen = true;
+      } else if (enteredFullscreen && !overlay.hidden) {
+        // 用户按 Esc 退出全屏时同步收起遮罩
+        hideOverlay();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      // 未能进入真全屏时 Esc 也能关掉遮罩；真全屏时浏览器自己处理 Esc
+      if (e.key === 'Escape' && !overlay.hidden && !document.fullscreenElement) {
+        closeScreensaver();
+      }
+    });
+  }
+
   function initThemeToggle() {
     const themeToggleBtn = document.getElementById('themeToggleBtn');
     if (!themeToggleBtn) return;
@@ -243,6 +326,7 @@
     initBackToTop();
     initClock();
     initHitokoto();
+    initScreensaver();
     initThemeToggle();
   };
 })();

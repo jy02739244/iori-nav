@@ -264,7 +264,7 @@ export async function onRequest(context) {
   const statsStyle = getStyleStr(S.home_stats_size, S.home_stats_color, S.home_stats_font);
   const hitokotoStyle = getStyleStr(S.home_hitokoto_size, S.home_hitokoto_color, S.home_hitokoto_font);
   const hitokotoContent = S.home_hide_hitokoto ? '' : '疏影横斜水清浅,暗香浮动月黄昏。';
-  const shouldRenderStatsRow = !S.home_hide_stats || !S.home_hide_hitokoto;
+  const shouldRenderStatsRow = !S.home_hide_stats;
   const statsRowPyClass = shouldRenderStatsRow ? 'my-8' : 'hidden';
   const statsRowHiddenClass = shouldRenderStatsRow ? '' : 'hidden';
 
@@ -394,7 +394,8 @@ export async function onRequest(context) {
   const footerClass = isCustomWallpaper
     ? 'bg-transparent py-8 px-6 mt-12 border-none shadow-none'
     : 'bg-white py-8 px-6 mt-12 border-t border-primary-100 dark:bg-gray-900 dark:border-gray-800';
-  const hitokotoClass = (isCustomWallpaper ? 'text-black dark:text-gray-200' : 'text-gray-500 dark:text-gray-400') + ' ml-auto';
+  // 一言在页面最下方压在壁纸上，有壁纸时用白字加阴影保证可读
+  const hitokotoClass = isCustomWallpaper ? 'text-white' : 'text-gray-500 dark:text-gray-400';
 
   // === 16. 模板注入 ===
   let html = templateHtml;

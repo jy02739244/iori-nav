@@ -11,6 +11,15 @@
   font-size: 0.75rem;
 }
 
+/* 一言在真实页面固定于最下方，预览里同样放在底部居中 */
+.live-preview-hitokoto {
+  margin: 0;
+  padding: 0 1.5rem 1rem;
+  color: #6b7280;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
 .live-card-grid {
   display: grid;
   grid-template-columns: repeat(var(--preview-grid-cols, 4), minmax(0, 1fr));
