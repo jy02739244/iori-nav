@@ -17,7 +17,7 @@
   <meta name="twitter:description" content="{{SITE_DESCRIPTION}}">
   <meta name="twitter:image" content="{{OG_IMAGE_URL}}">
   <link rel="icon" href="/favicon.svg?v=148aafdf" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css?v=4c22e22a">
+  <link rel="stylesheet" href="/css/style.css?v=d6751ce5">
   <script>
     // Init Theme ASAP to prevent FOUC
     if (localStorage.getItem('theme') === 'dark') {
@@ -155,8 +155,10 @@
 
   <!-- 全屏屏保：只显示时间和一言，背景沿用当前壁纸 -->
   <div id="homeScreensaver" class="home-screensaver" hidden aria-hidden="true">
-    <div class="home-screensaver-time" data-screensaver-time>--:--:--</div>
+    <div class="home-screensaver-date"><span data-screensaver-day></span><span data-screensaver-yearmonth></span></div>
+    <div class="home-screensaver-time" data-screensaver-time>-- : -- : --</div>
     <p class="home-screensaver-hitokoto" data-screensaver-hitokoto></p>
+    <p class="home-screensaver-from" data-screensaver-from></p>
     <button type="button" id="screensaverCloseBtn" class="home-screensaver-close">关闭屏保</button>
   </div>
 
@@ -229,7 +231,7 @@
     </div>
   </div>
   
-  <script src="/js/home-ui.js?v=2afbcdac"></script>
+  <script src="/js/home-ui.js?v=84eaf7d9"></script>
   <script src="/js/home-cards.js?v=5a8693f2"></script>
   <script src="/js/home-submit.js?v=5457a66d"></script>
   <script src="/js/home-search.js?v=5eadfb7e"></script>

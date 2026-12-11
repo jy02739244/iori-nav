@@ -21,7 +21,7 @@ test.describe('首页 SSR', () => {
     await page.route(/v1\.hitokoto\.cn/, (route) => route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ hitokoto: '测试一言', uuid: 'test-uuid' }),
+      body: JSON.stringify({ hitokoto: '测试一言', uuid: 'test-uuid', from: '测试作品', from_who: '测试作者' }),
     }));
 
     page.on('console', (msg) => {
@@ -57,7 +57,7 @@ test.describe('首页 SSR', () => {
     const clockTime = page.locator('[data-home-clock-time]:visible');
     await expect(clockTime).toBeVisible();
     // 前端 JS 应把 SSR 占位替换为真实时间
-    await expect(clockTime).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+    await expect(clockTime).toHaveText(/^\d{2} : \d{2} : \d{2}$/);
     await expect(page.locator('[data-home-clock-date]:visible')).toHaveText(/^\d{4}-\d{2}-\d{2} .+周[日一二三四五六]$/);
   });
 
@@ -210,8 +210,10 @@ test.describe('首页 SSR', () => {
 
     const overlay = page.locator('#homeScreensaver');
     await expect(overlay).toBeVisible();
-    await expect(page.locator('[data-screensaver-time]')).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+    await expect(page.locator('[data-screensaver-time]')).toHaveText(/^\d{2} : \d{2} : \d{2}$/);
     await expect(page.locator('[data-screensaver-hitokoto]')).toHaveText('测试一言');
+    await expect(page.locator('[data-screensaver-from]')).toHaveText('—— 测试作者《测试作品》');
+    await expect(page.locator('[data-screensaver-day]')).toHaveText(/^\d{1,2}$/);
 
     // 移动鼠标浮现「关闭屏保」，点击关闭
     await overlay.hover({ position: { x: 200, y: 200 } });

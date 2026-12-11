@@ -289,7 +289,7 @@ export async function onRequest(context) {
   const clockDateStyle = getStyleStr('', S.home_subtitle_color, S.home_subtitle_font);
   const clockHtml = S.home_show_clock === false ? '' : `
       <div class="home-clock" data-home-clock aria-hidden="true">
-        <div class="home-clock-time ${titleColorClass}" ${clockTimeStyle} data-home-clock-time>--:--:--</div>
+        <div class="home-clock-time ${titleColorClass}" ${clockTimeStyle} data-home-clock-time>-- : -- : --</div>
         <div class="home-clock-date ${subTextColorClass}" ${clockDateStyle} data-home-clock-date></div>
       </div>`;
   // S.home_category_position 已由 parseSettings 归一化过（含 above_description → top 的遗留映射，

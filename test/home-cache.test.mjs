@@ -130,7 +130,7 @@ test('home clock renders an empty placeholder by default and disappears when dis
 
   // 默认开启：SSR 只输出空占位，缓存 HTML 里不能带服务端写死的时间
   const defaultHtml = await (await requestHome(env)).text();
-  assert.match(defaultHtml, /data-home-clock-time>--:--:--</);
+  assert.match(defaultHtml, /data-home-clock-time>-- : -- : --</);
   assert.doesNotMatch(defaultHtml, /data-home-clock-time>\d{2}:\d{2}:\d{2}</);
 
   env.NAV_DB.sqlite.exec("INSERT INTO settings (key, value) VALUES ('home_show_clock', 'false')");

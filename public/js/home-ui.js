@@ -136,6 +136,10 @@
         }
         hitokoto.href = data.uuid ? `https://hitokoto.cn/?uuid=${encodeURIComponent(data.uuid)}` : 'https://hitokoto.cn/';
         hitokoto.innerText = data.hitokoto;
+        // 出处留给全屏屏保右下角展示：—— 作者《作品》
+        const fromWho = typeof data.from_who === 'string' ? data.from_who.trim() : '';
+        const from = typeof data.from === 'string' ? data.from.trim() : '';
+        hitokoto.dataset.fromText = [fromWho, from ? `《${from}》` : ''].filter(Boolean).join('');
       })
       .catch(hideHitokoto);
   }
@@ -178,7 +182,7 @@
     let timer = null;
     const tick = () => {
       const now = new Date();
-      const timeText = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const timeText = `${pad(now.getHours())} : ${pad(now.getMinutes())} : ${pad(now.getSeconds())}`;
       timeEls.forEach((el) => { el.textContent = timeText; });
       const dateText = formatClockDate(now);
       if (dateText !== lastDateText) {
@@ -203,6 +207,9 @@
     const closeBtn = document.getElementById('screensaverCloseBtn');
     const timeEl = overlay?.querySelector('[data-screensaver-time]');
     const hitokotoEl = overlay?.querySelector('[data-screensaver-hitokoto]');
+    const dayEl = overlay?.querySelector('[data-screensaver-day]');
+    const yearMonthEl = overlay?.querySelector('[data-screensaver-yearmonth]');
+    const fromEl = overlay?.querySelector('[data-screensaver-from]');
     if (!openBtn || !overlay || !closeBtn || !timeEl || !hitokotoEl) return;
 
     const pad = (n) => String(n).padStart(2, '0');
@@ -212,7 +219,7 @@
 
     const tick = () => {
       const now = new Date();
-      timeEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      timeEl.textContent = `${pad(now.getHours())} : ${pad(now.getMinutes())} : ${pad(now.getSeconds())}`;
       clearTimeout(timer);
       timer = setTimeout(tick, 1000 - now.getMilliseconds());
     };
@@ -240,7 +247,13 @@
     };
 
     const openScreensaver = () => {
-      hitokotoEl.textContent = document.getElementById('hitokoto_text')?.textContent?.trim() || '';
+      const hitokotoLink = document.getElementById('hitokoto_text');
+      hitokotoEl.textContent = hitokotoLink?.textContent?.trim() || '';
+      const fromText = hitokotoLink?.dataset.fromText || '';
+      if (fromEl) fromEl.textContent = fromText ? `—— ${fromText}` : '';
+      const now = new Date();
+      if (dayEl) dayEl.textContent = String(now.getDate());
+      if (yearMonthEl) yearMonthEl.textContent = ` / ${now.getFullYear()}.${pad(now.getMonth() + 1)}`;
       const wallpaperImg = document.querySelector('#fixed-background img');
       // 壁纸图加载失败时保留 CSS 渐变底，不要盖成一片黑
       const hasWallpaper = wallpaperImg?.src && wallpaperImg.complete && wallpaperImg.naturalWidth > 0;
