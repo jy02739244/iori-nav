@@ -20,6 +20,7 @@ export const SETTINGS_SCHEMA = {
     home_stats_size: { default: '', type: 'string' },
     home_stats_color: { default: '', type: 'string' },
     home_hide_hitokoto: { default: false, type: 'bool' },
+    home_show_clock: { default: true, type: 'bool' },
     home_hitokoto_size: { default: '', type: 'string' },
     home_hitokoto_color: { default: '', type: 'string' },
     home_hide_admin: { default: false, type: 'boolOrOne' },

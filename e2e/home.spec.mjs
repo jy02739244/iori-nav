@@ -50,6 +50,17 @@ test.describe('首页 SSR', () => {
     expect(html).not.toMatch(/\{\{[A-Z_]+\}\}/);
   });
 
+  test('首页时钟默认显示并实时走字', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+    // 横向布局有手机/桌面两套头部，时钟元素可能有两个，只看可见的那个
+    const clockTime = page.locator('[data-home-clock-time]:visible');
+    await expect(clockTime).toBeVisible();
+    // 前端 JS 应把 SSR 占位替换为真实时间
+    await expect(clockTime).toHaveText(/^\d{2}:\d{2}:\d{2}$/);
+    await expect(page.locator('[data-home-clock-date]:visible')).toHaveText(/^\d{4}-\d{2}-\d{2} .+周[日一二三四五六]$/);
+  });
+
   test('首页与静态资源响应带基础安全头', async ({ request }) => {
     const home = await request.get('/');
     expect(home.headers()['x-frame-options']).toBe('SAMEORIGIN');

@@ -52,6 +52,7 @@
       hideSubtitle: !!refs.hideSubtitleSwitch?.checked,
       hideStats: !!refs.hideStatsSwitch?.checked,
       hideHitokoto: !!refs.hideHitokotoSwitch?.checked,
+      showClock: refs.showClockSwitch ? !!refs.showClockSwitch.checked : current.home_show_clock !== false,
       hideAdmin: !!refs.hideAdminSwitch?.checked,
       searchEngines: !!refs.searchEngineSwitch?.checked,
       categoryPosition: shared.normalizeCategoryPosition(
@@ -201,18 +202,20 @@
 
  function updateHeroOrder(root, settings) {
     const titleBlock = root.querySelector('.live-preview-title-block');
+    const clock = root.querySelector('[data-preview-role="clock"]');
     const searchEngines = root.querySelector('[data-preview-role="searchEngines"]');
     const searchBox = root.querySelector('.live-search-box');
     const categoryNav = root.querySelector('[data-preview-role="categoryNav"]');
 
     const orderMap = {
-      top: { category: 1, title: 2, engines: 3, search: 4 },
-      above_search: { title: 1, category: 2, engines: 3, search: 4 },
-      below_search: { title: 1, engines: 2, search: 3, category: 4 },
+      top: { category: 1, title: 2, clock: 3, engines: 4, search: 5 },
+      above_search: { title: 1, category: 2, clock: 3, engines: 4, search: 5 },
+      below_search: { title: 1, clock: 2, engines: 3, search: 4, category: 5 },
     };
     const order = orderMap[settings.categoryPosition] || orderMap.below_search;
 
     if (titleBlock) titleBlock.style.order = order.title;
+    if (clock) clock.style.order = order.clock;
     if (searchEngines) searchEngines.style.order = order.engines;
     if (searchBox) searchBox.style.order = order.search;
     if (categoryNav) categoryNav.style.order = order.category;
@@ -298,6 +301,23 @@
       description.textContent = settings.siteDescription;
       description.style.display = settings.hideSubtitle ? 'none' : '';
       shared.applyTextStyle(description, settings.subtitleFont, settings.subtitleSize, settings.subtitleColor);
+    }
+
+    const clock = root.querySelector('[data-preview-role="clock"]');
+    if (clock) {
+      clock.style.display = settings.showClock ? '' : 'none';
+      if (settings.showClock) {
+        // 预览只在重绘时刷新一次时间，不做每秒走字，避免后台常驻定时器
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const clockTime = clock.querySelector('[data-preview-role="clockTime"]');
+        const clockDate = clock.querySelector('[data-preview-role="clockDate"]');
+        if (clockTime) clockTime.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        if (clockDate) {
+          const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
+          clockDate.textContent = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${weekday}`;
+        }
+      }
     }
 
     if (searchEngines) {

@@ -50,6 +50,7 @@
       homeStatsColorInput: document.getElementById('homeStatsColor'),
       homeStatsColorPicker: document.getElementById('homeStatsColorPicker'),
       hideHitokotoSwitch: document.getElementById('hideHitokotoSwitch'),
+      showClockSwitch: document.getElementById('showClockSwitch'),
       homeHitokotoSizeInput: document.getElementById('homeHitokotoSize'),
       homeHitokotoColorInput: document.getElementById('homeHitokotoColor'),
       homeHitokotoColorPicker: document.getElementById('homeHitokotoColorPicker'),
@@ -245,6 +246,7 @@
     currentSettings.home_stats_size = refs.homeStatsSizeInput?.value.trim() || '';
     currentSettings.home_stats_color = refs.homeStatsColorInput?.value.trim() || '';
     currentSettings.home_hide_hitokoto = !!refs.hideHitokotoSwitch?.checked;
+    currentSettings.home_show_clock = !!refs.showClockSwitch?.checked;
     currentSettings.home_hitokoto_size = refs.homeHitokotoSizeInput?.value.trim() || '';
     currentSettings.home_hitokoto_color = refs.homeHitokotoColorInput?.value.trim() || '';
     currentSettings.home_title_font = refs.homeTitleFontInput?.value.trim() || '';
@@ -409,6 +411,7 @@
     setValue(refs.homeStatsSizeInput, currentSettings.home_stats_size || '20');
     setColorInputs(refs.homeStatsColorInput, refs.homeStatsColorPicker, currentSettings.home_stats_color || '#1f2937');
     setChecked(refs.hideHitokotoSwitch, currentSettings.home_hide_hitokoto);
+    setChecked(refs.showClockSwitch, currentSettings.home_show_clock);
     setValue(refs.homeHitokotoSizeInput, currentSettings.home_hitokoto_size || '14');
     setColorInputs(refs.homeHitokotoColorInput, refs.homeHitokotoColorPicker, currentSettings.home_hitokoto_color || '#6b7280');
     setValue(refs.homeTitleFontInput, currentSettings.home_title_font || '');

@@ -9,6 +9,31 @@
   display: none;
 }
 
+/* 首页时钟：时间由前端 JS 实时渲染，服务端只输出占位 */
+.home-clock {
+  margin-bottom: 1.25rem;
+  text-align: center;
+  user-select: none;
+}
+
+.home-clock-time {
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+}
+
+.home-clock-date {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  /* 预留一行高度，日期渲染前不跳动 */
+  min-height: 1.4em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.18);
+}
+
 /* 粘性页脚：内容不足一屏时推到底部，内容较多时自然跟随文档流 */
 #app-scroll > .main-content {
   display: flex;

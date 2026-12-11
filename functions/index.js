@@ -282,6 +282,16 @@ export async function onRequest(context) {
   const safeSiteDesc = escapeHTML(siteDescription);
   const horizontalTitleHtml = S.layout_hide_title ? '' : `<h1 class="text-3xl md:text-4xl font-bold tracking-tight mb-3 ${titleColorClass}" ${titleStyle}>${safeSiteName}</h1>`;
   const horizontalSubtitleHtml = S.layout_hide_subtitle ? '' : `<p class="${subTextColorClass} opacity-90 text-sm md:text-base" ${subtitleStyle}>${safeSiteDesc}</p>`;
+  // 时钟只输出空占位：首页 HTML 有 KV 缓存，时间必须由前端 JS 实时渲染，
+  // 服务端写死的时间会被缓存成旧时间。占位预留高度，避免走字前布局跳动。
+  // 时钟颜色/字体跟随标题与副标题设置，字号保持自身大号样式
+  const clockTimeStyle = getStyleStr('', S.home_title_color, S.home_title_font);
+  const clockDateStyle = getStyleStr('', S.home_subtitle_color, S.home_subtitle_font);
+  const clockHtml = S.home_show_clock === false ? '' : `
+      <div class="home-clock" data-home-clock aria-hidden="true">
+        <div class="home-clock-time ${titleColorClass}" ${clockTimeStyle} data-home-clock-time>--:--:--</div>
+        <div class="home-clock-date ${subTextColorClass}" ${clockDateStyle} data-home-clock-date></div>
+      </div>`;
   // S.home_category_position 已由 parseSettings 归一化过（含 above_description → top 的遗留映射，
   // 以及缺失值按 layout_menu_layout 回填），这里直接使用，不再维护第二份同样的规则。
   const categoryPosition = S.home_category_position;
@@ -315,6 +325,7 @@ export async function onRequest(context) {
   const verticalHeaderContent = `
     <div class="max-w-4xl mx-auto text-center relative z-10 ${themeClass} py-8">
       <div class="home-title-block mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
+      ${clockHtml}
       <div class="home-search-shell relative max-w-xl mx-auto">
         ${searchEngineOptions}
         <div class="home-search-field relative">
@@ -329,6 +340,7 @@ export async function onRequest(context) {
       ${categoryPosition === 'top' ? `<div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div>` : ''}
       <div class="home-title-block max-w-4xl mx-auto mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
       ${categoryPosition === 'above_search' ? `<div class="mb-8">${horizontalCategoryNavHtml}</div>` : ''}
+      ${clockHtml}
       <div class="home-search-shell relative max-w-xl mx-auto ${categoryPosition === 'below_search' ? 'mb-8' : ''}">
         ${searchEngineOptions}
         <div class="home-search-field relative">

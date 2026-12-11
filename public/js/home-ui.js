@@ -145,6 +145,61 @@
       .catch(hideHitokoto);
   }
 
+  // 农历日转中文说法：初一…初十、十一…二十、廿一…三十
+  function lunarDayText(day) {
+    const digits = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+    if (day <= 10) return `初${day === 10 ? '十' : digits[day - 1]}`;
+    if (day < 20) return `十${digits[day - 11]}`;
+    if (day === 20) return '二十';
+    if (day < 30) return `廿${digits[day - 21]}`;
+    return '三十';
+  }
+
+  function formatClockDate(now) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateText = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const weekdayText = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
+    let lunarText = '';
+    try {
+      const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'long', day: 'numeric' })
+        .formatToParts(now);
+      const month = parts.find((part) => part.type === 'month')?.value || '';
+      const day = Number(parts.find((part) => part.type === 'day')?.value);
+      if (month && day >= 1 && day <= 30) lunarText = `${month}${lunarDayText(day)}`;
+    } catch {
+      // 浏览器不支持农历历法时只显示公历日期与星期
+    }
+    return [dateText, lunarText, weekdayText].filter(Boolean).join(' ');
+  }
+
+  function initClock() {
+    // 横向布局时手机/桌面两套头部都在 DOM 里（CSS 隐藏一套），时钟要全部更新
+    const timeEls = document.querySelectorAll('[data-home-clock-time]');
+    const dateEls = document.querySelectorAll('[data-home-clock-date]');
+    if (timeEls.length === 0 || dateEls.length === 0) return;
+
+    const pad = (n) => String(n).padStart(2, '0');
+    let lastDateText = '';
+    let timer = null;
+    const tick = () => {
+      const now = new Date();
+      const timeText = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      timeEls.forEach((el) => { el.textContent = timeText; });
+      const dateText = formatClockDate(now);
+      if (dateText !== lastDateText) {
+        lastDateText = dateText;
+        dateEls.forEach((el) => { el.textContent = dateText; });
+      }
+      // 对齐到下一整秒，避免 setInterval 累积漂移；切回前台时靠 visibilitychange 立即校准
+      clearTimeout(timer);
+      timer = setTimeout(tick, 1000 - now.getMilliseconds());
+    };
+    tick();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) tick();
+    });
+  }
+
   function initThemeToggle() {
     const themeToggleBtn = document.getElementById('themeToggleBtn');
     if (!themeToggleBtn) return;
@@ -186,6 +241,7 @@
 
     initCopyButtons();
     initBackToTop();
+    initClock();
     initHitokoto();
     initThemeToggle();
   };

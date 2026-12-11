@@ -314,6 +314,7 @@
       refs.homeStatsSizeInput,
       refs.homeStatsColorInput,
       refs.hideHitokotoSwitch,
+      refs.showClockSwitch,
       refs.homeHitokotoFontInput,
       refs.homeHitokotoSizeInput,
       refs.homeHitokotoColorInput,

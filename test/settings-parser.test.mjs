@@ -20,6 +20,7 @@ test('parseSettings applies documented defaults', () => {
   assert.equal(settings.mobile_layout_card_style, 'style2');
   assert.equal(settings.mobile_layout_show_icon_frame, true);
   assert.equal(settings.layout_show_icon_frame, true);
+  assert.equal(settings.home_show_clock, true);
   assert.equal(settings.layout_background_transparency, '0');
   assert.equal(settings.mobile_layout_background_transparency, '0');
   assert.equal(settings.card_title_size, '14');
@@ -37,6 +38,7 @@ test('parseSettings converts stored boolean strings consistently', () => {
     { key: 'layout_card_animation', value: 'flipIn' },
     { key: 'mobile_layout_show_icon_frame', value: 'false' },
     { key: 'layout_show_icon_frame', value: 'false' },
+    { key: 'home_show_clock', value: 'false' },
   ]);
 
   assert.equal(settings.layout_hide_desc, true);
@@ -46,6 +48,7 @@ test('parseSettings converts stored boolean strings consistently', () => {
   assert.equal(settings.layout_card_animation, 'flipIn');
   assert.equal(settings.mobile_layout_show_icon_frame, false);
   assert.equal(settings.layout_show_icon_frame, false);
+  assert.equal(settings.home_show_clock, false);
 });
 
 test('parseSettings lets mobile card settings inherit desktop settings when missing except independent mobile defaults', () => {
