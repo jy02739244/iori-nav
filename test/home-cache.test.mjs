@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 
 import { onRequest } from '../functions/index.js';
 import { onRequestPost as clearCache } from '../functions/api/cache/clear.js';
+import { onRequestPost as saveSettings } from '../functions/api/settings.js';
 import {
+  onRequest as middleware,
   clearGraphCache,
   clearHomeCache,
   getGraphCacheGeneration,
@@ -57,6 +59,18 @@ function createEnv(t) {
         });
         return statement();
       },
+      async batch(statements) {
+        sqlite.exec('BEGIN');
+        try {
+          const results = [];
+          for (const statement of statements) results.push(await statement.run());
+          sqlite.exec('COMMIT');
+          return results;
+        } catch (error) {
+          sqlite.exec('ROLLBACK');
+          throw error;
+        }
+      },
     },
     NAV_AUTH: {
       store,
@@ -85,11 +99,13 @@ function createEnv(t) {
 
 async function requestHome(env) {
   const pendingWrites = [];
-  const response = await onRequest({
+  const context = {
     env,
     request: new Request('https://example.com/'),
     waitUntil: promise => pendingWrites.push(promise),
-  });
+  };
+  context.next = () => onRequest(context);
+  const response = await middleware(context);
   await Promise.all(pendingWrites);
   return response;
 }
@@ -122,6 +138,82 @@ test('D1 generation invalidates home HTML even when the new KV dirty marker is i
   assert.doesNotMatch(html, /旧书签/);
   assert.equal((await requestHome(env)).headers.get('X-Cache'), 'HIT');
 });
+
+test('saved settings ignore legacy KV values and survive a late older render', options, async t => {
+  const env = createEnv(t);
+  env.NAV_AUTH.store.set('session_token', '1');
+  env.NAV_AUTH.store.set('settings_cache', JSON.stringify([{ key: 'home_site_name', value: '过期站名' }]));
+  env.NAV_DB.sqlite.exec("INSERT INTO settings (key, value) VALUES ('home_site_name', '原站名')");
+  const originalPut = env.NAV_AUTH.put;
+  const oldKey = getHomeCacheKey('public', '0');
+  let releaseOldWrite;
+  let notifyOldWrite;
+  const blocked = new Promise(resolve => { releaseOldWrite = resolve; });
+  const started = new Promise(resolve => { notifyOldWrite = resolve; });
+  env.NAV_AUTH.put = async (key, value, options) => {
+    if (key === oldKey) {
+      notifyOldWrite();
+      await blocked;
+    }
+    await originalPut(key, value, options);
+  };
+
+  const oldRequest = requestHome(env);
+  await started;
+  let oldResponse;
+  try {
+    const saved = await saveSettings({
+      env,
+      request: new Request('https://example.com/api/settings', {
+        method: 'POST', headers: { Cookie: 'admin_session=token', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ home_site_name: '新站名' }),
+      }),
+    });
+    assert.equal(saved.status, 200);
+    const html = await (await requestHome(env)).text();
+    assert.match(html, /新站名/);
+    assert.doesNotMatch(html, /原站名|过期站名/);
+  } finally {
+    releaseOldWrite();
+    oldResponse = await oldRequest;
+  }
+  const oldHtml = await oldResponse.text();
+  assert.match(oldHtml, /原站名/);
+  assert.doesNotMatch(oldHtml, /过期站名/);
+  const current = await requestHome(env);
+  assert.equal(current.headers.get('X-Cache'), 'HIT');
+  assert.match(await current.text(), /新站名/);
+});
+
+for (const query of ['FROM category WHERE', 'SELECT key, value FROM settings', 'FROM sites WHERE']) {
+  test(`failed home query (${query}) returns an uncached error and recovers`, options, async t => {
+    const env = createEnv(t);
+    env.NAV_DB.sqlite.exec("INSERT INTO settings (key, value) VALUES ('home_site_name', '配置站名')");
+    const originalPrepare = env.NAV_DB.prepare;
+    env.NAV_DB.prepare = sql => sql.includes(query)
+      ? { bind() { return this; }, async all() { throw new Error('transient D1 error'); } }
+      : originalPrepare(sql);
+    let response;
+    try {
+      response = await withoutCacheLogs(() => requestHome(env));
+    } finally {
+      env.NAV_DB.prepare = originalPrepare;
+    }
+    assert.equal(response.status, 500);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    assert.doesNotMatch(await response.text(), /transient D1 error/);
+    assert.equal(env.NAV_AUTH.putCalls.some(call => call.key.startsWith('home_html_')), false);
+
+    const recovered = await requestHome(env);
+    assert.equal(recovered.status, 200);
+    assert.notEqual(recovered.headers.get('X-Cache'), 'HIT');
+    const html = await recovered.text();
+    assert.match(html, /测试分类/);
+    assert.match(html, /配置站名/);
+    assert.match(html, /旧书签/);
+    assert.equal((await requestHome(env)).headers.get('X-Cache'), 'HIT');
+  });
+}
 
 test('a late old render cannot overwrite the new generation after passing its version check', options, async t => {
   const env = createEnv(t);

@@ -7,7 +7,7 @@ import { normalizeSyncSnapshot } from '../functions/lib/bookmark-sync-model.js';
 import { buildBookmarkSyncStatements } from '../functions/lib/bookmark-sync-store.js';
 import { fetchBookmarkExport, validateBookmarkExportForImport } from '../functions/lib/bookmark-export.js';
 import { onRequestPost as importBookmarks } from '../functions/api/config/import.js';
-import { DB_SCHEMA, SCHEMA_VERSION } from '../functions/constants.js';
+import { SCHEMA_VERSION } from '../functions/constants.js';
 import { flattenBookmarkFolder, listBookmarkFolders, normalizeSiteUrl } from '../extension/bookmark-tree.js';
 
 import { fixture, pair, snapshot, call, preview, apply } from './helpers/bookmark-sync-fixture.mjs';
@@ -44,20 +44,53 @@ test('无效网址不会被视作删除，结构不完整或有环则拒绝整�
   assert.throws(() => normalizeSyncSnapshot(snapshot([{ id: 'link', name: '站点', parentId: 'missing' }])), /不存在的文件夹/);
 });
 
-test('旧数据库迁移保留书签并增加同步列、索引及 v11 删除校验表', async () => {
+test('旧数据库先补字段再建索引，重复迁移保留书签和待审核数据', async t => {
   const { db, env, kv } = fixture();
-  db.exec('DROP TABLE sites; DROP TABLE category; DROP TABLE bookmark_sync_clients; DROP TABLE bookmark_sync_delete_guards;');
-  db.exec(DB_SCHEMA);
-  db.exec("INSERT INTO category (catelog) VALUES ('原分类'); INSERT INTO sites (name, url, catelog_id) VALUES ('原书签', 'https://old.example', 1)");
+  t.after(() => db.close());
+  db.exec(`
+    DROP TABLE sites;
+    DROP TABLE category;
+    DROP TABLE pending_sites;
+    DROP TABLE bookmark_sync_clients;
+    DROP TABLE bookmark_sync_delete_guards;
+    CREATE TABLE category (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, catelog TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 9999,
+      create_time TEXT DEFAULT CURRENT_TIMESTAMP, update_time TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE sites (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL,
+      logo TEXT, desc TEXT, catelog_id INTEGER NOT NULL, sort_order INTEGER NOT NULL DEFAULT 9999,
+      create_time TEXT DEFAULT CURRENT_TIMESTAMP, update_time TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE pending_sites (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL,
+      logo TEXT, desc TEXT, catelog_id INTEGER NOT NULL, create_time TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    INSERT INTO category (catelog) VALUES ('原分类');
+    INSERT INTO sites (name, url, catelog_id) VALUES ('原书签', 'https://old.example', 1);
+    INSERT INTO pending_sites (name, url, catelog_id) VALUES ('待审核书签', 'https://pending.example', 1);
+  `);
   const { ensureSchemaReady } = await import('../functions/lib/schema-migration.js?sync-old-schema');
   await ensureSchemaReady(env);
   assert.ok(db.prepare('PRAGMA table_info(sites)').all().some(column => column.name === 'sync_key'));
   assert.ok(db.prepare('PRAGMA table_info(category)').all().some(column => column.name === 'sync_data'));
   assert.equal(db.prepare('SELECT name FROM sites').get().name, '原书签');
+  assert.equal(db.prepare('SELECT catelog_name, is_private FROM sites').get().catelog_name, '原分类');
+  assert.equal(db.prepare('SELECT is_private FROM sites').get().is_private, 0);
+  assert.equal(db.prepare('SELECT catelog_name FROM pending_sites').get().catelog_name, '原分类');
+  assert.equal(db.prepare('SELECT parent_id FROM category').get().parent_id, 0);
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'idx_sites_private_sort'").get());
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'idx_sites_catelog_name'").get());
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'idx_sites_sync_key'").get());
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'bookmark_sync_delete_guards'").get());
   assert.equal(kv.get(`schema_migrated_${SCHEMA_VERSION}`), 'true');
-  db.close();
+  kv.delete(`schema_migrated_${SCHEMA_VERSION}`);
+  const { ensureSchemaReady: repeatMigration } = await import('../functions/lib/schema-migration.js?sync-old-schema-repeat');
+  await repeatMigration(env);
+  assert.equal(kv.get(`schema_migrated_${SCHEMA_VERSION}`), 'true');
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM sites').get().total, 1);
+  assert.equal(db.prepare('SELECT name FROM pending_sites').get().name, '待审核书签');
 });
 
 test('授权码仅存摘要，未登录无法生成或读取连接', async () => {

@@ -125,34 +125,16 @@ export async function onRequest(context) {
   const sitesQuery = `SELECT id, name, url, logo, desc, catelog_id, catelog_name
                       FROM sites WHERE (is_private = 0 OR ? = 1) ORDER BY sort_order ASC, create_time DESC`;
 
-  // Settings 缓存：优先从 KV 读取，减少数据库查询
-  const settingsCacheKey = 'settings_cache';
-  const fetchSettings = async () => {
-    try {
-      const cached = await env.NAV_AUTH.get(settingsCacheKey, { type: 'json' });
-      if (cached) return { results: cached, fromCache: true };
-    } catch (e) {
-      console.warn('Settings cache read failed:', e);
-    }
-    const result = await env.NAV_DB.prepare(`SELECT key, value FROM settings WHERE key IN (${settingsPlaceholders})`).bind(...settingsKeys).all();
-    // 异步写入缓存，24h TTL；POST settings 时会主动清除（见 api/settings.js），
-    // 较长 TTL 减少 D1 兜底查询次数
-    if (result.results && env.NAV_AUTH) {
-      context.waitUntil(env.NAV_AUTH.put(settingsCacheKey, JSON.stringify(result.results), { expirationTtl: 86400 }));
-    }
-    return result;
-  };
-
+  // 设置随首页 HTML 一起缓存；查询失败交给中间件，避免缓存不完整页面。
   const [categoriesResult, settingsResult, sitesResult, templateHtml] = await Promise.all([
-    env.NAV_DB.prepare(categoryQuery).all().catch(e => ({ results: [], error: e })),
-    fetchSettings().catch(e => ({ results: [], error: e })),
-    env.NAV_DB.prepare(sitesQuery).bind(includePrivate).all().catch(e => ({ results: [], error: e })),
+    env.NAV_DB.prepare(categoryQuery).all(),
+    env.NAV_DB.prepare(`SELECT key, value FROM settings WHERE key IN (${settingsPlaceholders})`).bind(...settingsKeys).all(),
+    env.NAV_DB.prepare(sitesQuery).bind(includePrivate).all(),
     getTemplateHtml(env, request.url)
   ]);
 
   // === 3. 处理分类结果 — 构建分类树 ===
   let categories = categoriesResult.results || [];
-  if (categoriesResult.error) console.error('Failed to fetch categories:', categoriesResult.error);
 
   const categoryMap = new Map();
   const categoryIdMap = new Map();
@@ -184,7 +166,6 @@ export async function onRequest(context) {
 
   // === 5. 处理站点结果 ===
   let allSites = sitesResult.results || [];
-  if (sitesResult.error) return new Response(`Failed to fetch sites: ${sitesResult.error.message}`, { status: 500 });
 
   function resolveCatalogId(catalogValue, options = {}) {
     const value = String(catalogValue || '').trim();

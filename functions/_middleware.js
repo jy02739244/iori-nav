@@ -203,7 +203,7 @@ export async function getGraphCacheGeneration(env) {
 
 export async function markHomeCacheDirty(env, scope = 'all') {
   // 首页与图谱共用 D1 generation；先轮换版本，使旧渲染只能回填到旧版本的键。
-  // KV dirty 标记仍用于设置缓存传播期间的重渲染，以及版本写入失败时的兜底。
+  // KV dirty 标记仍用于首页缓存传播期间的重渲染，以及版本写入失败时的兜底。
   await clearGraphCache(env);
 
   try {

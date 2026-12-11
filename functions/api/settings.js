@@ -249,25 +249,13 @@ export async function onRequestPost(context) {
       await env.NAV_DB.batch(changedEntries.map(([key, value]) => stmt.bind(key, value)));
     }
 
-    // 保存成功后刷新设置缓存和首页缓存，避免旧缓存状态阻止设置生效。
-    // 这里刻意看提交的 key 而不是 changedEntries：值没变也刷，是为了兜住
-    // 「DB 与缓存不一致导致用户怎么改都不生效」的情况。
-    // 但 WebDAV 与 AI 配置都不进 SETTINGS_SCHEMA，index.js 的首页查询按
-    // getSettingsKeys() 过滤，所以这些 key 既不在 settings_cache 里也不影响 SSR
-    // 输出 —— 只改它们时刷缓存纯属浪费，会让访客侧白等一次重新渲染。
+    // 即使值未变也刷新首页，修复已有陈旧 HTML；AI 和 WebDAV 设置不影响首页。
     const touchesRenderedSettings = normalizedEntries.some(
       ([key]) => !WEBDAV_SETTING_KEYS.has(key) && !AI_SETTING_KEYS.has(key)
     );
 
     if (touchesRenderedSettings) {
-      try {
-        await Promise.all([
-          env.NAV_AUTH.delete('settings_cache'),
-          markHomeCacheDirty(env, 'all'),
-        ]);
-      } catch (e) {
-        console.warn('Failed to clear caches:', e);
-      }
+      await markHomeCacheDirty(env, 'all');
     }
 
     return jsonResponse({

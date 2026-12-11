@@ -8,11 +8,9 @@ function createEnv(order, {
   failHtmlDelete = false,
   failGenerationRead = false,
   failGenerationWrite = false,
-  failSettingsDelete = false,
 } = {}) {
   const store = new Map([
     ['session_token', '1'],
-    ['settings_cache', '[cached]'],
     ...['public', 'private'].flatMap(scope => [
       [getHomeCacheKey(scope, 'generation-1'), 'cached HTML'],
       [getHomeDirtyKey(scope), 'dirty'],
@@ -29,9 +27,6 @@ function createEnv(order, {
       await new Promise(resolve => setTimeout(resolve, delay));
       if (failHtmlDelete && key.startsWith('home_html_')) {
         throw new Error('KV delete failed');
-      }
-      if (failSettingsDelete && key === 'settings_cache') {
-        throw new Error('Settings cache delete failed');
       }
       order.push(key);
       store.delete(key);
@@ -87,7 +82,7 @@ test('POST /api/cache/clear deletes HTML cache before dirty markers', async () =
   for (const scope of ['public', 'private']) {
     assert.ok(order.includes(getHomeCacheKey(scope, 'generation-1')), '当前版本 HTML 也要删除');
   }
-  assert.ok(order.indexOf('settings_cache') < order.indexOf('graph-generation'), '先删设置缓存，再发布新版本');
+  assert.ok(lastHtmlIndex < order.indexOf('graph-generation'), '先删 HTML，再发布新版本');
   assert.ok(order.indexOf('graph-generation') < firstDirtyIndex, '版本轮换成功后才能清 dirty');
 });
 
@@ -106,7 +101,6 @@ async function withoutCacheLogs(fn) {
 for (const [name, failure] of [
   ['D1 generation read', { failGenerationRead: true }],
   ['D1 generation rotation', { failGenerationWrite: true }],
-  ['settings cache deletion', { failSettingsDelete: true }],
 ]) {
   test(`POST /api/cache/clear returns 500 and preserves dirty markers when ${name} fails`, async () => {
     const order = [];
@@ -131,22 +125,6 @@ for (const [name, failure] of [
     }
   });
 }
-
-test('POST /api/cache/clear also drops the cached settings', async () => {
-  const order = [];
-  const response = await onRequestPost({
-    request: new Request('https://example.com/api/cache/clear', {
-      method: 'POST',
-      headers: { Cookie: 'admin_session=token' },
-    }),
-    env: createEnv(order),
-  });
-
-  assert.equal(response.status, 200);
-  // 只清 HTML 的话，下一次渲染仍会用旧设置拼出「新的旧页面」
-  assert.ok(order.includes('settings_cache'), `settings_cache should be deleted, got: ${order.join(', ')}`);
-  assert.match((await response.json()).message, /设置/);
-});
 
 test('POST /api/cache/clear returns 500 and keeps dirty markers when HTML deletion fails', async () => {
   const order = [];
