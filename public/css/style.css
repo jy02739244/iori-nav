@@ -1973,6 +1973,15 @@ html:not(.dark) .dropdown-item.active {
   transform: translate(-50%, 0);
 }
 
+/* 触屏没有 hover，气泡常驻显示以便点按 */
+@media (hover: none) {
+  .home-screensaver-open {
+    opacity: 0.9;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+}
+
 /* 全屏屏保：只显示时间和一言，背景由 JS 注入当前壁纸 */
 .home-screensaver {
   position: fixed;
