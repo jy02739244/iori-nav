@@ -2388,3 +2388,40 @@ html.dark { --card-background-rgb: 31, 41, 55; }
   opacity: 0.85;
 }
 .nav-btn.active .nav-count { background: rgba(255, 255, 255, 0.28); }
+
+/* 子分组下拉美化 + 夜间模式适配 */
+#horizontalCategoryNav .dropdown-menu {
+  padding: 0.35rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+#horizontalCategoryNav .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.65rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+}
+#horizontalCategoryNav .dropdown-item:hover { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
+#horizontalCategoryNav .dropdown-item.active { background: rgba(59, 130, 246, 0.18); color: #2563eb; }
+html.dark .nav-btn.inactive {
+  background-color: rgba(17, 24, 39, 0.55) !important;
+  color: #e5e7eb !important;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+html.dark .nav-btn.inactive:hover { background-color: rgba(31, 41, 55, 0.8) !important; }
+html.dark .nav-count { background: rgba(255, 255, 255, 0.16); }
+html.dark #horizontalCategoryNav .dropdown-menu {
+  background: rgba(17, 24, 39, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+html.dark #horizontalCategoryNav .dropdown-item { color: #e5e7eb; }
+html.dark #horizontalCategoryNav .dropdown-item:hover,
+html.dark #horizontalCategoryNav .dropdown-item.active { background: rgba(59, 130, 246, 0.28); color: #93c5fd; }
