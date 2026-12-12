@@ -522,7 +522,13 @@ html.dark .site-card.style-3 .site-title {
 
 .home-live-preview[data-device="mobile"] .live-preview-hero {
   min-height: 15.5rem;
-  padding: 2rem 1rem 1.2rem;
+  padding: 4.4rem 1rem 1.2rem;
+}
+
+.home-live-preview[data-device="mobile"] .live-preview-logo {
+  left: 3.6rem;
+  max-width: calc(100% - 7.5rem);
+  overflow: hidden;
 }
 
 .home-live-preview[data-device="mobile"] .live-category-nav {
