@@ -369,62 +369,73 @@
   }
 
 
-  // 书签区整页翻页：滚轮一格翻一屏（行对齐），到头循环；头部固定不动
+  // 书签区整页翻页：容器 transform 平移一屏（GPU 合成，不触发滚动重绘）
   function initCardPaging() {
     const section = document.querySelector('#app-scroll > .main-content > section');
     const grid = document.getElementById('sitesGrid');
-    if (!section || !grid) return;
-    section.style.scrollbarWidth = 'none';
+    const wrap = section?.firstElementChild;
+    if (!section || !grid || !wrap) return;
+    section.style.overflow = 'hidden';
+    wrap.style.transition = 'transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1)';
+    wrap.style.willChange = 'transform';
     const dots = document.createElement('div');
     dots.className = 'home-page-dots';
     document.body.appendChild(dots);
+    let page = 0;
     let lastFlip = 0;
     function metrics() {
       const card = grid.firstElementChild;
       if (!card) return null;
       const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
       const rowH = card.offsetHeight + gap;
-      const rows = Math.max(1, Math.floor((section.clientHeight - 32) / rowH));
+      const rows = Math.max(1, Math.floor((section.clientHeight - 16) / rowH));
       const pageH = rows * rowH;
-      const maxScroll = section.scrollHeight - section.clientHeight;
-      const pages = Math.max(1, Math.ceil(maxScroll / pageH) + (maxScroll > 0 ? 1 : 0));
-      return { pageH, maxScroll, pages };
+      const totalH = wrap.offsetHeight;
+      const pages = Math.max(1, Math.ceil((totalH - 16) / pageH));
+      return { pageH, pages, maxShift: Math.max(0, totalH - section.clientHeight + 48) };
     }
-    function currentPage(m) {
-      return Math.min(m.pages - 1, Math.round(section.scrollTop / m.pageH));
-    }
-    function renderDots() {
-      const m = metrics();
-      if (!m || m.pages < 2) { dots.innerHTML = ''; return; }
-      const cur = currentPage(m);
-      dots.innerHTML = Array.from({ length: m.pages }, (_, i) =>
-        `<button type="button" data-page="${i}" class="${i === cur ? 'active' : ''}" aria-label="第 ${i + 1} 页"></button>`).join('');
-    }
-    function goTo(page) {
+    function apply(animate = true) {
       const m = metrics();
       if (!m) return;
-      const target = page < 0 ? m.pages - 1 : page >= m.pages ? 0 : page;
-      section.scrollTo({ top: Math.min(target * m.pageH, m.maxScroll), behavior: 'smooth' });
-      setTimeout(renderDots, 350);
+      page = Math.min(page, m.pages - 1);
+      wrap.style.transition = animate ? '' : 'none';
+      wrap.style.transform = `translateY(${-Math.min(page * m.pageH, m.maxShift)}px)`;
+      dots.innerHTML = m.pages < 2 ? '' : Array.from({ length: m.pages }, (_, i) =>
+        `<button type="button" data-page="${i}" class="${i === page ? 'active' : ''}" aria-label="第 ${i + 1} 页"></button>`).join('');
+    }
+    function flip(dir) {
+      const m = metrics();
+      if (!m || m.pages < 2) return;
+      page = page + dir < 0 ? m.pages - 1 : page + dir >= m.pages ? 0 : page + dir;
+      apply();
     }
     section.addEventListener('wheel', (e) => {
       if (Math.abs(e.deltaY) < 4) return;
-      const m = metrics();
-      if (!m || m.pages < 2) return;
       e.preventDefault();
       const now = Date.now();
-      if (now - lastFlip < 350) return;
+      if (now - lastFlip < 380) return;
       lastFlip = now;
-      goTo(currentPage(m) + (e.deltaY > 0 ? 1 : -1));
+      flip(e.deltaY > 0 ? 1 : -1);
     }, { passive: false });
+    let touchY = null;
+    let touchTime = 0;
+    section.addEventListener('touchstart', (e) => {
+      touchY = e.touches[0].clientY;
+      touchTime = Date.now();
+    }, { passive: true });
+    section.addEventListener('touchend', (e) => {
+      if (touchY === null) return;
+      const dy = e.changedTouches[0].clientY - touchY;
+      if (Date.now() - touchTime < 700 && Math.abs(dy) > 40) flip(dy < 0 ? 1 : -1);
+      touchY = null;
+    }, { passive: true });
     dots.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-page]');
-      if (btn) goTo(Number(btn.dataset.page));
+      if (btn) { page = Number(btn.dataset.page); apply(); }
     });
-    section.addEventListener('scroll', () => requestAnimationFrame(renderDots), { passive: true });
-    new MutationObserver(renderDots).observe(grid, { childList: true });
-    window.addEventListener('resize', renderDots);
-    renderDots();
+    new MutationObserver(() => { page = 0; apply(false); }).observe(grid, { childList: true });
+    window.addEventListener('resize', () => apply(false));
+    apply(false);
   }
 
   Home.initCommonUi = function () {
