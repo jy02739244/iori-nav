@@ -293,13 +293,13 @@ export async function onRequest(context) {
   const safeSiteDesc = escapeHTML(siteDescription);
   // 站点名称以 Logo 形式固定在左上角：填了 Logo 链接显示图片，没填显示文字
   const logoUrl = typeof S.home_logo_url === 'string' ? S.home_logo_url.trim() : '';
-  const logoStyle = getStyleStr('', S.home_title_color, S.home_title_font);
+  const logoStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
   // 站点描述不再常驻时钟上方：浏览器标题用它作后缀，首次打开以弹窗公告显示一次
   const announcementHtml = S.layout_hide_subtitle ? '' : `
   <div id="siteAnnouncement" class="site-announcement" hidden>
     <div class="site-announcement-card" role="dialog" aria-modal="true" aria-label="公告">
       <h2>${safeSiteName}</h2>
-      <p data-announcement-text>${safeSiteDesc}</p>
+      <p data-announcement-text ${getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font)}>${safeSiteDesc}</p>
       <div class="site-announcement-actions">
         <button type="button" id="announcementCloseBtn" class="site-announcement-btn">关闭</button>
         <button type="button" id="announcementDismissBtn" class="site-announcement-btn primary">不再显示</button>

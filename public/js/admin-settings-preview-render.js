@@ -308,7 +308,7 @@
     if (title) {
       title.textContent = settings.siteName;
       title.style.display = settings.logoUrl ? 'none' : '';
-      shared.applyTextStyle(title, settings.titleFont, '', settings.titleColor);
+      shared.applyTextStyle(title, settings.titleFont, settings.titleSize, settings.titleColor);
     }
     if (description) {
       description.textContent = settings.siteDescription;
