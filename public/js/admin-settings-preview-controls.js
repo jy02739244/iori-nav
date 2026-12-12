@@ -348,6 +348,7 @@
       refs.homeHitokotoColorInput,
       refs.homeDefaultCategorySelect,
       refs.customWallpaperInput,
+      refs.customWallpaperMobileInput,
       refs.bgBlurIntensityRange,
     ];
     const desktopCardInputs = [

@@ -466,12 +466,17 @@ export async function onRequest(context) {
 
   // 背景层 HTML
   const safeWallpaperUrl = sanitizeUrl(resolvedWallpaperUrl);
+  const safeMobileWallpaperUrl = sanitizeUrl(S.layout_custom_wallpaper_mobile || '');
   const defaultBgColor = '#fdf8f3';
   let bgLayerHtml = '';
   if (safeWallpaperUrl) {
     const bgBlurIntensity = Number(S.layout_bg_blur_intensity) || 0;
     const blurStyle = bgBlurIntensity > 0 ? `filter: blur(${bgBlurIntensity}px); transform: scale(1.02);` : '';
-    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="width: 100%; height: 100%; object-fit: cover; ${blurStyle}" /></div>`;
+    const imgStyle = `width: 100%; height: 100%; object-fit: cover; ${blurStyle}`;
+    const pictureHtml = safeMobileWallpaperUrl
+      ? `<picture><source media="(max-width: 767px)" srcset="${safeMobileWallpaperUrl}"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" /></picture>`
+      : `<img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" />`;
+    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;">${pictureHtml}</div>`;
   } else {
     bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; background-color: ${defaultBgColor};"></div>`;
   }

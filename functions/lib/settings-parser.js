@@ -49,6 +49,7 @@ export const SETTINGS_SCHEMA = {
     home_category_flow: { default: 'single_line', type: 'string' },
     layout_grid_cols: { default: '4', type: 'string' },
     layout_custom_wallpaper: { default: '', type: 'string' },
+    layout_custom_wallpaper_mobile: { default: '', type: 'string' },
     layout_menu_layout: { default: 'horizontal', type: 'string' },
     bing_country: { default: '', type: 'string' },
     layout_enable_frosted_glass: { default: false, type: 'bool' },

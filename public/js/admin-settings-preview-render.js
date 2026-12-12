@@ -71,6 +71,8 @@
       defaultCategory: shared.getPreviewInputValue(refs.homeDefaultCategorySelect, current.home_default_category || ''),
       ...cardSettings,
       wallpaper: (() => {
+        const mobileCustom = shared.normalizePreviewUrl(shared.getPreviewInputValue(refs.customWallpaperMobileInput, current.layout_custom_wallpaper_mobile || ''));
+        if (isMobilePreview && mobileCustom) return mobileCustom;
         const custom = shared.normalizePreviewUrl(shared.getPreviewInputValue(refs.customWallpaperInput, current.layout_custom_wallpaper || ''));
         if (custom) return custom;
         // 壁纸按桌面卡片风格取默认值（唯一数据源：wallpaper-defaults）

@@ -32,6 +32,7 @@
       categoryPositionRadios: document.getElementsByName('categoryPosition'),
       categoryFlowRadios: document.getElementsByName('categoryFlow'),
       customWallpaperInput: document.getElementById('customWallpaperInput'),
+      customWallpaperMobileInput: document.getElementById('customWallpaperMobileInput'),
       bgBlurIntensityRange: document.getElementById('bgBlurIntensity'),
       bgBlurIntensityValue: document.getElementById('bgBlurIntensityValue'),
       bingCountrySelect: document.getElementById('bingCountry'),
@@ -285,6 +286,7 @@
     currentSettings.home_search_engine_enabled = !!refs.searchEngineSwitch?.checked;
     currentSettings.home_search_engine_color = refs.homeSearchEngineColorInput?.value.trim() || '';
     currentSettings.layout_custom_wallpaper = refs.customWallpaperInput?.value.trim() || '';
+    currentSettings.layout_custom_wallpaper_mobile = refs.customWallpaperMobileInput?.value.trim() || '';
     currentSettings.layout_bg_blur_intensity = refs.bgBlurIntensityRange?.value || '0';
     currentSettings.bing_country = refs.bingCountrySelect?.value || '';
     currentSettings.wallpaper_cid_360 = refs.category360Select?.value || '36';
@@ -463,6 +465,7 @@
     setChecked(refs.searchEngineSwitch, currentSettings.home_search_engine_enabled);
     setColorInputs(refs.homeSearchEngineColorInput, refs.homeSearchEngineColorPicker, currentSettings.home_search_engine_color || '');
     setValue(refs.customWallpaperInput, currentSettings.layout_custom_wallpaper || '');
+    setValue(refs.customWallpaperMobileInput, currentSettings.layout_custom_wallpaper_mobile || '');
     if (refs.customWallpaperInput && !String(currentSettings.layout_custom_wallpaper || '').trim()) {
       const style = currentSettings.layout_card_style || 'style1';
       refs.customWallpaperInput.placeholder = ns.wallpaper?.getStyleDefaultWallpaper?.(style)
