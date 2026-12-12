@@ -2250,16 +2250,46 @@ html.dark { --card-background-rgb: 31, 41, 55; }
   color: #f3f4f6;
 }
 
+.site-announcement-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.site-announcement-icon {
+  display: inline-flex;
+  width: 1.6rem;
+  height: 1.6rem;
+  color: #2563eb;
+}
+
+.site-announcement-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
 .site-announcement-card h2 {
-  margin: 0 0 0.75rem;
+  margin: 0;
   font-size: 1.25rem;
   font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.site-announcement-site {
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid rgba(107, 114, 128, 0.25);
+  font-size: 0.85rem;
+  opacity: 0.65;
 }
 
 .site-announcement-card p {
   margin: 0 0 1.25rem;
   font-size: 0.95rem;
   line-height: 1.7;
+  text-align: left;
   white-space: pre-wrap;
   word-break: break-word;
 }

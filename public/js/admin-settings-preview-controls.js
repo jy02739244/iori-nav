@@ -409,11 +409,24 @@
       radio.addEventListener('change', () => render.schedulePreviewRenderForDevice('mobile'));
     }
 
-    document.querySelectorAll('.preview-device-btn').forEach(btn => {
+    document.querySelectorAll('.preview-device-btn[data-preview-device]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.preview-device-btn').forEach(item => item.classList.remove('active'));
         btn.classList.add('active');
-        const root = document.getElementById('homeLivePreview');
+        const announcementPreviewBtn = document.getElementById('previewAnnouncementBtn');
+    announcementPreviewBtn?.addEventListener('click', () => {
+      const announcement = document.querySelector('[data-preview-role="announcement"]');
+      if (announcement) announcement.hidden = !announcement.hidden;
+      render.scheduleFullPreviewRender();
+    });
+    document.querySelectorAll('[data-preview-role="announcementClose"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const announcement = document.querySelector('[data-preview-role="announcement"]');
+        if (announcement) announcement.hidden = true;
+      });
+    });
+
+    const root = document.getElementById('homeLivePreview');
         if (root) {
           root.dataset.device = btn.dataset.previewDevice || 'desktop';
           if (root.dataset.device !== 'mobile') root.classList.remove('mobile-menu-open');

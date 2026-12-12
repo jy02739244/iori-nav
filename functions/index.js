@@ -297,8 +297,12 @@ export async function onRequest(context) {
   // 站点描述不再常驻时钟上方：浏览器标题用它作后缀，首次打开以弹窗公告显示一次
   const announcementHtml = S.layout_hide_subtitle ? '' : `
   <div id="siteAnnouncement" class="site-announcement" hidden>
-    <div class="site-announcement-card" role="dialog" aria-modal="true" aria-label="公告">
-      <h2>${safeSiteName}</h2>
+    <div class="site-announcement-card" role="dialog" aria-modal="true" aria-label="站点公告">
+      <div class="site-announcement-head">
+        <span class="site-announcement-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
+        <h2>站点公告</h2>
+      </div>
+      <div class="site-announcement-site">${safeSiteName}</div>
       <p data-announcement-text ${getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font)}>${safeSiteDesc}</p>
       <div class="site-announcement-actions">
         <button type="button" id="announcementCloseBtn" class="site-announcement-btn">关闭</button>

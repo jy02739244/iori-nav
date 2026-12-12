@@ -315,6 +315,17 @@
       description.style.display = settings.hideSubtitle ? 'none' : '';
       shared.applyTextStyle(description, settings.subtitleFont, settings.subtitleSize, settings.subtitleColor);
     }
+    const announcement = root.querySelector('[data-preview-role="announcement"]');
+    if (announcement) {
+      if (settings.hideSubtitle) announcement.hidden = true;
+      const announcementSite = announcement.querySelector('[data-preview-role="announcementSite"]');
+      if (announcementSite) announcementSite.textContent = settings.siteName;
+      const announcementText = announcement.querySelector('[data-preview-role="announcementText"]');
+      if (announcementText) {
+        announcementText.textContent = settings.siteDescription;
+        shared.applyTextStyle(announcementText, settings.subtitleFont, settings.subtitleSize, settings.subtitleColor);
+      }
+    }
 
     const clock = root.querySelector('[data-preview-role="clock"]');
     if (clock) {
