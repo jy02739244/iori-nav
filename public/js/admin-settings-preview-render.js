@@ -54,6 +54,9 @@
       hideStats: !!refs.hideStatsSwitch?.checked,
       hideHitokoto: !!refs.hideHitokotoSwitch?.checked,
       showClock: refs.showClockSwitch ? !!refs.showClockSwitch.checked : current.home_show_clock !== false,
+      clockSize: shared.getPreviewInputValue(refs.homeClockSizeInput, current.home_clock_size || '64'),
+      clockOpacity: shared.getPreviewInputValue(refs.homeClockOpacityInput, current.home_clock_opacity || '100'),
+      clockColor: shared.getPreviewInputValue(refs.homeClockColorInput, current.home_clock_color || ''),
       hideAdmin: !!refs.hideAdminSwitch?.checked,
       searchEngines: !!refs.searchEngineSwitch?.checked,
       categoryPosition: shared.normalizeCategoryPosition(
@@ -314,10 +317,17 @@
     if (clock) {
       clock.style.display = settings.showClock ? '' : 'none';
       if (settings.showClock) {
+        const clockTime = clock.querySelector('[data-preview-role="clockTime"]');
+        if (clockTime) {
+          const size = Number.parseInt(settings.clockSize, 10);
+          clockTime.style.fontSize = Number.isFinite(size) ? `${Math.min(96, Math.max(32, size))}px` : '';
+          const opacity = Number.parseInt(settings.clockOpacity, 10);
+          clockTime.style.opacity = Number.isFinite(opacity) ? String(Math.min(100, Math.max(10, opacity)) / 100) : '';
+          clockTime.style.color = settings.clockColor || '';
+        }
         // 预览只在重绘时刷新一次时间，不做每秒走字，避免后台常驻定时器
         const now = new Date();
         const pad = (n) => String(n).padStart(2, '0');
-        const clockTime = clock.querySelector('[data-preview-role="clockTime"]');
         const clockDate = clock.querySelector('[data-preview-role="clockDate"]');
         if (clockTime) clockTime.textContent = `${pad(now.getHours())} : ${pad(now.getMinutes())} : ${pad(now.getSeconds())}`;
         if (clockDate) {

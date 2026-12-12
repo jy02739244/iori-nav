@@ -51,6 +51,12 @@
       homeStatsColorPicker: document.getElementById('homeStatsColorPicker'),
       hideHitokotoSwitch: document.getElementById('hideHitokotoSwitch'),
       showClockSwitch: document.getElementById('showClockSwitch'),
+      homeClockSizeInput: document.getElementById('homeClockSize'),
+      homeClockSizeValue: document.getElementById('homeClockSizeValue'),
+      homeClockOpacityInput: document.getElementById('homeClockOpacity'),
+      homeClockOpacityValue: document.getElementById('homeClockOpacityValue'),
+      homeClockColorInput: document.getElementById('homeClockColor'),
+      homeClockColorPicker: document.getElementById('homeClockColorPicker'),
       homeHitokotoSizeInput: document.getElementById('homeHitokotoSize'),
       homeHitokotoColorInput: document.getElementById('homeHitokotoColor'),
       homeHitokotoColorPicker: document.getElementById('homeHitokotoColorPicker'),
@@ -248,6 +254,9 @@
     currentSettings.home_stats_color = refs.homeStatsColorInput?.value.trim() || '';
     currentSettings.home_hide_hitokoto = !!refs.hideHitokotoSwitch?.checked;
     currentSettings.home_show_clock = !!refs.showClockSwitch?.checked;
+    currentSettings.home_clock_size = refs.homeClockSizeInput?.value || '';
+    currentSettings.home_clock_opacity = refs.homeClockOpacityInput?.value || '';
+    currentSettings.home_clock_color = refs.homeClockColorInput?.value.trim() || '';
     currentSettings.home_hitokoto_size = refs.homeHitokotoSizeInput?.value.trim() || '';
     currentSettings.home_hitokoto_color = refs.homeHitokotoColorInput?.value.trim() || '';
     currentSettings.home_title_font = refs.homeTitleFontInput?.value.trim() || '';
@@ -414,6 +423,11 @@
     setColorInputs(refs.homeStatsColorInput, refs.homeStatsColorPicker, currentSettings.home_stats_color || '#1f2937');
     setChecked(refs.hideHitokotoSwitch, currentSettings.home_hide_hitokoto);
     setChecked(refs.showClockSwitch, currentSettings.home_show_clock);
+    setValue(refs.homeClockSizeInput, currentSettings.home_clock_size || '64');
+    if (refs.homeClockSizeValue) refs.homeClockSizeValue.textContent = refs.homeClockSizeInput?.value || '64';
+    setValue(refs.homeClockOpacityInput, currentSettings.home_clock_opacity || '100');
+    if (refs.homeClockOpacityValue) refs.homeClockOpacityValue.textContent = refs.homeClockOpacityInput?.value || '100';
+    setColorInputs(refs.homeClockColorInput, refs.homeClockColorPicker, currentSettings.home_clock_color || '');
     setValue(refs.homeHitokotoSizeInput, currentSettings.home_hitokoto_size || '14');
     setColorInputs(refs.homeHitokotoColorInput, refs.homeHitokotoColorPicker, currentSettings.home_hitokoto_color || '#6b7280');
     setValue(refs.homeTitleFontInput, currentSettings.home_title_font || '');

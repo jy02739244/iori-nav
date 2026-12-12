@@ -298,7 +298,16 @@ export async function onRequest(context) {
   // 时钟只输出空占位：首页 HTML 有 KV 缓存，时间必须由前端 JS 实时渲染，
   // 服务端写死的时间会被缓存成旧时间。占位预留高度，避免走字前布局跳动。
   // 时钟颜色/字体跟随标题与副标题设置，字号保持自身大号样式
-  const clockTimeStyle = getStyleStr('', S.home_title_color, S.home_title_font);
+  const clockOpacityValue = Number.parseInt(S.home_clock_opacity, 10);
+  const clockOpacity = Number.isFinite(clockOpacityValue)
+    ? Math.min(100, Math.max(10, clockOpacityValue)) / 100
+    : null;
+  const clockBaseStyle = getStyleStr(S.home_clock_size, S.home_clock_color || S.home_title_color, S.home_title_font);
+  const clockTimeStyle = clockOpacity === null
+    ? clockBaseStyle
+    : (clockBaseStyle
+      ? clockBaseStyle.replace(/"$/, `opacity: ${clockOpacity};"`)
+      : `style="opacity: ${clockOpacity};"`);
   const clockDateStyle = getStyleStr('', S.home_subtitle_color, S.home_subtitle_font);
   const clockHtml = S.home_show_clock === false ? '' : `
       <div class="home-clock" data-home-clock aria-hidden="true">

@@ -876,6 +876,23 @@
                   </label>
                 </div>
                 <p class="text-xs text-gray-500 mt-1">在搜索框上方显示当前时间、日期与农历，默认开启。</p>
+                <div class="mt-3">
+                  <label for="homeClockSize" class="text-xs text-gray-500 block mb-1">数字大小 <span id="homeClockSizeValue">64</span>px</label>
+                  <input type="range" id="homeClockSize" min="32" max="96" step="1" value="64" class="w-full">
+                </div>
+                <div class="mt-2">
+                  <label for="homeClockOpacity" class="text-xs text-gray-500 block mb-1">数字不透明度 <span id="homeClockOpacityValue">100</span>%</label>
+                  <input type="range" id="homeClockOpacity" min="10" max="100" step="1" value="100" class="w-full">
+                </div>
+                <div class="mt-2">
+                  <label class="text-xs text-gray-500 block mb-1">数字颜色 (留空跟随标题颜色)</label>
+                  <div class="flex gap-1 h-[34px]">
+                    <input type="color" id="homeClockColorPicker"
+                      class="h-full w-8 cursor-pointer border-0 p-0 rounded overflow-hidden">
+                    <input type="text" id="homeClockColor" placeholder="#ffffff"
+                      class="flex-1 text-sm p-1 border rounded h-full min-w-0">
+                  </div>
+                </div>
               </div>
 
             </div>
@@ -1807,15 +1824,15 @@
   <script src="/js/admin-bookmarks.js?v=050f96b1"></script>
   <script src="/js/admin-batch.js?v=db576dfe"></script>
   <script src="/js/wallpaper-defaults.js?v=b65f42d1"></script>
-  <script src="/js/admin-settings-defaults.js?v=d6fd8b54"></script>
-  <script src="/js/admin-settings-form.js?v=19831d18"></script>
+  <script src="/js/admin-settings-defaults.js?v=36afbacf"></script>
+  <script src="/js/admin-settings-form.js?v=a6f27c49"></script>
   <script src="/js/admin-settings-core.js?v=789e4cff"></script>
   <script src="/js/admin-settings-preview-shared.js?v=3d0c2bf4"></script>
   <script src="/js/admin-settings-preview-data.js?v=3eddb596"></script>
   <script src="/js/admin-settings-preview-nav.js?v=bb83f239"></script>
   <script src="/js/admin-settings-preview-animation.js?v=caa22fec"></script>
-  <script src="/js/admin-settings-preview-render.js?v=b0bf683b"></script>
-  <script src="/js/admin-settings-preview-controls.js?v=4b719f82"></script>
+  <script src="/js/admin-settings-preview-render.js?v=e73d14e7"></script>
+  <script src="/js/admin-settings-preview-controls.js?v=8b3aa57d"></script>
   <script src="/js/admin-settings-preview.js?v=909bf2a1"></script>
   <script src="/js/admin-settings-wallpaper.js?v=948f7d65"></script>
   <script src="/js/admin-settings-ai.js?v=e3dc6717"></script>

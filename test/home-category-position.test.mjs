@@ -196,6 +196,19 @@ test('site name renders as top-left text logo, image logo when url configured', 
   assert.match(imageHtml, /class="home-logo"[^>]*><img src="https:\/\/example\.com\/logo\.png"/);
 });
 
+test('clock size color and opacity can be customized from settings', async () => {
+  const html = await renderHome([
+    { key: 'home_clock_size', value: '80' },
+    { key: 'home_clock_color', value: '#ff8800' },
+    { key: 'home_clock_opacity', value: '60' },
+  ]);
+
+  assert.match(html, /data-home-clock-time/);
+  assert.match(html, /font-size: 80px;/);
+  assert.match(html, /color: #ff8800 !important;/);
+  assert.match(html, /opacity: 0\.6;/);
+});
+
 test('custom hitokoto content replaces the default quote', async () => {
   const defaultHtml = await renderHome();
   const configuredHtml = await renderHome([
@@ -331,15 +344,15 @@ test('home category navigation can render above the search box', async () => {
   const html = await renderHome([
     { key: 'home_category_position', value: 'above_search' },
   ]);
-  const descriptionIndex = html.lastIndexOf('Unit Description');
   const navIndex = html.indexOf('id="horizontalCategoryNav"');
   const searchIndex = html.indexOf('id="headerSearchInput"');
 
-  assert.ok(descriptionIndex > -1);
   assert.ok(navIndex > -1);
   assert.ok(searchIndex > -1);
-  assert.ok(descriptionIndex < navIndex);
   assert.ok(navIndex < searchIndex);
+  // 站点描述进浏览器标题与公告弹窗，不再常驻时钟上方
+  assert.match(html, /<title>Unit Site - Unit Description<\/title>/);
+  assert.match(html, /id="siteAnnouncement"/);
   assert.equal(html.includes('horizontal-category-nav-shell is-top'), false);
 });
 
