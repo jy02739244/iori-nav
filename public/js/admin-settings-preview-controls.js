@@ -5,6 +5,28 @@
   const nav = ns.previewNav;
   const animation = ns.previewAnimation;
 
+ // 预览搜索框引擎下拉
+ document.addEventListener('click', (e) => {
+   const toggle = e.target.closest('#homeLivePreview .search-engine-toggle');
+   const panel = document.querySelector('#homeLivePreview .search-engine-panel');
+   if (!panel) return;
+   if (toggle) {
+     panel.hidden = !panel.hidden;
+     toggle.setAttribute('aria-expanded', String(!panel.hidden));
+     return;
+   }
+   const option = e.target.closest('#homeLivePreview .search-engine-option');
+   if (option) {
+     document.querySelectorAll('#homeLivePreview .search-engine-option').forEach(o => o.classList.toggle('active', o === option));
+     const icon = option.querySelector('.search-engine-icon')?.innerHTML;
+     const current = document.querySelector('#homeLivePreview [data-engine-current-icon]');
+     if (current && icon) current.innerHTML = icon;
+     panel.hidden = true;
+     return;
+   }
+   if (!e.target.closest('#homeLivePreview .search-engine-wrapper')) panel.hidden = true;
+ });
+
  function setupColorPicker(textInput, pickerInput, scheduleRender = render.scheduleFullPreviewRender) {
     if (!textInput || !pickerInput) return;
 
