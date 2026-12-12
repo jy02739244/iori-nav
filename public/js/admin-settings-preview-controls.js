@@ -293,14 +293,36 @@
     render.triggerPreviewAnimationForDevice('mobile');
   }
 
+ function bindClockRangeLabels() {
+    const refs = shared.getRefs();
+    const sync = () => {
+      if (refs.homeClockSizeValue && refs.homeClockSizeInput) refs.homeClockSizeValue.textContent = refs.homeClockSizeInput.value;
+      if (refs.homeClockOpacityValue && refs.homeClockOpacityInput) refs.homeClockOpacityValue.textContent = refs.homeClockOpacityInput.value;
+      if (refs.homeHitokotoSizeValue && refs.homeHitokotoSizeInput) refs.homeHitokotoSizeValue.textContent = refs.homeHitokotoSizeInput.value;
+    };
+    refs.homeClockSizeInput?.addEventListener('input', sync);
+    refs.homeClockOpacityInput?.addEventListener('input', sync);
+    refs.homeHitokotoSizeInput?.addEventListener('input', sync);
+    document.querySelectorAll('input[type="range"][id$="Size"]').forEach((input) => {
+      const label = document.getElementById(`${input.id}Value`);
+      if (!label) return;
+      const update = () => { label.textContent = input.value; };
+      input.addEventListener('input', update);
+      update();
+    });
+    sync();
+  }
+
  function bindLivePreviewEvents() {
     const refs = shared.getRefs();
     const liveInputs = [
       refs.homeSiteNameInput,
+      refs.homeLogoUrlInput,
       refs.homeSiteDescriptionInput,
-      refs.homeFooterTextInput,
+      refs.homeHitokotoCustomInput,
       refs.hideAdminSwitch,
       refs.searchEngineSwitch,
+      refs.homeSearchEngineColorInput,
       refs.hideTitleSwitch,
       refs.homeTitleFontInput,
       refs.homeTitleSizeInput,
@@ -314,6 +336,12 @@
       refs.homeStatsSizeInput,
       refs.homeStatsColorInput,
       refs.hideHitokotoSwitch,
+      refs.showClockSwitch,
+      refs.homeClockSizeInput,
+      refs.homeClockOpacityInput,
+      refs.homeClockColorInput,
+      refs.homeClockShadowSwitch,
+      refs.homeClockBoldSwitch,
       refs.homeHitokotoFontInput,
       refs.homeHitokotoSizeInput,
       refs.homeHitokotoColorInput,
@@ -381,11 +409,24 @@
       radio.addEventListener('change', () => render.schedulePreviewRenderForDevice('mobile'));
     }
 
-    document.querySelectorAll('.preview-device-btn').forEach(btn => {
+    document.querySelectorAll('.preview-device-btn[data-preview-device]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.preview-device-btn').forEach(item => item.classList.remove('active'));
         btn.classList.add('active');
-        const root = document.getElementById('homeLivePreview');
+        const announcementPreviewBtn = document.getElementById('previewAnnouncementBtn');
+    announcementPreviewBtn?.addEventListener('click', () => {
+      const announcement = document.querySelector('[data-preview-role="announcement"]');
+      if (announcement) announcement.hidden = !announcement.hidden;
+      render.scheduleFullPreviewRender();
+    });
+    document.querySelectorAll('[data-preview-role="announcementClose"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const announcement = document.querySelector('[data-preview-role="announcement"]');
+        if (announcement) announcement.hidden = true;
+      });
+    });
+
+    const root = document.getElementById('homeLivePreview');
         if (root) {
           root.dataset.device = btn.dataset.previewDevice || 'desktop';
           if (root.dataset.device !== 'mobile') root.classList.remove('mobile-menu-open');
@@ -536,6 +577,8 @@
     setupColorPicker(refs.homeSubtitleColorInput, refs.homeSubtitleColorPicker);
     setupColorPicker(refs.homeStatsColorInput, refs.homeStatsColorPicker);
     setupColorPicker(refs.homeHitokotoColorInput, refs.homeHitokotoColorPicker);
+    setupColorPicker(refs.homeClockColorInput, refs.homeClockColorPicker);
+    setupColorPicker(refs.homeSearchEngineColorInput, refs.homeSearchEngineColorPicker);
     setupColorPicker(refs.cardTitleColorInput, refs.cardTitleColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.cardDescColorInput, refs.cardDescColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.mobileCardTitleColorInput, refs.mobileCardTitleColorPicker, () => render.schedulePreviewRenderForDevice('mobile'));
@@ -548,6 +591,7 @@
     }
     refs.backgroundTransparencyRange?.addEventListener('input', updatePreviewCards);
     bindLivePreviewEvents();
+    bindClockRangeLabels();
   }
 
   ns.previewControls = {

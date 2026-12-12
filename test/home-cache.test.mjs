@@ -125,6 +125,20 @@ test('cold home cache backfills and hits while KV keeps returning a negative dir
   assert.equal(env.NAV_AUTH.getCalls.includes('graph_cache_generation'), false, '版本必须从 D1 读取');
 });
 
+test('home clock renders an empty placeholder by default and disappears when disabled', options, async t => {
+  const env = createEnv(t);
+
+  // 默认开启：SSR 只输出空占位，缓存 HTML 里不能带服务端写死的时间
+  const defaultHtml = await (await requestHome(env)).text();
+  assert.match(defaultHtml, /data-home-clock-time>-- : -- : --</);
+  assert.doesNotMatch(defaultHtml, /data-home-clock-time>\d{2}:\d{2}:\d{2}</);
+
+  env.NAV_DB.sqlite.exec("INSERT INTO settings (key, value) VALUES ('home_show_clock', 'false')");
+  await markHomeCacheDirty(env, 'all');
+  const disabledHtml = await (await requestHome(env)).text();
+  assert.doesNotMatch(disabledHtml, /data-home-clock/);
+});
+
 test('D1 generation invalidates home HTML even when the new KV dirty marker is invisible', options, async t => {
   const env = createEnv(t);
   await requestHome(env);

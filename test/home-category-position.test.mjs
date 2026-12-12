@@ -61,7 +61,6 @@ async function renderHome(settingsRows = [], envOverrides = {}, requestUrl = 'ht
       },
       SITE_NAME: 'Unit Site',
       SITE_DESCRIPTION: 'Unit Description',
-      FOOTER_TEXT: 'Unit Footer',
       ENABLE_PUBLIC_SUBMISSION: 'false',
       ...envOverrides,
     },
@@ -129,10 +128,10 @@ test('home category query ignores category names', async () => {
   assert.match(html, /全部收藏 · 1 个书签/);
 });
 
-test('home page does not render the retired GitHub shortcut icon', async () => {
+test('home page renders the GitHub icon in top-right actions without a hide switch', async () => {
   const html = await renderHome();
 
-  assert.equal(html.includes('title="GitHub"'), false);
+  assert.equal(html.includes('title="GitHub"'), true);
   assert.equal(html.includes('hideGithubSwitch'), false);
 });
 
@@ -178,16 +177,48 @@ test('home wallpaper blur depends only on intensity and defaults to off', async 
   }
 });
 
-test('home footer text can be configured from settings', async () => {
+test('home has no footer and github icon sits in top-right actions', async () => {
+  const html = await renderHome();
+
+  assert.doesNotMatch(html, /<footer/);
+  assert.doesNotMatch(html, /曾梦想仗剑走天涯/);
+  assert.match(html, /class="top-action-icon github-action-icon"/);
+});
+
+test('site name renders as top-left text logo, image logo when url configured', async () => {
+  const textHtml = await renderHome();
+  const imageHtml = await renderHome([
+    { key: 'home_logo_url', value: 'https://example.com/logo.png' },
+  ]);
+
+  assert.match(textHtml, /class="home-logo home-logo-text/);
+  assert.doesNotMatch(textHtml, /home-logo[^>]*><img/);
+  assert.match(imageHtml, /class="home-logo"[^>]*><img src="https:\/\/example\.com\/logo\.png"/);
+});
+
+test('clock size color and opacity can be customized from settings', async () => {
+  const html = await renderHome([
+    { key: 'home_clock_size', value: '80' },
+    { key: 'home_clock_color', value: '#ff8800' },
+    { key: 'home_clock_opacity', value: '60' },
+  ]);
+
+  assert.match(html, /data-home-clock-time/);
+  assert.match(html, /font-size: 80px;/);
+  assert.match(html, /color: #ff8800 !important;/);
+  assert.match(html, /opacity: 0\.6;/);
+});
+
+test('custom hitokoto content replaces the default quote', async () => {
   const defaultHtml = await renderHome();
   const configuredHtml = await renderHome([
-    { key: 'home_footer_text', value: 'Custom Footer' },
+    { key: 'home_hitokoto_custom', value: '自定义的一句话' },
   ]);
-  const year = new Date().getFullYear();
 
-  assert.equal(defaultHtml.includes(`© ${year} Unit Footer`), true);
-  assert.equal(configuredHtml.includes(`© ${year} Custom Footer`), true);
-  assert.equal(configuredHtml.includes(`© ${year} Unit Footer`), false);
+  assert.equal(defaultHtml.includes('疏影横斜水清浅'), true);
+  assert.doesNotMatch(defaultHtml, /data-hitokoto-custom/);
+  assert.equal(configuredHtml.includes('自定义的一句话'), true);
+  assert.match(configuredHtml, /data-hitokoto-custom="1"/);
 });
 
 test('home grid uses configured mobile card columns', async () => {
@@ -260,17 +291,19 @@ test('style three keeps the standard search engine set and order', async () => {
   const localIndex = html.indexOf('data-engine="local"');
   const googleIndex = html.indexOf('data-engine="google"');
   const baiduIndex = html.indexOf('data-engine="baidu"');
+  const bingIndex = html.indexOf('data-engine="bing"');
   const githubIndex = html.indexOf('data-engine="github"');
 
   assert.ok(localIndex > -1);
   assert.ok(localIndex < googleIndex);
   assert.ok(googleIndex < baiduIndex);
-  assert.ok(baiduIndex < githubIndex);
+  assert.ok(baiduIndex < bingIndex);
+  assert.ok(bingIndex < githubIndex);
   assert.match(html, /data-engine="local"><span>站内<\/span>/);
   assert.match(html, /data-engine="google"><span>Google<\/span>/);
   assert.match(html, /data-engine="baidu"><span>Baidu<\/span>/);
+  assert.match(html, /data-engine="bing"><span>Bing<\/span>/);
   assert.match(html, /data-engine="github"><span>Github<\/span>/);
-  assert.doesNotMatch(html, /data-engine="bing"/);
 });
 
 test('external search inherits desktop and mobile bookmark title colors', async () => {
@@ -313,15 +346,15 @@ test('home category navigation can render above the search box', async () => {
   const html = await renderHome([
     { key: 'home_category_position', value: 'above_search' },
   ]);
-  const descriptionIndex = html.lastIndexOf('Unit Description');
   const navIndex = html.indexOf('id="horizontalCategoryNav"');
   const searchIndex = html.indexOf('id="headerSearchInput"');
 
-  assert.ok(descriptionIndex > -1);
   assert.ok(navIndex > -1);
   assert.ok(searchIndex > -1);
-  assert.ok(descriptionIndex < navIndex);
   assert.ok(navIndex < searchIndex);
+  // 站点描述进浏览器标题与公告弹窗，不再常驻时钟上方
+  assert.match(html, /<title>Unit Site - Unit Description<\/title>/);
+  assert.match(html, /id="siteAnnouncement"/);
   assert.equal(html.includes('horizontal-category-nav-shell is-top'), false);
 });
 
