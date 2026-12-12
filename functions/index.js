@@ -328,11 +328,11 @@ export async function onRequest(context) {
       ? clockBaseStyle.replace(/"$/, `${clockExtraStyle}"`)
       : `style="${clockExtraStyle}"`)
     : clockBaseStyle;
-  const clockDateStyle = getStyleStr('', S.home_subtitle_color, S.home_subtitle_font);
+  const clockDateStyle = getStyleStr('', S.home_clock_color || S.home_title_color, S.home_title_font);
   const clockHtml = S.home_show_clock === false ? '' : `
       <div class="home-clock" data-home-clock aria-hidden="true">
         <div class="home-clock-time ${titleColorClass}" ${clockTimeStyle} data-home-clock-time>-- : -- : --</div>
-        <div class="home-clock-date ${subTextColorClass}" ${clockDateStyle} data-home-clock-date></div>
+        <div class="home-clock-date ${titleColorClass}" ${clockDateStyle} data-home-clock-date></div>
       </div>`;
   // S.home_category_position 已由 parseSettings 归一化过（含 above_description → top 的遗留映射，
   // 以及缺失值按 layout_menu_layout 回填），这里直接使用，不再维护第二份同样的规则。
