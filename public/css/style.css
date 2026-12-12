@@ -1040,7 +1040,7 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   line-height: 1.25rem !important;
   color: var(--search-engine-text-color, #111827) !important;
   opacity: 1 !important;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35) !important;
+  text-shadow: none !important;
   cursor: pointer;
 }
 
@@ -2034,3 +2034,105 @@ html.dark { --card-background-rgb: 31, 41, 55; }
   border: 1px solid rgba(219, 234, 254, calc(var(--card-background-opacity, 1) * 0.6)) !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, calc(var(--card-background-opacity, 1) * 0.06)) !important;
 }
+
+/* 分类标签美化：单行横滑、毛玻璃胶囊、数量小徽章 */
+#horizontalCategoryNav.is-single-line {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  justify-content: safe center;
+  scrollbar-width: none;
+  padding: 0.25rem 0.5rem;
+  gap: 0.5rem !important;
+}
+#horizontalCategoryNav::-webkit-scrollbar { display: none; }
+#horizontalCategoryNav .menu-item-wrapper { flex-shrink: 0; }
+.nav-btn {
+  height: 2.25rem;
+  min-width: 0;
+  padding: 0 0.9rem;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(10px);
+}
+.custom-wallpaper .nav-btn.inactive { background-color: rgba(255, 255, 255, 0.55); }
+.nav-btn.inactive:hover { background-color: rgba(255, 255, 255, 0.8); transform: translateY(-1px); }
+.nav-btn.active {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+}
+.nav-count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.18rem 0.42rem;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.10);
+  color: inherit;
+  opacity: 0.85;
+}
+.nav-btn.active .nav-count { background: rgba(255, 255, 255, 0.28); }
+
+/* 子分组下拉美化 + 夜间模式适配 */
+#horizontalCategoryNav .dropdown-menu,
+#horizontalMoreDropdown {
+  padding: 0.35rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+#horizontalCategoryNav .dropdown-item,
+#horizontalMoreDropdown .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.65rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+}
+#horizontalCategoryNav .dropdown-item:hover,
+#horizontalMoreDropdown .dropdown-item:hover { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
+#horizontalCategoryNav .dropdown-item.active,
+#horizontalMoreDropdown .dropdown-item.active { background: rgba(59, 130, 246, 0.18); color: #2563eb; }
+html.dark .nav-btn.inactive {
+  background-color: rgba(17, 24, 39, 0.55) !important;
+  color: #e5e7eb !important;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+html.dark .nav-btn.inactive:hover { background-color: rgba(31, 41, 55, 0.8) !important; }
+html.dark .nav-count { background: rgba(255, 255, 255, 0.16); }
+html.dark #horizontalCategoryNav .dropdown-menu,
+html.dark #horizontalMoreDropdown {
+  background: rgba(17, 24, 39, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+html.dark #horizontalCategoryNav .dropdown-item,
+html.dark #horizontalMoreDropdown .dropdown-item { color: #e5e7eb; }
+html.dark #horizontalCategoryNav .dropdown-item:hover,
+html.dark #horizontalCategoryNav .dropdown-item.active { background: rgba(59, 130, 246, 0.28); color: #93c5fd; }
+
+/* 多行换行展示 */
+#horizontalCategoryNav.is-multi-line {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  justify-content: center;
+  row-gap: 0.5rem;
+}
+
+/* 单行横滚：隐藏滚动条；内容不足一行时居中、溢出时从左滚起不留空白 */
+#horizontalCategoryNav.is-single-line { scrollbar-width: none; }
+.live-category-nav.single-line { overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
+.live-category-nav.single-line::-webkit-scrollbar { display: none; }
+#horizontalCategoryNav.is-single-line { justify-content: flex-start !important; }
+#horizontalCategoryNav.is-single-line > :first-child { margin-left: auto; }
+#horizontalCategoryNav.is-single-line > :last-child { margin-right: auto; }

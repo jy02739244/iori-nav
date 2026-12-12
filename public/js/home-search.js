@@ -78,7 +78,6 @@
       switch (engine) {
         case 'google': placeholder = 'Google 搜索...'; break;
         case 'baidu': placeholder = '百度搜索...'; break;
-        case 'bing': placeholder = '必应搜索...'; break;
         case 'github': placeholder = 'Github 搜索...'; break;
       }
 
@@ -90,34 +89,8 @@
       });
     }
 
-    function updateHeading(keyword, activeCatalog, count) {
-      const heading = document.querySelector('[data-role="list-heading"]');
-      if (!heading) return;
-
-      const visibleCount = (count !== undefined) ? count : (sitesGrid?.querySelectorAll('.site-card:not(.hidden)').length || 0);
-      const isMobile = window.innerWidth < 440;
-
-      if (activeCatalog !== undefined) {
-        if (activeCatalog) {
-          heading.dataset.active = activeCatalog;
-        } else {
-          delete heading.dataset.active;
-        }
-      }
-
-      if (keyword) {
-        heading.textContent = isMobile ? `${visibleCount} 个书签` : `搜索结果 · ${visibleCount} 个书签`;
-      } else {
-        const currentActive = heading.dataset.active;
-        if (isMobile) {
-          heading.textContent = `${visibleCount} 个书签`;
-        } else if (currentActive) {
-          heading.textContent = `${currentActive} · ${visibleCount} 个书签`;
-        } else {
-          heading.textContent = `全部收藏 · ${visibleCount} 个书签`;
-        }
-      }
-    }
+    // 统计标题行已移除（数量改到分类徽章），保留空函数兼容既有调用方
+    function updateHeading() {}
 
     Home.clearSearchCardCache = clearSearchCardCache;
     Home.reapplyLocalSearchFilter = reapplyLocalSearchFilter;
@@ -125,8 +98,8 @@
 
     if (engineOptions.length > 0) {
       currentSearchEngine = localStorage.getItem('search_engine') || 'local';
-      if (!['local', 'google', 'baidu', 'bing', 'github'].includes(currentSearchEngine)) {
-        currentSearchEngine = 'local';
+      if (currentSearchEngine === 'bing') {
+        currentSearchEngine = 'github';
         localStorage.setItem('search_engine', currentSearchEngine);
       }
       updateSearchEngineUI(currentSearchEngine);
@@ -168,7 +141,6 @@
             switch (currentSearchEngine) {
               case 'google': url = `https://www.google.com/search?q=${encodeURIComponent(query)}`; break;
               case 'baidu': url = `https://www.baidu.com/s?wd=${encodeURIComponent(query)}`; break;
-              case 'bing': url = `https://www.bing.com/search?q=${encodeURIComponent(query)}`; break;
               case 'github': url = `https://github.com/search?q=${encodeURIComponent(query)}`; break;
             }
             if (url) window.open(url, '_blank');

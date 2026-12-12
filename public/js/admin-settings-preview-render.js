@@ -52,9 +52,9 @@
       hideSubtitle: !!refs.hideSubtitleSwitch?.checked,
       hideStats: !!refs.hideStatsSwitch?.checked,
       hideHitokoto: !!refs.hideHitokotoSwitch?.checked,
+      showCategoryCount: refs.homeShowCategoryCountSwitch ? !!refs.homeShowCategoryCountSwitch.checked : current.home_show_category_count !== false,
       hideAdmin: !!refs.hideAdminSwitch?.checked,
       searchEngines: !!refs.searchEngineSwitch?.checked,
-      searchEngineColor: shared.getPreviewInputValue(refs.homeSearchEngineColorInput, current.home_search_engine_color || ''),
       categoryPosition: shared.normalizeCategoryPosition(
         shared.getRadioValue(refs.categoryPositionRadios, current.home_category_position || 'below_search'),
         current.layout_menu_layout
@@ -254,7 +254,6 @@
     const sidebarTitle = root.querySelector('[data-preview-role="sidebarTitle"]');
     const adminIcon = root.querySelector('[data-preview-role="adminIcon"]');
     const metaRow = root.querySelector('[data-preview-role="metaRow"]');
-    const statsText = root.querySelector('[data-preview-role="statsText"]');
     const hitokotoText = root.querySelector('[data-preview-role="hitokotoText"]');
     const cardGrid = root.querySelector('[data-preview-role="cardGrid"]');
     const footerYear = root.querySelector('[data-preview-role="footerYear"]');
@@ -307,8 +306,8 @@
         // 选中态用 CSS 强调色，勿被书签标题色覆盖
         if (option.classList.contains('active')) {
           option.style.removeProperty('color');
-        } else if (settings.searchEngineColor || settings.cardTitleColor) {
-          option.style.setProperty('color', settings.searchEngineColor || settings.cardTitleColor, 'important');
+        } else if (settings.cardTitleColor) {
+          option.style.setProperty('color', settings.cardTitleColor, 'important');
         } else {
           option.style.removeProperty('color');
         }
@@ -321,21 +320,14 @@
       categoryNav.style.display = (isHorizontal && !isMobilePreview) ? 'flex' : 'none';
       categoryNav.classList.toggle('single-line', settings.categoryFlow === 'single_line');
       categoryNav.classList.toggle('multi-line', settings.categoryFlow === 'multi_line');
-      nav.renderCategoryNav(categoryNav, categoryTree, activeCategory, true, { flow: settings.categoryFlow });
+      nav.renderCategoryNav(categoryNav, categoryTree, activeCategory, true, { flow: settings.categoryFlow, showCount: settings.showCategoryCount !== false });
     }
-    nav.renderCategoryNav(sidebarCategories, categoryTree, activeCategory, true, { variant: 'sidebar' });
+    nav.renderCategoryNav(sidebarCategories, categoryTree, activeCategory, true, { variant: 'sidebar', showCount: settings.showCategoryCount !== false });
     updateHeroOrder(root, settings);
 
+    // 统计标题行已移除，meta 行只剩一言
     if (metaRow) {
-      metaRow.style.display = (settings.hideStats && settings.hideHitokoto) ? 'none' : 'flex';
-    }
-    if (statsText) {
-      const countText = previewState?.isLoaded
-        ? `${previewState.total} 个书签`
-        : '正在加载书签';
-      statsText.textContent = activeCategory ? `${activeCategory} · ${countText}` : `全部收藏 · ${countText}`;
-      statsText.style.display = settings.hideStats ? 'none' : '';
-      shared.applyTextStyle(statsText, settings.statsFont, settings.statsSize, settings.statsColor);
+      metaRow.style.display = settings.hideHitokoto ? 'none' : 'flex';
     }
     if (hitokotoText) {
       hitokotoText.style.display = settings.hideHitokoto ? 'none' : '';

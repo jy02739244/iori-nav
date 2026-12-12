@@ -10,6 +10,7 @@ test('parseSettings applies documented defaults', () => {
   assert.equal(settings.layout_menu_layout, 'horizontal');
   assert.equal(settings.home_category_position, 'below_search');
   assert.equal(settings.home_category_flow, 'single_line');
+  assert.equal(settings.home_show_category_count, true);
   assert.equal(settings.layout_card_animation, 'radial');
   assert.equal(settings.layout_hide_desc, false);
   assert.equal(settings.layout_bg_blur_intensity, '0');

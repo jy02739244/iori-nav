@@ -25,7 +25,7 @@ export const SCHEMA_VERSION = 'v13';
 export const PREVIOUS_SCHEMA_VERSION = 'v12';
 
 // 首页 HTML 缓存版本 - 修改此值会强制刷新首页缓存
-// v51：移除独立设置缓存，失效曾用旧设置或不完整查询结果生成的 HTML。
+// v52：分类计数徽章与统计标题行移除，首页 HTML 结构变更。
 export const HOME_CACHE_VERSION = 'v52';
 
 // 首页 HTML 缓存与 dirty 标记 TTL（6 小时）

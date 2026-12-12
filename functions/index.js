@@ -212,13 +212,22 @@ export async function onRequest(context) {
   const themeClasses = getThemeClasses(isCustomWallpaper);
   const { headerClass, containerClass, titleColorClass, subTextColorClass, searchInputClass, searchIconClass } = themeClasses;
 
+  // 分类书签数量（直属书签数），以小徽章显示在分类名后；开关关闭时不注入 site_count
+  if (S.home_show_category_count !== false) {
+    const siteCountByCategory = new Map();
+    allSites.forEach(site => {
+      siteCountByCategory.set(site.catelog_id, (siteCountByCategory.get(site.catelog_id) || 0) + 1);
+    });
+    categories.forEach(cat => { cat.site_count = siteCountByCategory.get(cat.id) || 0; });
+  }
+
   // === 9. 生成菜单 HTML ===
   const allLinkActive = !catalogExists;
   const allLinkClass = allLinkActive ? 'active' : 'inactive';
   const allLinkActiveMarker = allLinkActive ? 'nav-item-active' : '';
   const horizontalAllLink = `
     <div class="menu-item-wrapper relative inline-block text-left">
-      <a href="?catalog=all" class="nav-btn ${allLinkClass} ${allLinkActiveMarker}">全部</a>
+      <a href="?catalog=all" class="nav-btn ${allLinkClass} ${allLinkActiveMarker}">全部${S.home_show_category_count === false ? '' : `<span class="nav-count">${allSites.length}</span>`}</a>
     </div>`;
   const horizontalCatalogMarkup = horizontalAllLink + renderHorizontalMenu(rootCategories, currentCatalogName);
   const catalogLinkMarkup = renderVerticalMenu(rootCategories, currentCatalogName, isCustomWallpaper);
@@ -249,11 +258,7 @@ export async function onRequest(context) {
   const desktopCardStyleClass = getCardStyleGridClass(S.layout_card_style, 'desktop');
   let gridClass = `grid ${getMobileGridClass(S.mobile_layout_grid_cols)} ${getDesktopGridClass(S.layout_grid_cols)} ${mobileCardStyleClass} ${desktopCardStyleClass} gap-3 sm:gap-6 justify-items-center`;
 
-  // === 12. 计算文本和统计信息 ===
-  const headingPlainText = currentCatalogName ? `${currentCatalogName} · ${sites.length} 个书签` : `全部收藏 · ${sites.length} 个书签`;
-  const headingText = escapeHTML(headingPlainText);
-  const headingDefaultAttr = escapeHTML(headingPlainText);
-  const headingActiveAttr = catalogExists ? escapeHTML(currentCatalogName) : '';
+  // === 12. 计算文本信息 ===
   const submissionEnabled = String(env.ENABLE_PUBLIC_SUBMISSION) === 'true';
   const submissionClass = submissionEnabled ? '' : '!hidden';
   const siteName = S.home_site_name || env.SITE_NAME || '灰色轨迹';
@@ -261,12 +266,11 @@ export async function onRequest(context) {
   const footerText = S.home_footer_text || env.FOOTER_TEXT || '曾梦想仗剑走天涯';
   const titleStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
   const subtitleStyle = getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font);
-  const statsStyle = getStyleStr(S.home_stats_size, S.home_stats_color, S.home_stats_font);
   const hitokotoStyle = getStyleStr(S.home_hitokoto_size, S.home_hitokoto_color, S.home_hitokoto_font);
   const hitokotoContent = S.home_hide_hitokoto ? '' : '疏影横斜水清浅,暗香浮动月黄昏。';
-  const shouldRenderStatsRow = !S.home_hide_stats || !S.home_hide_hitokoto;
-  const statsRowPyClass = shouldRenderStatsRow ? 'my-8' : 'hidden';
-  const statsRowHiddenClass = shouldRenderStatsRow ? '' : 'hidden';
+  // 统计标题行已移除，该行只剩一言；隐藏一言时整行隐藏
+  const statsRowPyClass = S.home_hide_hitokoto ? 'hidden' : 'my-8';
+  const statsRowHiddenClass = S.home_hide_hitokoto ? 'hidden' : '';
 
   // === 13. 搜索引擎选项 ===
   const searchEngineOptions = S.home_search_engine_enabled ? `
@@ -274,7 +278,6 @@ export async function onRequest(context) {
         <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
         <label class="search-engine-option" data-engine="google"><span>Google</span></label>
         <label class="search-engine-option" data-engine="baidu"><span>Baidu</span></label>
-        <label class="search-engine-option" data-engine="bing"><span>Bing</span></label>
         <label class="search-engine-option" data-engine="github"><span>Github</span></label>
     </div>` : '';
 
@@ -293,9 +296,9 @@ export async function onRequest(context) {
     ? 'horizontal-category-nav-shell is-top relative mx-auto'
     : 'horizontal-category-nav-shell relative mx-auto';
   const horizontalCategoryNavJustifyClass = categoryFlow === 'multi_line' ? 'justify-start' : 'justify-center';
-  // 单行：nowrap + 宽度折叠（与预览一致）；多行：wrap 且无 more
+  // 单行：nowrap 横向滚动展示全部分类，不再折叠进「更多」；多行：wrap 换行
   const horizontalCategoryNavWrapClass = categoryFlow === 'multi_line' ? 'flex-wrap' : 'flex-nowrap';
-  // 单行也用 overflow-visible：overflow-hidden 会裁切多级下拉与「更多」弹出层
+  // overflow-visible 打底，单行横滚由 CSS / 前端脚本接管；多级下拉改 fixed 定位防裁切
   const horizontalCategoryNavOverflowClass = 'overflow-visible';
   const horizontalCategoryNavFlowClass = categoryFlow === 'multi_line' ? 'is-multi-line' : 'is-single-line';
   const horizontalMoreHtml = categoryFlow === 'multi_line' ? '' : `
@@ -329,7 +332,7 @@ export async function onRequest(context) {
     <div class="max-w-5xl mx-auto text-center relative z-10 ${themeClass}">
       ${categoryPosition === 'top' ? `<div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div>` : ''}
       <div class="home-title-block max-w-4xl mx-auto mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
-      ${categoryPosition === 'above_search' ? `<div class="mb-8">${horizontalCategoryNavHtml}</div>` : ''}
+      ${categoryPosition === 'above_search' ? `<div class="mb-4">${horizontalCategoryNavHtml}</div>` : ''}
       <div class="home-search-shell relative max-w-xl mx-auto ${categoryPosition === 'below_search' ? 'mb-8' : ''}">
         ${searchEngineOptions}
         <div class="home-search-field relative">
@@ -435,7 +438,6 @@ export async function onRequest(context) {
   const usedFonts = new Set();
   if (!S.layout_hide_title && S.home_title_font) usedFonts.add(S.home_title_font);
   if (!S.layout_hide_subtitle && S.home_subtitle_font) usedFonts.add(S.home_subtitle_font);
-  if (!S.home_hide_stats && S.home_stats_font) usedFonts.add(S.home_stats_font);
   if (!S.home_hide_hitokoto && S.home_hitokoto_font) usedFonts.add(S.home_hitokoto_font);
   if (S.card_title_font) usedFonts.add(S.card_title_font);
   if (S.card_desc_font) usedFonts.add(S.card_desc_font);
@@ -483,8 +485,6 @@ export async function onRequest(context) {
     if (desktopCardTitleStyle) customCardCss += `@media (min-width: 768px) { .site-title, .site-card.style-3 .site-title { ${desktopCardTitleStyle} } }`;
     if (mobileCardTitleStyle) customCardCss += `@media (max-width: 767px) { .site-title, .site-card.style-3 .site-title { ${mobileCardTitleStyle} } }`;
   }
-  const searchEngineColor = sanitizeStyleColor(S.home_search_engine_color);
-  if (searchEngineColor) customCardCss += `body { --search-engine-text-color: ${searchEngineColor} !important; }`;
   if (desktopCardTitleColor) customCardCss += `@media (min-width: 768px) { body { --desktop-card-title-color: ${desktopCardTitleColor}; } }`;
   if (mobileCardTitleColor) customCardCss += `@media (max-width: 767px) { body { --mobile-card-title-color: ${mobileCardTitleColor}; } }`;
   if (desktopCardDescStyle || mobileCardDescStyle) {
@@ -557,11 +557,6 @@ export async function onRequest(context) {
     'CATALOG_EXISTS': catalogExists ? 'true' : 'false',
     'CATALOG_LINKS': catalogLinkMarkup,
     'SUBMISSION_CLASS': submissionClass,
-    'HEADING_TEXT': headingText,
-    'HEADING_DEFAULT': headingDefaultAttr,
-    'HEADING_ACTIVE': headingActiveAttr,
-    'STATS_VISIBLE': S.home_hide_stats ? 'hidden' : '',
-    'STATS_STYLE': statsStyle,
     'HITOKOTO_VISIBLE': S.home_hide_hitokoto ? 'hidden' : '',
     'STATS_ROW_PY_CLASS': statsRowPyClass,
     'STATS_ROW_HIDDEN': statsRowHiddenClass,

@@ -117,16 +117,26 @@ test('home category links use IDs and SSR accepts category ID query', async () =
   const html = await renderHome([], {}, 'https://example.com/?catalog=1');
 
   assert.match(html, /href="\?catalog=1"/);
-  assert.match(html, /data-active="工具"/);
-  assert.match(html, /工具 · 1 个书签/);
+  assert.match(html, /工具<span class="nav-count">1<\/span>/);
+  assert.doesNotMatch(html, /个书签/);
+  assert.doesNotMatch(html, /data-role="list-heading"/);
   assert.doesNotMatch(html, /href="\?catalog=%E5%B7%A5%E5%85%B7"/);
 });
 
 test('home category query ignores category names', async () => {
   const html = await renderHome([], {}, 'https://example.com/?catalog=%E5%B7%A5%E5%85%B7');
 
-  assert.match(html, /data-active=""/);
-  assert.match(html, /全部收藏 · 1 个书签/);
+  assert.match(html, /全部<span class="nav-count">1<\/span>/);
+  assert.doesNotMatch(html, /全部收藏/);
+});
+
+test('category count badges can be hidden with home_show_category_count', async () => {
+  const html = await renderHome([
+    { key: 'home_show_category_count', value: 'false' },
+  ]);
+
+  assert.doesNotMatch(html, /class="nav-count"/);
+  assert.match(html, />全部<\/a>/);
 });
 
 test('home page does not render the retired GitHub shortcut icon', async () => {
@@ -260,19 +270,17 @@ test('style three keeps the standard search engine set and order', async () => {
   const localIndex = html.indexOf('data-engine="local"');
   const googleIndex = html.indexOf('data-engine="google"');
   const baiduIndex = html.indexOf('data-engine="baidu"');
-  const bingIndex = html.indexOf('data-engine="bing"');
   const githubIndex = html.indexOf('data-engine="github"');
 
   assert.ok(localIndex > -1);
   assert.ok(localIndex < googleIndex);
   assert.ok(googleIndex < baiduIndex);
-  assert.ok(baiduIndex < bingIndex);
-  assert.ok(bingIndex < githubIndex);
+  assert.ok(baiduIndex < githubIndex);
   assert.match(html, /data-engine="local"><span>站内<\/span>/);
   assert.match(html, /data-engine="google"><span>Google<\/span>/);
   assert.match(html, /data-engine="baidu"><span>Baidu<\/span>/);
-  assert.match(html, /data-engine="bing"><span>Bing<\/span>/);
   assert.match(html, /data-engine="github"><span>Github<\/span>/);
+  assert.doesNotMatch(html, /data-engine="bing"/);
 });
 
 test('external search inherits desktop and mobile bookmark title colors', async () => {
