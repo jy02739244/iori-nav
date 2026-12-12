@@ -582,6 +582,7 @@ export async function onRequest(context) {
     cardStyle: S.layout_card_style,
     cardAnimation: S.layout_card_animation,
     rememberLastCategory: S.home_remember_last_category,
+    respectReducedMotion: S.home_respect_reduced_motion === true,
     // 当前 SSR 已渲染的分类（用于前端 Auto-restore 判断是否可跳过重绘）
     ssrCatalogId: catalogExists ? requestedCatalogId : 'all',
   }).replace(/</g, '\\u003c');
@@ -594,6 +595,7 @@ export async function onRequest(context) {
     S.layout_card_style === 'style3' ? 'desktop-page-style3' : '',
     S.mobile_layout_card_style === 'style3' ? 'mobile-page-style3' : '',
     `category-pos-${categoryPosition}`,
+    S.home_respect_reduced_motion === true ? 'respect-reduced-motion' : '',
   ].filter(Boolean).join(' ');
   html = html.replace(
     '<body class="bg-secondary-50 font-sans text-gray-800">',

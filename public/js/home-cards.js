@@ -86,7 +86,7 @@
     }
 
     function prefersReducedCardMotion() {
-      return false; // 用户已在后台明确选择动画，不再被系统减弱动效覆盖
+      return window.IORI_LAYOUT_CONFIG?.respectReducedMotion === true && reducedMotionQuery?.matches === true;
     }
 
     function resolveCardAnimationName() {

@@ -2502,3 +2502,11 @@ html.dark .home-search-field .search-engine-toggle { background: rgba(255,255,25
 #horizontalCategoryNav.is-single-line { justify-content: flex-start !important; }
 #horizontalCategoryNav.is-single-line > :first-child { margin-left: auto; }
 #horizontalCategoryNav.is-single-line > :last-child { margin-right: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.respect-reduced-motion .card-anim-enter {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}

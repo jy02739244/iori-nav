@@ -55,6 +55,7 @@
       hideHitokotoSwitch: document.getElementById('hideHitokotoSwitch'),
       showClockSwitch: document.getElementById('showClockSwitch'),
       homeShowCategoryCountSwitch: document.getElementById('homeShowCategoryCountSwitch'),
+      homeRespectReducedMotionSwitch: document.getElementById('homeRespectReducedMotionSwitch'),
       homeClockSizeInput: document.getElementById('homeClockSize'),
       homeClockSizeValue: document.getElementById('homeClockSizeValue'),
       homeClockOpacityInput: document.getElementById('homeClockOpacity'),
@@ -266,6 +267,7 @@
     currentSettings.home_hide_hitokoto = !!refs.hideHitokotoSwitch?.checked;
     currentSettings.home_show_clock = !!refs.showClockSwitch?.checked;
     currentSettings.home_show_category_count = refs.homeShowCategoryCountSwitch ? !!refs.homeShowCategoryCountSwitch.checked : true;
+    currentSettings.home_respect_reduced_motion = refs.homeRespectReducedMotionSwitch ? !!refs.homeRespectReducedMotionSwitch.checked : false;
     currentSettings.home_clock_size = refs.homeClockSizeInput?.value || '';
     currentSettings.home_clock_opacity = refs.homeClockOpacityInput?.value || '';
     currentSettings.home_clock_color = refs.homeClockColorInput?.value.trim() || '';
@@ -443,6 +445,7 @@
     setChecked(refs.hideHitokotoSwitch, currentSettings.home_hide_hitokoto);
     setChecked(refs.showClockSwitch, currentSettings.home_show_clock);
     setChecked(refs.homeShowCategoryCountSwitch, currentSettings.home_show_category_count !== false);
+    setChecked(refs.homeRespectReducedMotionSwitch, currentSettings.home_respect_reduced_motion === true);
     setValue(refs.homeClockSizeInput, currentSettings.home_clock_size || '64');
     if (refs.homeClockSizeValue) refs.homeClockSizeValue.textContent = refs.homeClockSizeInput?.value || '64';
     setValue(refs.homeClockOpacityInput, currentSettings.home_clock_opacity || '100');
