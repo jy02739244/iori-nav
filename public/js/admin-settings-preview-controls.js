@@ -293,12 +293,24 @@
     render.triggerPreviewAnimationForDevice('mobile');
   }
 
+ function bindClockRangeLabels() {
+    const refs = shared.getRefs();
+    const sync = () => {
+      if (refs.homeClockSizeValue && refs.homeClockSizeInput) refs.homeClockSizeValue.textContent = refs.homeClockSizeInput.value;
+      if (refs.homeClockOpacityValue && refs.homeClockOpacityInput) refs.homeClockOpacityValue.textContent = refs.homeClockOpacityInput.value;
+    };
+    refs.homeClockSizeInput?.addEventListener('input', sync);
+    refs.homeClockOpacityInput?.addEventListener('input', sync);
+    sync();
+  }
+
  function bindLivePreviewEvents() {
     const refs = shared.getRefs();
     const liveInputs = [
       refs.homeSiteNameInput,
       refs.homeSiteDescriptionInput,
       refs.homeFooterTextInput,
+      refs.homeHitokotoCustomInput,
       refs.hideAdminSwitch,
       refs.searchEngineSwitch,
       refs.hideTitleSwitch,
@@ -314,6 +326,12 @@
       refs.homeStatsSizeInput,
       refs.homeStatsColorInput,
       refs.hideHitokotoSwitch,
+      refs.showClockSwitch,
+      refs.homeClockSizeInput,
+      refs.homeClockOpacityInput,
+      refs.homeClockColorInput,
+      refs.homeClockShadowSwitch,
+      refs.homeClockBoldSwitch,
       refs.homeHitokotoFontInput,
       refs.homeHitokotoSizeInput,
       refs.homeHitokotoColorInput,
@@ -536,6 +554,7 @@
     setupColorPicker(refs.homeSubtitleColorInput, refs.homeSubtitleColorPicker);
     setupColorPicker(refs.homeStatsColorInput, refs.homeStatsColorPicker);
     setupColorPicker(refs.homeHitokotoColorInput, refs.homeHitokotoColorPicker);
+    setupColorPicker(refs.homeClockColorInput, refs.homeClockColorPicker);
     setupColorPicker(refs.cardTitleColorInput, refs.cardTitleColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.cardDescColorInput, refs.cardDescColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.mobileCardTitleColorInput, refs.mobileCardTitleColorPicker, () => render.schedulePreviewRenderForDevice('mobile'));
@@ -548,6 +567,7 @@
     }
     refs.backgroundTransparencyRange?.addEventListener('input', updatePreviewCards);
     bindLivePreviewEvents();
+    bindClockRangeLabels();
   }
 
   ns.previewControls = {

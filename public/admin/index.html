@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="/css/admin-layout.css?v=42e6c65a" />
   <link rel="stylesheet" href="/css/admin-forms.css?v=8c2336a2" />
   <link rel="stylesheet" href="/css/admin-card-options.css?v=55b9995c" />
-  <link rel="stylesheet" href="/css/admin-preview-shell.css?v=d888668e" />
-  <link rel="stylesheet" href="/css/admin-preview-controls.css?v=7fa6812c" />
-  <link rel="stylesheet" href="/css/admin-preview-cards.css?v=08294b07" />
+  <link rel="stylesheet" href="/css/admin-preview-shell.css?v=caadab4d" />
+  <link rel="stylesheet" href="/css/admin-preview-controls.css?v=abb5fed6" />
+  <link rel="stylesheet" href="/css/admin-preview-cards.css?v=5d05a008" />
   <link rel="stylesheet" href="/css/admin-settings-modal.css?v=aa21a839" />
   <link rel="stylesheet" href="/css/admin-card-preview.css?v=68e78915" />
   <link rel="stylesheet" href="/css/admin-feedback.css?v=15b4dada" />
@@ -568,6 +568,10 @@
                     <h1 data-preview-role="siteTitle">灰色轨迹</h1>
                     <p data-preview-role="siteDescription">一个优雅、快速、易于部署的书签收藏与分享平台</p>
                   </div>
+                  <div class="live-preview-clock" data-preview-role="clock" aria-hidden="true">
+                    <div class="live-preview-clock-time" data-preview-role="clockTime">-- : -- : --</div>
+                    <div class="live-preview-clock-date" data-preview-role="clockDate"></div>
+                  </div>
                   <div class="live-search-engines" data-preview-role="searchEngines">
                     <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
                     <label class="search-engine-option" data-engine="google"><span>Google</span></label>
@@ -589,11 +593,11 @@
 
                 <section class="live-preview-meta" data-preview-role="metaRow">
                   <h4 data-preview-role="statsText">全部收藏 · 6 个书签</h4>
-                  <p data-preview-role="hitokotoText">疏影横斜水清浅，暗香浮动月黄昏。</p>
                 </section>
 
                 <section class="live-card-grid" data-preview-role="cardGrid"></section>
 
+                <p class="live-preview-hitokoto" data-preview-role="hitokotoText">疏影横斜水清浅，暗香浮动月黄昏。</p>
                 <footer class="live-preview-footer" data-preview-role="footer">
                   <div class="live-preview-footer-inner">
                     <span class="live-preview-footer-link">
@@ -843,6 +847,25 @@
                     <span class="slider round"></span>
                   </label>
                 </div>
+                <div class="flex items-center justify-between mb-2">
+                  <label for="screensaverHitokotoShadowSwitch" class="cursor-pointer select-none text-gray-700 font-medium text-sm">屏保一言阴影</label>
+                  <label class="switch scale-75 origin-right">
+                    <input type="checkbox" id="screensaverHitokotoShadowSwitch" checked>
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                  <label for="screensaverHitokotoBoldSwitch" class="cursor-pointer select-none text-gray-700 font-medium text-sm">屏保一言粗体</label>
+                  <label class="switch scale-75 origin-right">
+                    <input type="checkbox" id="screensaverHitokotoBoldSwitch" checked>
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <div class="mb-2">
+                  <label for="homeHitokotoCustom" class="text-xs text-gray-500 block mb-1">自定义一言内容</label>
+                  <input type="text" id="homeHitokotoCustom" placeholder="留空则从一言接口随机获取"
+                    class="w-full text-sm p-2 border rounded">
+                </div>
                 <div class="card-typography-row">
                   <div class="card-typography-font">
                     <label class="text-xs text-gray-500 block mb-1">字体 (自动加载资源)</label>
@@ -862,6 +885,52 @@
                       <input type="text" id="homeHitokotoColor" placeholder="#6b7280"
                         class="flex-1 text-sm p-1 border rounded h-full min-w-0">
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 时钟设置 -->
+              <div class="p-3 bg-gray-50 rounded border border-gray-100 mt-3">
+                <h4 class="text-sm font-bold text-gray-700 mb-3 border-b border-gray-200 pb-1">时钟</h4>
+
+                <div class="flex items-center justify-between">
+                  <label for="showClockSwitch"
+                    class="cursor-pointer select-none text-gray-700 font-medium text-sm">显示时间</label>
+                  <label class="switch scale-75 origin-right">
+                    <input type="checkbox" id="showClockSwitch" checked>
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">在搜索框上方显示当前时间、日期与农历，默认开启。</p>
+                <div class="flex items-center justify-between mt-3">
+                  <label for="homeClockShadowSwitch" class="cursor-pointer select-none text-gray-700 font-medium text-sm">数字阴影</label>
+                  <label class="switch scale-75 origin-right">
+                    <input type="checkbox" id="homeClockShadowSwitch" checked>
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <div class="flex items-center justify-between">
+                  <label for="homeClockBoldSwitch" class="cursor-pointer select-none text-gray-700 font-medium text-sm">数字粗体</label>
+                  <label class="switch scale-75 origin-right">
+                    <input type="checkbox" id="homeClockBoldSwitch" checked>
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <div class="mt-3">
+                  <label for="homeClockSize" class="text-xs text-gray-500 block mb-1">数字大小 <span id="homeClockSizeValue">64</span>px</label>
+                  <input type="range" id="homeClockSize" min="32" max="96" step="1" value="64" class="w-full">
+                </div>
+                <div class="mt-2">
+                  <label for="homeClockOpacity" class="text-xs text-gray-500 block mb-1">数字不透明度 <span id="homeClockOpacityValue">100</span>%</label>
+                  <input type="range" id="homeClockOpacity" min="10" max="100" step="1" value="100" class="w-full">
+                </div>
+                <div class="mt-2">
+                  <label class="text-xs text-gray-500 block mb-1">数字颜色 (留空跟随标题颜色)</label>
+                  <div class="flex gap-1 h-[34px]">
+                    <input type="color" id="homeClockColorPicker"
+                      class="h-full w-8 cursor-pointer border-0 p-0 rounded overflow-hidden">
+                    <input type="text" id="homeClockColor" placeholder="#ffffff"
+                      class="flex-1 text-sm p-1 border rounded h-full min-w-0">
                   </div>
                 </div>
               </div>
@@ -1795,15 +1864,15 @@
   <script src="/js/admin-bookmarks.js?v=050f96b1"></script>
   <script src="/js/admin-batch.js?v=db576dfe"></script>
   <script src="/js/wallpaper-defaults.js?v=b65f42d1"></script>
-  <script src="/js/admin-settings-defaults.js?v=224bf32b"></script>
-  <script src="/js/admin-settings-form.js?v=2ed1a7c6"></script>
+  <script src="/js/admin-settings-defaults.js?v=a7ceb67d"></script>
+  <script src="/js/admin-settings-form.js?v=92cf8fd7"></script>
   <script src="/js/admin-settings-core.js?v=789e4cff"></script>
   <script src="/js/admin-settings-preview-shared.js?v=3d0c2bf4"></script>
   <script src="/js/admin-settings-preview-data.js?v=3eddb596"></script>
   <script src="/js/admin-settings-preview-nav.js?v=bb83f239"></script>
   <script src="/js/admin-settings-preview-animation.js?v=caa22fec"></script>
-  <script src="/js/admin-settings-preview-render.js?v=8b569df6"></script>
-  <script src="/js/admin-settings-preview-controls.js?v=233833aa"></script>
+  <script src="/js/admin-settings-preview-render.js?v=a7755ed5"></script>
+  <script src="/js/admin-settings-preview-controls.js?v=897f0b45"></script>
   <script src="/js/admin-settings-preview.js?v=909bf2a1"></script>
   <script src="/js/admin-settings-wallpaper.js?v=948f7d65"></script>
   <script src="/js/admin-settings-ai.js?v=e3dc6717"></script>

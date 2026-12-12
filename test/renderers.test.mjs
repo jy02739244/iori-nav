@@ -403,7 +403,7 @@ test('home and admin preview use a sticky footer layout', () => {
   assert.match(homeCss, /#app-scroll > \.main-content > section \{[\s\S]*?width: 100%;[\s\S]*?flex-shrink: 0;/);
   assert.match(homeCss, /#app-scroll > \.main-content > footer \{[\s\S]*?margin-top: auto;/);
   assert.match(previewShellCss, /\.live-preview-page \{[\s\S]*?display: flex;[\s\S]*?flex-direction: column;/);
-  assert.match(previewCardCss, /\.live-preview-footer \{[\s\S]*?margin-top: auto;/);
+  assert.match(previewCardCss, /\.live-preview-hitokoto \{[\s\S]*?margin: auto 0 0;/);
 });
 
 test('home search keeps the original engine behavior', () => {

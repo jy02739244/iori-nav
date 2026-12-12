@@ -117,15 +117,12 @@
   function initHitokoto() {
     const hitokotoContainer = document.querySelector('#hitokoto')?.parentElement;
     if (!hitokotoContainer || hitokotoContainer.classList.contains('hidden')) return;
+    // 后台填了自定义一言内容时直接用它，不再请求一言接口
+    if (hitokotoContainer.dataset.hitokotoCustom) return;
 
-    // 一言只是装饰内容，请求失败时直接隐藏，不打断页面
+    // 一言只是装饰内容，请求失败时直接隐藏底部一言条，不打断页面
     const hideHitokoto = () => {
       hitokotoContainer.classList.add('hidden');
-      // 统计标题也被隐藏时整行已无内容，一并隐藏避免留下 my-8 的空白
-      const heading = hitokotoContainer.parentElement?.querySelector('[data-role="list-heading"]');
-      if (heading?.classList.contains('hidden')) {
-        hitokotoContainer.closest('.home-stats-row')?.classList.add('hidden');
-      }
     };
 
     fetch('https://v1.hitokoto.cn', { signal: AbortSignal.timeout(3000) })
@@ -139,10 +136,177 @@
           hideHitokoto();
           return;
         }
-        hitokoto.href = data.uuid ? `https://hitokoto.cn/?uuid=${encodeURIComponent(data.uuid)}` : 'https://hitokoto.cn/';
         hitokoto.innerText = data.hitokoto;
+        // 出处留给全屏屏保右下角展示：—— 作者《作品》
+        const fromWho = typeof data.from_who === 'string' ? data.from_who.trim() : '';
+        const from = typeof data.from === 'string' ? data.from.trim() : '';
+        hitokoto.dataset.fromText = [fromWho, from ? `《${from}》` : ''].filter(Boolean).join('');
       })
       .catch(hideHitokoto);
+  }
+
+  // 农历日转中文说法：初一…初十、十一…二十、廿一…三十
+  function lunarDayText(day) {
+    const digits = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+    if (day <= 10) return `初${day === 10 ? '十' : digits[day - 1]}`;
+    if (day < 20) return `十${digits[day - 11]}`;
+    if (day === 20) return '二十';
+    if (day < 30) return `廿${digits[day - 21]}`;
+    return '三十';
+  }
+
+  function formatClockDate(now) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateText = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const weekdayText = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
+    let lunarText = '';
+    try {
+      const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'long', day: 'numeric' })
+        .formatToParts(now);
+      const month = parts.find((part) => part.type === 'month')?.value || '';
+      const day = Number(parts.find((part) => part.type === 'day')?.value);
+      if (month && day >= 1 && day <= 30) lunarText = `${month}${lunarDayText(day)}`;
+    } catch {
+      // 浏览器不支持农历历法时只显示公历日期与星期
+    }
+    return [dateText, lunarText, weekdayText].filter(Boolean).join(' ');
+  }
+
+  function initClock() {
+    // 横向布局时手机/桌面两套头部都在 DOM 里（CSS 隐藏一套），时钟要全部更新
+    const timeEls = document.querySelectorAll('[data-home-clock-time]');
+    const dateEls = document.querySelectorAll('[data-home-clock-date]');
+    if (timeEls.length === 0 || dateEls.length === 0) return;
+
+    const pad = (n) => String(n).padStart(2, '0');
+    let lastDateText = '';
+    let timer = null;
+    const tick = () => {
+      const now = new Date();
+      const timeText = `${pad(now.getHours())} : ${pad(now.getMinutes())} : ${pad(now.getSeconds())}`;
+      timeEls.forEach((el) => { el.textContent = timeText; });
+      const dateText = formatClockDate(now);
+      if (dateText !== lastDateText) {
+        lastDateText = dateText;
+        dateEls.forEach((el) => { el.textContent = dateText; });
+      }
+      // 对齐到下一整秒，避免 setInterval 累积漂移；切回前台时靠 visibilitychange 立即校准
+      clearTimeout(timer);
+      timer = setTimeout(tick, 1000 - now.getMilliseconds());
+    };
+    tick();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) tick();
+    });
+  }
+
+  // 全屏屏保：点底部一言上方浮现的「打开屏保」，全屏只显示时间和一言，
+  // 背景沿用当前壁纸；移动鼠标浮现「关闭屏保」，Esc 退出全屏也会一并关闭。
+  function initScreensaver() {
+    const openBtn = document.getElementById('screensaverOpenBtn');
+    const overlay = document.getElementById('homeScreensaver');
+    const closeBtn = document.getElementById('screensaverCloseBtn');
+    const timeEl = overlay?.querySelector('[data-screensaver-time]');
+    const hitokotoEl = overlay?.querySelector('[data-screensaver-hitokoto]');
+    const dayEl = overlay?.querySelector('[data-screensaver-day]');
+    const yearMonthEl = overlay?.querySelector('[data-screensaver-yearmonth]');
+    const fromEl = overlay?.querySelector('[data-screensaver-from]');
+    if (!openBtn || !overlay || !closeBtn || !timeEl || !hitokotoEl) return;
+
+    const pad = (n) => String(n).padStart(2, '0');
+    let timer = null;
+    let controlsTimer = null;
+    let enteredFullscreen = false;
+
+    const tick = () => {
+      const now = new Date();
+      timeEl.textContent = `${pad(now.getHours())} : ${pad(now.getMinutes())} : ${pad(now.getSeconds())}`;
+      clearTimeout(timer);
+      timer = setTimeout(tick, 1000 - now.getMilliseconds());
+    };
+
+    const showControls = () => {
+      overlay.classList.add('show-controls');
+      clearTimeout(controlsTimer);
+      controlsTimer = setTimeout(() => overlay.classList.remove('show-controls'), 2500);
+    };
+
+    const hideOverlay = () => {
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.classList.remove('show-controls');
+      clearTimeout(timer);
+      clearTimeout(controlsTimer);
+      enteredFullscreen = false;
+    };
+
+    const closeScreensaver = () => {
+      hideOverlay();
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+
+    const openScreensaver = () => {
+      const hitokotoLink = document.getElementById('hitokoto_text');
+      hitokotoEl.textContent = hitokotoLink?.textContent?.trim() || '';
+      const fromText = hitokotoLink?.dataset.fromText || '';
+      if (fromEl) fromEl.textContent = fromText ? `—— ${fromText}` : '';
+      const now = new Date();
+      if (dayEl) dayEl.textContent = String(now.getDate());
+      if (yearMonthEl) yearMonthEl.textContent = ` / ${now.getFullYear()}.${pad(now.getMonth() + 1)}`;
+      const wallpaperImg = document.querySelector('#fixed-background img');
+      // 壁纸图加载失败时保留 CSS 渐变底，不要盖成一片黑
+      const hasWallpaper = wallpaperImg?.src && wallpaperImg.complete && wallpaperImg.naturalWidth > 0;
+      overlay.style.backgroundImage = hasWallpaper
+        ? `url("${wallpaperImg.src.replace(/"/g, '%22')}"), linear-gradient(160deg, #334155, #0f172a)`
+        : '';
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      tick();
+      showControls();
+      // 全屏失败（浏览器不支持/被拒绝）时遮罩本身仍铺满窗口，不影响观看
+      try {
+        const result = overlay.requestFullscreen?.();
+        result?.catch?.(() => {});
+      } catch {
+        // 忽略：退化为窗口内全屏遮罩
+      }
+    };
+
+    // 触屏无 hover：点一言弹出/收起「打开屏保」气泡，点页面其他地方收起
+    const hitokotoBar = document.getElementById('hitokoto-parent');
+    hitokotoBar?.addEventListener('click', (event) => {
+      if (event.target === openBtn) return;
+      hitokotoBar.classList.toggle('show-screensaver-open');
+    });
+    document.addEventListener('click', (event) => {
+      if (hitokotoBar && !hitokotoBar.contains(event.target)) {
+        hitokotoBar.classList.remove('show-screensaver-open');
+      }
+    });
+
+    openBtn.addEventListener('click', openScreensaver);
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeScreensaver();
+    });
+    overlay.addEventListener('mousemove', showControls);
+    overlay.addEventListener('touchstart', showControls, { passive: true });
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement === overlay) {
+        enteredFullscreen = true;
+      } else if (enteredFullscreen && !overlay.hidden) {
+        // 用户按 Esc 退出全屏时同步收起遮罩
+        hideOverlay();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      // 未能进入真全屏时 Esc 也能关掉遮罩；真全屏时浏览器自己处理 Esc
+      if (e.key === 'Escape' && !overlay.hidden && !document.fullscreenElement) {
+        closeScreensaver();
+      }
+    });
   }
 
   function initThemeToggle() {
@@ -179,6 +343,7 @@
     });
   }
 
+
   Home.initCommonUi = function () {
     const sidebarController = initSidebar();
     Home.closeSidebarMenu = sidebarController.closeSidebarMenu;
@@ -186,7 +351,9 @@
 
     initCopyButtons();
     initBackToTop();
+    initClock();
     initHitokoto();
+    initScreensaver();
     initThemeToggle();
   };
 })();

@@ -190,6 +190,31 @@ test('home footer text can be configured from settings', async () => {
   assert.equal(configuredHtml.includes(`© ${year} Unit Footer`), false);
 });
 
+test('clock size color and opacity can be customized from settings', async () => {
+  const html = await renderHome([
+    { key: 'home_clock_size', value: '80' },
+    { key: 'home_clock_color', value: '#ff8800' },
+    { key: 'home_clock_opacity', value: '60' },
+  ]);
+
+  assert.match(html, /data-home-clock-time/);
+  assert.match(html, /font-size: 80px;/);
+  assert.match(html, /color: #ff8800 !important;/);
+  assert.match(html, /opacity: 0\.6;/);
+});
+
+test('custom hitokoto content replaces the default quote', async () => {
+  const defaultHtml = await renderHome();
+  const configuredHtml = await renderHome([
+    { key: 'home_hitokoto_custom', value: '自定义的一句话' },
+  ]);
+
+  assert.equal(defaultHtml.includes('疏影横斜水清浅'), true);
+  assert.doesNotMatch(defaultHtml, /data-hitokoto-custom/);
+  assert.equal(configuredHtml.includes('自定义的一句话'), true);
+  assert.match(configuredHtml, /data-hitokoto-custom="1"/);
+});
+
 test('home grid uses configured mobile card columns', async () => {
   const oneColHtml = await renderHome([
     { key: 'mobile_layout_grid_cols', value: '1' },

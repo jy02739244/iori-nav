@@ -19,6 +19,31 @@
   margin: 0;
 }
 
+.live-preview-clock {
+  margin: 0 auto 1rem;
+  text-align: center;
+  user-select: none;
+}
+
+.live-preview-clock-time {
+  color: #fff;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+}
+
+.live-preview-clock-date {
+  margin-top: 0.2rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  min-height: 1.4em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.18);
+}
+
 .live-search-engines {
   display: flex;
   justify-content: center;
@@ -667,3 +692,4 @@
   align-items: center;
   padding: 1.1rem 1.35rem;
 }
+

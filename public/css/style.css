@@ -9,20 +9,34 @@
   display: none;
 }
 
+/* 首页时钟：时间由前端 JS 实时渲染，服务端只输出占位 */
+.home-clock {
+  margin-bottom: 1.25rem;
+  text-align: center;
+  user-select: none;
+}
+
+.home-clock-time {
+  font-size: clamp(2.75rem, 6vw, 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 2px 3px 0 rgba(0, 90, 110, 0.28), 0 2px 14px rgba(0, 0, 0, 0.18);
+}
+
+.home-clock-date {
+  margin-top: 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  /* 预留一行高度，日期渲染前不跳动 */
+  min-height: 1.4em;
+  text-shadow: 1px 2px 0 rgba(0, 90, 110, 0.25), 0 1px 8px rgba(0, 0, 0, 0.18);
+}
+
 /* 粘性页脚：内容不足一屏时推到底部，内容较多时自然跟随文档流 */
-#app-scroll > .main-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-
-#app-scroll > .main-content > header,
-#app-scroll > .main-content > div,
-#app-scroll > .main-content > section {
-  width: 100%;
-  flex-shrink: 0;
-}
-
 #app-scroll > .main-content > footer {
   flex-shrink: 0;
   margin-top: auto;
@@ -61,6 +75,20 @@
   #app-scroll > .main-content > footer .text-gray-300 {
     color: rgba(255, 255, 255, 0.35) !important;
   }
+}
+
+/* 主内容纵向 flex：内容不足一屏时撑满高度 */
+#app-scroll > .main-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+#app-scroll > .main-content > header,
+#app-scroll > .main-content > div,
+#app-scroll > .main-content > section {
+  width: 100%;
+  flex-shrink: 0;
 }
 
 /* ========================================= */
@@ -435,7 +463,6 @@ body:not(.app-ready) #sidebar a[href="?catalog=all"] {
 #horizontalMoreWrapper {
   overflow: visible !important;
 }
-
 
 #horizontalCategoryNav.is-multi-line {
   flex-wrap: wrap;
@@ -1345,18 +1372,9 @@ body .search-engine-option.active {
     font-weight: 500;
   }
 
-  body.desktop-page-style3 .home-stats-row #hitokoto,
-  body.desktop-page-style3 .home-stats-row #hitokoto a {
+  body.desktop-page-style3 #hitokoto,
+  body.desktop-page-style3 #hitokoto a {
     color: rgba(255, 255, 255, 0.55) !important;
-  }
-
-  body.desktop-page-style3 .main-content > section > div {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
   }
 
   body.desktop-page-style3 footer,
@@ -1373,6 +1391,15 @@ body .search-engine-option.active {
 
   body.desktop-page-style3 footer .text-gray-300 {
     color: rgba(255, 255, 255, 0.35) !important;
+  }
+
+  body.desktop-page-style3 .main-content > section > div {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
   }
 }
 
@@ -1878,28 +1905,213 @@ html:not(.dark) .dropdown-item:hover {
 html:not(.dark) .dropdown-item.active {
     color: #1d4ed8 !important;
 }
-/* 限制一言显示范围，防止移动端撑开导致标题换行 */
+/* 内容底部留出空间，避免滚到底时被一言条遮住 */
+#app-scroll > .main-content > footer {
+  padding-bottom: 4.5rem;
+}
+
+/* 一言固定在页面最下方居中，悬停浮现「打开屏保」气泡 */
+.home-hitokoto-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 0.5rem;
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: min(92vw, 44rem);
+  /* 顶部留白兼作悬停桥：鼠标从一言移到上方气泡时不中断 hover */
+  padding: 0.9rem 1rem 0.35rem;
+  text-align: center;
+  text-shadow: 1px 2px 4px rgba(0, 60, 80, 0.45);
+}
+
 #hitokoto {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 60%; 
-  text-align: right;
-  margin-left: auto; /* 确保在 flex 容器中靠右 */
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
-/* 确保一言的父级容器也靠右对齐 */
-#hitokoto-parent {
-  display: flex;
-  justify-content: flex-end;
-  flex: 1;
+#hitokoto_text::before {
+  content: '「';
 }
 
-/* 压过 md:block 与上面的 display: flex，保证隐藏设置和加载失败时确实不显示 */
+#hitokoto_text::after {
+  content: '」';
+}
+
 #hitokoto-parent.hidden {
   display: none;
+}
+
+.home-screensaver-open {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 0.55rem);
+  transform: translate(-50%, 0.25rem);
+  padding: 0.35rem 0.95rem;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0e7c86;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+  cursor: pointer;
+}
+
+/* 气泡小尾巴 */
+.home-screensaver-open::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.95);
+  border-bottom: 0;
+}
+
+.home-hitokoto-bar:hover .home-screensaver-open,
+.home-hitokoto-bar:focus-within .home-screensaver-open,
+.home-hitokoto-bar.show-screensaver-open .home-screensaver-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* 触屏没有 hover：点一言后由 JS 加 .show-screensaver-open 弹出气泡，避免常驻遮挡 */
+.home-hitokoto-bar {
+  cursor: pointer;
+}
+
+/* 全屏屏保：只显示时间和一言，背景由 JS 注入当前壁纸 */
+.home-screensaver {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(160deg, #334155, #0f172a);
+  background-size: cover;
+  background-position: center;
+  user-select: none;
+}
+
+.home-screensaver[hidden] {
+  display: none;
+}
+
+/* 轻微压暗壁纸，保证白字可读 */
+.home-screensaver::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.home-screensaver > * {
+  position: relative;
+}
+
+.home-screensaver-time {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + 4.5rem);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 3px 4px 0 rgba(20, 120, 140, 0.45), 0 4px 24px rgba(0, 0, 0, 0.3);
+}
+
+.home-screensaver-date {
+  position: absolute;
+  top: 1.5rem;
+  left: 2rem;
+  font-weight: 700;
+  text-shadow: 1px 2px 4px rgba(0, 60, 80, 0.5);
+}
+
+.home-screensaver-date [data-screensaver-day] {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.home-screensaver-date [data-screensaver-yearmonth] {
+  font-size: 1.125rem;
+  opacity: 0.92;
+}
+
+.home-screensaver-from {
+  position: absolute;
+  right: 2rem;
+  bottom: 1.5rem;
+  margin: 0;
+  font-size: 1rem;
+  opacity: 0.92;
+  text-shadow: 1px 2px 4px rgba(0, 60, 80, 0.5);
+}
+
+.home-screensaver-hitokoto {
+  margin: 0;
+  max-width: min(86vw, 52rem);
+  text-align: center;
+  font-size: clamp(1.125rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+  text-shadow: 2px 3px 6px rgba(0, 60, 80, 0.5);
+}
+
+.home-screensaver-hitokoto::before {
+  content: '「';
+}
+
+.home-screensaver-hitokoto::after {
+  content: '」';
+}
+
+.home-screensaver-close {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  padding: 0.5rem 1.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s;
+  cursor: pointer;
+}
+
+/* 鼠标活动时才显示关闭按钮，静置后连同光标一起隐藏 */
+.home-screensaver.show-controls .home-screensaver-close {
+  opacity: 1;
+  visibility: visible;
+}
+
+.home-screensaver:not(.show-controls) {
+  cursor: none;
 }
 
 [data-role="list-heading"] {
@@ -1910,7 +2122,6 @@ html:not(.dark) .dropdown-item.active {
 
 @media (max-width: 440px) {
   #hitokoto {
-    max-width: 50%;
     font-size: 0.75rem; /* 窄屏缩小字体 */
   }
 }
@@ -2034,3 +2245,4 @@ html.dark { --card-background-rgb: 31, 41, 55; }
   border: 1px solid rgba(219, 234, 254, calc(var(--card-background-opacity, 1) * 0.6)) !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, calc(var(--card-background-opacity, 1) * 0.06)) !important;
 }
+
