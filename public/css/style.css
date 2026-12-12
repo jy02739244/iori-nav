@@ -2495,3 +2495,9 @@ html.dark .home-search-field .search-engine-toggle { background: rgba(255,255,25
 @media (max-width: 640px) {
   .home-search-field.has-engine-toggle .search-input-target { padding-left: 6.8rem; }
 }
+
+.home-search-field .search-engine-toggle [data-engine-current-name] { display: none; }
+.home-search-field.has-engine-toggle .search-input-target { padding-left: 4.6rem; }
+@media (max-width: 640px) {
+  .home-search-field.has-engine-toggle .search-input-target { padding-left: 4.6rem; }
+}
