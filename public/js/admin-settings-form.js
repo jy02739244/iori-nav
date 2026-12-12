@@ -51,6 +51,7 @@
       homeStatsColorPicker: document.getElementById('homeStatsColorPicker'),
       hideHitokotoSwitch: document.getElementById('hideHitokotoSwitch'),
       showClockSwitch: document.getElementById('showClockSwitch'),
+      homeShowCategoryCountSwitch: document.getElementById('homeShowCategoryCountSwitch'),
       homeClockSizeInput: document.getElementById('homeClockSize'),
       homeClockSizeValue: document.getElementById('homeClockSizeValue'),
       homeClockOpacityInput: document.getElementById('homeClockOpacity'),
@@ -261,6 +262,7 @@
     currentSettings.home_stats_color = refs.homeStatsColorInput?.value.trim() || '';
     currentSettings.home_hide_hitokoto = !!refs.hideHitokotoSwitch?.checked;
     currentSettings.home_show_clock = !!refs.showClockSwitch?.checked;
+    currentSettings.home_show_category_count = refs.homeShowCategoryCountSwitch ? !!refs.homeShowCategoryCountSwitch.checked : true;
     currentSettings.home_clock_size = refs.homeClockSizeInput?.value || '';
     currentSettings.home_clock_opacity = refs.homeClockOpacityInput?.value || '';
     currentSettings.home_clock_color = refs.homeClockColorInput?.value.trim() || '';
@@ -435,6 +437,7 @@
     setColorInputs(refs.homeStatsColorInput, refs.homeStatsColorPicker, currentSettings.home_stats_color || '#1f2937');
     setChecked(refs.hideHitokotoSwitch, currentSettings.home_hide_hitokoto);
     setChecked(refs.showClockSwitch, currentSettings.home_show_clock);
+    setChecked(refs.homeShowCategoryCountSwitch, currentSettings.home_show_category_count !== false);
     setValue(refs.homeClockSizeInput, currentSettings.home_clock_size || '64');
     if (refs.homeClockSizeValue) refs.homeClockSizeValue.textContent = refs.homeClockSizeInput?.value || '64';
     setValue(refs.homeClockOpacityInput, currentSettings.home_clock_opacity || '100');

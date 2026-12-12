@@ -337,6 +337,7 @@
       refs.homeStatsColorInput,
       refs.hideHitokotoSwitch,
       refs.showClockSwitch,
+      refs.homeShowCategoryCountSwitch,
       refs.homeClockSizeInput,
       refs.homeClockOpacityInput,
       refs.homeClockColorInput,

@@ -52,7 +52,7 @@
 
     return `
       <div class="live-category-item ${isRoot ? 'is-root' : 'is-child'}">
-        <span class="live-category-button ${isActive ? 'active' : ''}" data-preview-category="${shared.escapeHTML(name)}" role="button" tabindex="0">${shared.escapeHTML(name)}${Number.isFinite(node.site_count) ? `<span class="nav-count">${node.site_count}</span>` : ''}${arrowHtml}</span>
+        <span class="live-category-button ${isActive ? 'active' : ''}" data-preview-category="${shared.escapeHTML(name)}" role="button" tabindex="0">${shared.escapeHTML(name)}${showCategoryCount && Number.isFinite(node.site_count) ? `<span class="nav-count">${node.site_count}</span>` : ''}${arrowHtml}</span>
         ${childHtml}
       </div>`;
   }
@@ -67,7 +67,7 @@
     return `
       <span class="live-sidebar-item ${isActive ? 'active' : ''}" data-preview-category="${shared.escapeHTML(name)}" role="button" tabindex="0" style="--live-sidebar-indent: ${level * 0.75}rem">
         ${getSidebarCategoryIcon(name)}
-        <span class="live-sidebar-label">${shared.escapeHTML(name)}${Number.isFinite(node.site_count) ? `<span class="nav-count">${node.site_count}</span>` : ''}</span>
+        <span class="live-sidebar-label">${shared.escapeHTML(name)}${showCategoryCount && Number.isFinite(node.site_count) ? `<span class="nav-count">${node.site_count}</span>` : ''}</span>
       </span>
       ${childHtml}`;
   }
@@ -132,12 +132,14 @@
     }
   }
 
+ let showCategoryCount = true;
  function renderCategoryNav(container, categoryTree, activeName, includeAll = true, options = {}) {
+    showCategoryCount = options.showCount !== false;
     if (!container) return;
     const active = activeName || '全部';
     const nodes = Array.isArray(categoryTree) ? categoryTree : [];
     const sumCounts = (list) => list.reduce((sum, node) => sum + (Number.isFinite(node?.site_count) ? node.site_count : 0) + sumCounts(Array.isArray(node?.children) ? node.children : []), 0);
-    const allLabel = `全部<span class="nav-count">${sumCounts(nodes)}</span>`;
+    const allLabel = showCategoryCount ? `全部<span class="nav-count">${sumCounts(nodes)}</span>` : '全部';
 
     if (options.variant === 'sidebar') {
       const allHtml = includeAll

@@ -21,6 +21,7 @@ export const SETTINGS_SCHEMA = {
     home_stats_color: { default: '', type: 'string' },
     home_hide_hitokoto: { default: false, type: 'bool' },
     home_show_clock: { default: true, type: 'bool' },
+    home_show_category_count: { default: true, type: 'bool' },
     home_clock_size: { default: '', type: 'string' },
     home_clock_color: { default: '', type: 'string' },
     home_clock_opacity: { default: '', type: 'string' },

@@ -54,6 +54,7 @@
       hideStats: !!refs.hideStatsSwitch?.checked,
       hideHitokoto: !!refs.hideHitokotoSwitch?.checked,
       showClock: refs.showClockSwitch ? !!refs.showClockSwitch.checked : current.home_show_clock !== false,
+      showCategoryCount: refs.homeShowCategoryCountSwitch ? !!refs.homeShowCategoryCountSwitch.checked : current.home_show_category_count !== false,
       clockSize: shared.getPreviewInputValue(refs.homeClockSizeInput, current.home_clock_size || '64'),
       clockOpacity: shared.getPreviewInputValue(refs.homeClockOpacityInput, current.home_clock_opacity || '100'),
       clockColor: shared.getPreviewInputValue(refs.homeClockColorInput, current.home_clock_color || ''),
@@ -375,9 +376,9 @@
       categoryNav.style.display = (isHorizontal && !isMobilePreview) ? 'flex' : 'none';
       categoryNav.classList.toggle('single-line', settings.categoryFlow === 'single_line');
       categoryNav.classList.toggle('multi-line', settings.categoryFlow === 'multi_line');
-      nav.renderCategoryNav(categoryNav, categoryTree, activeCategory, true, { flow: settings.categoryFlow });
+      nav.renderCategoryNav(categoryNav, categoryTree, activeCategory, true, { flow: settings.categoryFlow, showCount: settings.showCategoryCount !== false });
     }
-    nav.renderCategoryNav(sidebarCategories, categoryTree, activeCategory, true, { variant: 'sidebar' });
+    nav.renderCategoryNav(sidebarCategories, categoryTree, activeCategory, true, { variant: 'sidebar', showCount: settings.showCategoryCount !== false });
     updateHeroOrder(root, settings);
 
     if (hitokotoText) {
