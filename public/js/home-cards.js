@@ -159,12 +159,12 @@
         const maxDistance = Math.max(centerCol, cols - centerCol - 1);
         delay = (maxDistance - Math.abs(col - centerCol)) * 80;
       } else if (animationType === 'flipIn') {
-        delay = (row + col) * 60;
+        delay = col * 50 + Math.min(row, 3) * 30;
       } else {
         delay = index * 50;
       }
 
-      return Math.min(delay, 1000);
+      return Math.min(delay, 400);
     }
 
     function prepareCardAnimation(card, index, animationType) {
