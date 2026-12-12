@@ -212,13 +212,20 @@ export async function onRequest(context) {
   const themeClasses = getThemeClasses(isCustomWallpaper);
   const { headerClass, containerClass, titleColorClass, subTextColorClass, searchInputClass, searchIconClass } = themeClasses;
 
+  // 分类书签数量（直属书签数），显示在分类名后，如「工作（2）」
+  const siteCountByCategory = new Map();
+  allSites.forEach(site => {
+    siteCountByCategory.set(site.catelog_id, (siteCountByCategory.get(site.catelog_id) || 0) + 1);
+  });
+  categories.forEach(cat => { cat.site_count = siteCountByCategory.get(cat.id) || 0; });
+
   // === 9. 生成菜单 HTML ===
   const allLinkActive = !catalogExists;
   const allLinkClass = allLinkActive ? 'active' : 'inactive';
   const allLinkActiveMarker = allLinkActive ? 'nav-item-active' : '';
   const horizontalAllLink = `
     <div class="menu-item-wrapper relative inline-block text-left">
-      <a href="?catalog=all" class="nav-btn ${allLinkClass} ${allLinkActiveMarker}">全部</a>
+      <a href="?catalog=all" class="nav-btn ${allLinkClass} ${allLinkActiveMarker}">全部（${allSites.length}）</a>
     </div>`;
   const horizontalCatalogMarkup = horizontalAllLink + renderHorizontalMenu(rootCategories, currentCatalogName);
   const catalogLinkMarkup = renderVerticalMenu(rootCategories, currentCatalogName, isCustomWallpaper);

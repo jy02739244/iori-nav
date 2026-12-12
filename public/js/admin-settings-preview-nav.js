@@ -52,7 +52,7 @@
 
     return `
       <div class="live-category-item ${isRoot ? 'is-root' : 'is-child'}">
-        <span class="live-category-button ${isActive ? 'active' : ''}" data-preview-category="${shared.escapeHTML(name)}" role="button" tabindex="0">${shared.escapeHTML(name)}${arrowHtml}</span>
+        <span class="live-category-button ${isActive ? 'active' : ''}" data-preview-category="${shared.escapeHTML(name)}" role="button" tabindex="0">${shared.escapeHTML(name)}${Number.isFinite(node.site_count) ? `（${node.site_count}）` : ''}${arrowHtml}</span>
         ${childHtml}
       </div>`;
   }
@@ -67,7 +67,7 @@
     return `
       <span class="live-sidebar-item ${isActive ? 'active' : ''}" data-preview-category="${shared.escapeHTML(name)}" role="button" tabindex="0" style="--live-sidebar-indent: ${level * 0.75}rem">
         ${getSidebarCategoryIcon(name)}
-        <span class="live-sidebar-label">${shared.escapeHTML(name)}</span>
+        <span class="live-sidebar-label">${shared.escapeHTML(name)}${Number.isFinite(node.site_count) ? `（${node.site_count}）` : ''}</span>
       </span>
       ${childHtml}`;
   }
@@ -136,13 +136,15 @@
     if (!container) return;
     const active = activeName || '全部';
     const nodes = Array.isArray(categoryTree) ? categoryTree : [];
+    const sumCounts = (list) => list.reduce((sum, node) => sum + (Number.isFinite(node?.site_count) ? node.site_count : 0) + sumCounts(Array.isArray(node?.children) ? node.children : []), 0);
+    const allLabel = `全部（${sumCounts(nodes)}）`;
 
     if (options.variant === 'sidebar') {
       const allHtml = includeAll
         ? `
           <span class="live-sidebar-item ${active === '全部' ? 'active' : ''}" data-preview-category="" role="button" tabindex="0" style="--live-sidebar-indent: 0rem">
             ${getSidebarCategoryIcon('全部')}
-            <span class="live-sidebar-label">全部</span>
+            <span class="live-sidebar-label">${allLabel}</span>
           </span>`
         : '';
       container.innerHTML = `${allHtml}${nodes.map(node => renderSidebarCategoryItem(node, activeName, 0)).join('')}`;
@@ -150,7 +152,7 @@
       const allHtml = includeAll
         ? `
           <div class="live-category-item is-root">
-            <span class="live-category-button ${active === '全部' ? 'active' : ''}" data-preview-category="" role="button" tabindex="0">全部</span>
+            <span class="live-category-button ${active === '全部' ? 'active' : ''}" data-preview-category="" role="button" tabindex="0">${allLabel}</span>
           </div>`
         : '';
       container.innerHTML = `${allHtml}${nodes.map(node => renderHorizontalCategoryItem(node, activeName, 0)).join('')}`;

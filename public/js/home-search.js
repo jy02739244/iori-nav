@@ -90,34 +90,7 @@
       });
     }
 
-    function updateHeading(keyword, activeCatalog, count) {
-      const heading = document.querySelector('[data-role="list-heading"]');
-      if (!heading) return;
-
-      const visibleCount = (count !== undefined) ? count : (sitesGrid?.querySelectorAll('.site-card:not(.hidden)').length || 0);
-      const isMobile = window.innerWidth < 440;
-
-      if (activeCatalog !== undefined) {
-        if (activeCatalog) {
-          heading.dataset.active = activeCatalog;
-        } else {
-          delete heading.dataset.active;
-        }
-      }
-
-      if (keyword) {
-        heading.textContent = isMobile ? `${visibleCount} 个书签` : `搜索结果 · ${visibleCount} 个书签`;
-      } else {
-        const currentActive = heading.dataset.active;
-        if (isMobile) {
-          heading.textContent = `${visibleCount} 个书签`;
-        } else if (currentActive) {
-          heading.textContent = `${currentActive} · ${visibleCount} 个书签`;
-        } else {
-          heading.textContent = `全部收藏 · ${visibleCount} 个书签`;
-        }
-      }
-    }
+    function updateHeading() {}
 
     Home.clearSearchCardCache = clearSearchCardCache;
     Home.reapplyLocalSearchFilter = reapplyLocalSearchFilter;

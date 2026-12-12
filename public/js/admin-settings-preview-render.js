@@ -380,17 +380,6 @@
     nav.renderCategoryNav(sidebarCategories, categoryTree, activeCategory, true, { variant: 'sidebar' });
     updateHeroOrder(root, settings);
 
-    if (metaRow) {
-      metaRow.style.display = settings.hideStats ? 'none' : 'flex';
-    }
-    if (statsText) {
-      const countText = previewState?.isLoaded
-        ? `${previewState.total} 个书签`
-        : '正在加载书签';
-      statsText.textContent = activeCategory ? `${activeCategory} · ${countText}` : `全部收藏 · ${countText}`;
-      statsText.style.display = settings.hideStats ? 'none' : '';
-      shared.applyTextStyle(statsText, settings.statsFont, settings.statsSize, settings.statsColor);
-    }
     if (hitokotoText) {
       hitokotoText.textContent = settings.hitokotoCustom?.trim() || '疏影横斜水清浅，暗香浮动月黄昏。';
       hitokotoText.style.display = settings.hideHitokoto ? 'none' : '';
