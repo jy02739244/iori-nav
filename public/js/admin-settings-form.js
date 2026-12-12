@@ -323,7 +323,7 @@
 
     currentSettings.layout_background_transparency = refs.backgroundTransparencyRange?.value ?? '0';
     currentSettings.layout_card_style = document.querySelector('#desktopCardSettingsPanel .card-style-btn.active')?.dataset.style || 'style1';
-    currentSettings.layout_card_animation = refs.cardAnimationSelect?.value || 'radial';
+    currentSettings.layout_card_animation = refs.cardAnimationSelect?.dataset.dirty ? (refs.cardAnimationSelect.value || 'radial') : (currentSettings.layout_card_animation || refs.cardAnimationSelect?.value || 'radial');
     currentSettings.layout_card_border_radius = refs.cardRadiusInput?.value || '12';
     currentSettings.card_title_font = refs.cardTitleFontInput?.value.trim() || '';
     currentSettings.card_title_size = refs.cardTitleSizeInput?.value.trim() || '';
@@ -343,7 +343,7 @@
       }
     }
     currentSettings.mobile_layout_card_style = document.querySelector('#mobileCardSettingsPanel .card-style-btn.active')?.dataset.style || 'style2';
-    currentSettings.mobile_layout_card_animation = refs.mobileCardAnimationSelect?.value || 'radial';
+    currentSettings.mobile_layout_card_animation = refs.mobileCardAnimationSelect?.dataset.dirty ? (refs.mobileCardAnimationSelect.value || 'radial') : (currentSettings.mobile_layout_card_animation || refs.mobileCardAnimationSelect?.value || 'radial');
     currentSettings.mobile_layout_card_border_radius = refs.mobileCardRadiusInput?.value || '12';
     currentSettings.mobile_card_title_font = refs.mobileCardTitleFontInput?.value.trim() || '';
     currentSettings.mobile_card_title_size = refs.mobileCardTitleSizeInput?.value.trim() || '';

@@ -514,6 +514,7 @@
       option.addEventListener('click', () => {
         if (!refs.cardAnimationSelect) return;
         refs.cardAnimationSelect.value = option.dataset.animation || 'radial';
+        refs.cardAnimationSelect.dataset.dirty = '1';
         shared.getCurrentSettings().layout_card_animation = refs.cardAnimationSelect.value;
         animation.syncAnimationOptions('desktop');
         render.triggerPreviewAnimationForDevice('desktop');
@@ -523,6 +524,7 @@
       option.addEventListener('click', () => {
         if (!refs.mobileCardAnimationSelect) return;
         refs.mobileCardAnimationSelect.value = option.dataset.animation || 'radial';
+        refs.mobileCardAnimationSelect.dataset.dirty = '1';
         shared.getCurrentSettings().mobile_layout_card_animation = refs.mobileCardAnimationSelect.value;
         animation.syncAnimationOptions('mobile');
         render.triggerPreviewAnimationForDevice('mobile');
