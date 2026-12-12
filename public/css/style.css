@@ -851,7 +851,7 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   animation-name: cardRadialIn;
   animation-duration: 0.6s;
   animation-timing-function: ease-out;
-  animation-fill-mode: forwards;
+  animation-fill-mode: both;
   backface-visibility: hidden;
   transition: none !important;
   will-change: opacity, transform;
@@ -873,7 +873,7 @@ body.custom-wallpaper .site-card.style-3 .site-title {
 .card-anim-convergeIn { animation-name: cardConvergeIn; animation-duration: 0.7s; }
 .card-anim-flipIn {
   animation-name: cardFlipShellIn;
-  animation-duration: 0.68s;
+  animation-duration: 0.9s;
   animation-timing-function: cubic-bezier(0.25, 0.6, 0.25, 1);
   perspective: 900px;
   transform-origin: center;
