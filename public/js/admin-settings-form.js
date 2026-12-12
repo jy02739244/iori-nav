@@ -62,6 +62,7 @@
       screensaverHitokotoShadowSwitch: document.getElementById('screensaverHitokotoShadowSwitch'),
       screensaverHitokotoBoldSwitch: document.getElementById('screensaverHitokotoBoldSwitch'),
       homeHitokotoSizeInput: document.getElementById('homeHitokotoSize'),
+      homeHitokotoSizeValue: document.getElementById('homeHitokotoSizeValue'),
       homeHitokotoColorInput: document.getElementById('homeHitokotoColor'),
       homeHitokotoColorPicker: document.getElementById('homeHitokotoColorPicker'),
       homeTitleFontInput: document.getElementById('homeTitleFont'),
@@ -265,7 +266,7 @@
     currentSettings.home_clock_bold = !!refs.homeClockBoldSwitch?.checked;
     currentSettings.home_screensaver_hitokoto_shadow = !!refs.screensaverHitokotoShadowSwitch?.checked;
     currentSettings.home_screensaver_hitokoto_bold = !!refs.screensaverHitokotoBoldSwitch?.checked;
-    currentSettings.home_hitokoto_size = refs.homeHitokotoSizeInput?.value.trim() || '';
+    currentSettings.home_hitokoto_size = refs.homeHitokotoSizeInput?.value || '';
     currentSettings.home_hitokoto_color = refs.homeHitokotoColorInput?.value.trim() || '';
     currentSettings.home_title_font = refs.homeTitleFontInput?.value.trim() || '';
     currentSettings.home_subtitle_font = refs.homeSubtitleFontInput?.value.trim() || '';
@@ -441,6 +442,7 @@
     setChecked(refs.screensaverHitokotoShadowSwitch, currentSettings.home_screensaver_hitokoto_shadow !== false);
     setChecked(refs.screensaverHitokotoBoldSwitch, currentSettings.home_screensaver_hitokoto_bold !== false);
     setValue(refs.homeHitokotoSizeInput, currentSettings.home_hitokoto_size || '14');
+    if (refs.homeHitokotoSizeValue) refs.homeHitokotoSizeValue.textContent = refs.homeHitokotoSizeInput?.value || '14';
     setColorInputs(refs.homeHitokotoColorInput, refs.homeHitokotoColorPicker, currentSettings.home_hitokoto_color || '#6b7280');
     setValue(refs.homeTitleFontInput, currentSettings.home_title_font || '');
     setValue(refs.homeSubtitleFontInput, currentSettings.home_subtitle_font || '');

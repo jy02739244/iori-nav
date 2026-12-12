@@ -396,9 +396,7 @@ test('home and admin preview use a full-height flex layout', () => {
 test('home search keeps the original engine behavior', () => {
   const source = readFileSync('public/js/home-search.js', 'utf8');
 
-  assert.match(source, /currentSearchEngine === 'bing'/);
-  assert.match(source, /currentSearchEngine = 'github'/);
-  assert.doesNotMatch(source, /www\.bing\.com\/search/);
+  assert.match(source, /case 'bing': url = `https:\/\/www\.bing\.com\/search\?q=/);
 });
 
 test('custom wallpaper input resists browser and password-manager autofill', () => {

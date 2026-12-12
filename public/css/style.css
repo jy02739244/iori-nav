@@ -1969,9 +1969,8 @@ html:not(.dark) .dropdown-item.active {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  gap: 2.75rem;
-  padding: 21vh 2rem 2rem;
+  justify-content: center;
+  padding: 2rem;
   color: #fff;
   text-align: center;
   background: linear-gradient(160deg, #334155, #0f172a);
@@ -1997,6 +1996,11 @@ html:not(.dark) .dropdown-item.active {
 }
 
 .home-screensaver-time {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + 4.5rem);
+  transform: translateX(-50%);
+  white-space: nowrap;
   font-size: clamp(3rem, 8vw, 6rem);
   font-weight: 800;
   line-height: 1.1;
@@ -2036,6 +2040,7 @@ html:not(.dark) .dropdown-item.active {
 .home-screensaver-hitokoto {
   margin: 0;
   max-width: min(86vw, 52rem);
+  text-align: center;
   font-size: clamp(1.125rem, 2.4vw, 1.75rem);
   font-weight: 700;
   letter-spacing: 0.05em;

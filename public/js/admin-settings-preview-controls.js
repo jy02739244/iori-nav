@@ -298,9 +298,18 @@
     const sync = () => {
       if (refs.homeClockSizeValue && refs.homeClockSizeInput) refs.homeClockSizeValue.textContent = refs.homeClockSizeInput.value;
       if (refs.homeClockOpacityValue && refs.homeClockOpacityInput) refs.homeClockOpacityValue.textContent = refs.homeClockOpacityInput.value;
+      if (refs.homeHitokotoSizeValue && refs.homeHitokotoSizeInput) refs.homeHitokotoSizeValue.textContent = refs.homeHitokotoSizeInput.value;
     };
     refs.homeClockSizeInput?.addEventListener('input', sync);
     refs.homeClockOpacityInput?.addEventListener('input', sync);
+    refs.homeHitokotoSizeInput?.addEventListener('input', sync);
+    document.querySelectorAll('input[type="range"][id$="Size"]').forEach((input) => {
+      const label = document.getElementById(`${input.id}Value`);
+      if (!label) return;
+      const update = () => { label.textContent = input.value; };
+      input.addEventListener('input', update);
+      update();
+    });
     sync();
   }
 

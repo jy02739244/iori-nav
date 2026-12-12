@@ -579,6 +579,7 @@
                     <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
                     <label class="search-engine-option" data-engine="google"><span>Google</span></label>
                     <label class="search-engine-option" data-engine="baidu"><span>Baidu</span></label>
+                    <label class="search-engine-option" data-engine="bing"><span>Bing</span></label>
                     <label class="search-engine-option" data-engine="github"><span>Github</span></label>
                   </div>
                   <div class="live-search-box">
@@ -715,7 +716,7 @@
                 <div class="flex items-center justify-between">
                   <label for="searchEngineSwitch"
                     class="cursor-pointer select-none text-gray-700 font-medium text-sm">启用站外搜索
-                    (Google/Baidu/Github)</label>
+                    (Google/Baidu/Bing/Github)</label>
                   <label class="switch scale-75 origin-right">
                     <input type="checkbox" id="searchEngineSwitch">
                     <span class="slider round"></span>
@@ -742,9 +743,8 @@
                       class="custom-select w-full text-sm p-1 border rounded h-[34px]"></select>
                   </div>
                   <div class="card-typography-size">
-                    <label class="text-xs text-gray-500 block mb-1">字体大小 (px)</label>
-                    <input type="number" id="homeTitleSize" placeholder="36"
-                      class="w-full text-sm p-1 border rounded h-[34px]">
+                    <label class="text-xs text-gray-500 block mb-1">字体大小 <span id="homeTitleSizeValue">36</span>px</label>
+                    <input type="range" id="homeTitleSize" min="20" max="60" step="1" value="36" class="w-full h-[34px]">
                   </div>
                   <div class="card-typography-color">
                     <label class="text-xs text-gray-500 block mb-1">颜色</label>
@@ -772,9 +772,8 @@
                       class="custom-select w-full text-sm p-1 border rounded h-[34px]"></select>
                   </div>
                   <div class="card-typography-size">
-                    <label class="text-xs text-gray-500 block mb-1">字体大小 (px)</label>
-                    <input type="number" id="homeSubtitleSize" placeholder="16"
-                      class="w-full text-sm p-1 border rounded h-[34px]">
+                    <label class="text-xs text-gray-500 block mb-1">字体大小 <span id="homeSubtitleSizeValue">16</span>px</label>
+                    <input type="range" id="homeSubtitleSize" min="10" max="32" step="1" value="16" class="w-full h-[34px]">
                   </div>
                   <div class="card-typography-color">
                     <label class="text-xs text-gray-500 block mb-1">颜色</label>
@@ -807,9 +806,8 @@
                       class="custom-select w-full text-sm p-1 border rounded h-[34px]"></select>
                   </div>
                   <div class="card-typography-size">
-                    <label class="text-xs text-gray-500 block mb-1">字体大小 (px)</label>
-                    <input type="number" id="homeStatsSize" placeholder="20"
-                      class="w-full text-sm p-1 border rounded h-[34px]">
+                    <label class="text-xs text-gray-500 block mb-1">字体大小 <span id="homeStatsSizeValue">20</span>px</label>
+                    <input type="range" id="homeStatsSize" min="12" max="32" step="1" value="20" class="w-full h-[34px]">
                   </div>
                   <div class="card-typography-color">
                     <label class="text-xs text-gray-500 block mb-1">颜色</label>
@@ -861,9 +859,9 @@
                       class="custom-select w-full text-sm p-1 border rounded h-[34px]"></select>
                   </div>
                   <div class="card-typography-size">
-                    <label class="text-xs text-gray-500 block mb-1">字体大小 (px)</label>
-                    <input type="number" id="homeHitokotoSize" placeholder="14"
-                      class="w-full text-sm p-1 border rounded h-[34px]">
+                    <label for="homeHitokotoSize" class="text-xs text-gray-500 block mb-1">字体大小 <span id="homeHitokotoSizeValue">14</span>px</label>
+                    <input type="range" id="homeHitokotoSize" min="12" max="40" step="1" value="14"
+                      class="w-full h-[34px]">
                   </div>
                   <div class="card-typography-color">
                     <label class="text-xs text-gray-500 block mb-1">颜色</label>
@@ -1137,9 +1135,8 @@
                   <select id="cardTitleFont" class="custom-select w-full text-sm p-1 border rounded h-[34px]"></select>
                 </div>
                 <div class="card-typography-size">
-                  <label class="text-xs text-gray-500 block mb-1">大小 (px)</label>
-                  <input type="number" id="cardTitleSize" placeholder="14"
-                    class="w-full text-sm p-1 border rounded h-[34px]">
+                  <label class="text-xs text-gray-500 block mb-1">字体大小 <span id="cardTitleSizeValue">14</span>px</label>
+                  <input type="range" id="cardTitleSize" min="10" max="24" step="1" value="14" class="w-full h-[34px]">
                 </div>
                 <div class="card-typography-color">
                   <label class="text-xs text-gray-500 block mb-1">颜色</label>
@@ -1162,9 +1159,8 @@
                   <select id="cardDescFont" class="custom-select w-full text-sm p-1 border rounded h-[34px]"></select>
                 </div>
                 <div class="card-typography-size">
-                  <label class="text-xs text-gray-500 block mb-1">大小 (px)</label>
-                  <input type="number" id="cardDescSize" placeholder="14"
-                    class="w-full text-sm p-1 border rounded h-[34px]">
+                  <label class="text-xs text-gray-500 block mb-1">字体大小 <span id="cardDescSizeValue">14</span>px</label>
+                  <input type="range" id="cardDescSize" min="10" max="24" step="1" value="14" class="w-full h-[34px]">
                 </div>
                 <div class="card-typography-color">
                   <label class="text-xs text-gray-500 block mb-1">颜色</label>
@@ -1295,9 +1291,8 @@
                   <select id="mobileCardTitleFont" class="custom-select w-full text-sm p-1 border rounded h-[34px]"></select>
                 </div>
                 <div class="card-typography-size">
-                  <label class="text-xs text-gray-500 block mb-1">大小 (px)</label>
-                  <input type="number" id="mobileCardTitleSize" placeholder="13"
-                    class="w-full text-sm p-1 border rounded h-[34px]">
+                  <label class="text-xs text-gray-500 block mb-1">字体大小 <span id="mobileCardTitleSizeValue">13</span>px</label>
+                  <input type="range" id="mobileCardTitleSize" min="10" max="24" step="1" value="13" class="w-full h-[34px]">
                 </div>
                 <div class="card-typography-color">
                   <label class="text-xs text-gray-500 block mb-1">颜色</label>
@@ -1319,9 +1314,8 @@
                   <select id="mobileCardDescFont" class="custom-select w-full text-sm p-1 border rounded h-[34px]"></select>
                 </div>
                 <div class="card-typography-size">
-                  <label class="text-xs text-gray-500 block mb-1">大小 (px)</label>
-                  <input type="number" id="mobileCardDescSize" placeholder="11"
-                    class="w-full text-sm p-1 border rounded h-[34px]">
+                  <label class="text-xs text-gray-500 block mb-1">字体大小 <span id="mobileCardDescSizeValue">11</span>px</label>
+                  <input type="range" id="mobileCardDescSize" min="8" max="20" step="1" value="11" class="w-full h-[34px]">
                 </div>
                 <div class="card-typography-color">
                   <label class="text-xs text-gray-500 block mb-1">颜色</label>
@@ -1853,14 +1847,14 @@
   <script src="/js/admin-batch.js?v=db576dfe"></script>
   <script src="/js/wallpaper-defaults.js?v=b65f42d1"></script>
   <script src="/js/admin-settings-defaults.js?v=3ae4f82a"></script>
-  <script src="/js/admin-settings-form.js?v=a0654cd3"></script>
+  <script src="/js/admin-settings-form.js?v=5b3798a9"></script>
   <script src="/js/admin-settings-core.js?v=789e4cff"></script>
   <script src="/js/admin-settings-preview-shared.js?v=3d0c2bf4"></script>
   <script src="/js/admin-settings-preview-data.js?v=3eddb596"></script>
   <script src="/js/admin-settings-preview-nav.js?v=bb83f239"></script>
   <script src="/js/admin-settings-preview-animation.js?v=caa22fec"></script>
   <script src="/js/admin-settings-preview-render.js?v=103e034e"></script>
-  <script src="/js/admin-settings-preview-controls.js?v=b2e42050"></script>
+  <script src="/js/admin-settings-preview-controls.js?v=e8d9f959"></script>
   <script src="/js/admin-settings-preview.js?v=909bf2a1"></script>
   <script src="/js/admin-settings-wallpaper.js?v=948f7d65"></script>
   <script src="/js/admin-settings-ai.js?v=e3dc6717"></script>
