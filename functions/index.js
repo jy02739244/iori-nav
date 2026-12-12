@@ -261,6 +261,7 @@ export async function onRequest(context) {
   const titleStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
   const statsStyle = getStyleStr(S.home_stats_size, S.home_stats_color, S.home_stats_font);
   const hitokotoStyle = getStyleStr(S.home_hitokoto_size, S.home_hitokoto_color, S.home_hitokoto_font);
+  const hitokotoScreenStyle = getStyleStr('', S.home_hitokoto_color, S.home_hitokoto_font);
   // 自定义一言优先；留空时前端再去一言接口随机获取
   const customHitokoto = typeof S.home_hitokoto_custom === 'string' ? S.home_hitokoto_custom.trim() : '';
   const hitokotoContent = S.home_hide_hitokoto ? '' : (customHitokoto || '疏影横斜水清浅,暗香浮动月黄昏。');
@@ -605,6 +606,7 @@ export async function onRequest(context) {
     'HITOKOTO_CONTENT': escapeHTML(hitokotoContent),
     'HITOKOTO_CUSTOM_ATTR': customHitokoto ? 'data-hitokoto-custom="1"' : '',
     'HITOKOTO_STYLE': hitokotoStyle,
+    'HITOKOTO_SCREEN_STYLE': hitokotoScreenStyle,
     'SITES_GRID': sitesGridMarkup,
     'SIDEBAR_CLASS': sidebarClass,
     'MAIN_CLASS': mainClass,
