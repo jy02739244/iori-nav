@@ -2478,3 +2478,20 @@ html.dark .search-engine-panel .search-engine-option.active { color: #93c5fd; }
   margin-bottom: 3.75rem;
   padding-bottom: 0.5rem;
 }
+
+/* 搜索引擎切换内置搜索框左侧 */
+.home-search-field.has-engine-toggle .home-search-icon { display: none; }
+.home-search-field.has-engine-toggle .search-input-target { padding-left: 7.5rem; }
+.home-search-field .search-engine-wrapper {
+  position: absolute; left: 0.45rem; top: 50%; transform: translateY(-50%);
+  z-index: 5; margin: 0;
+}
+.home-search-field .search-engine-toggle {
+  border: none; background: rgba(0,0,0,0.06); box-shadow: none;
+  padding: 0.32rem 0.6rem;
+}
+.home-search-field .search-engine-panel { left: 0; transform: none; }
+html.dark .home-search-field .search-engine-toggle { background: rgba(255,255,255,0.12); }
+@media (max-width: 640px) {
+  .home-search-field.has-engine-toggle .search-input-target { padding-left: 6.8rem; }
+}
