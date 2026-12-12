@@ -388,3 +388,18 @@
     restoreLastCategory();
   };
 })();
+
+// 分类单行横滑后，下拉子分组改 fixed 定位，避免被 overflow 裁切
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#horizontalCategoryNav > .menu-item-wrapper').forEach((wrapper) => {
+    const menu = wrapper.querySelector(':scope > .dropdown-menu');
+    if (!menu) return;
+    wrapper.addEventListener('mouseenter', () => {
+      const r = wrapper.getBoundingClientRect();
+      menu.style.position = 'fixed';
+      menu.style.left = `${r.left + r.width / 2}px`;
+      menu.style.top = `${r.bottom + 4}px`;
+      menu.style.zIndex = '80';
+    });
+  });
+});
