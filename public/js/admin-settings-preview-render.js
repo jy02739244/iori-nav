@@ -319,7 +319,7 @@
         const pad = (n) => String(n).padStart(2, '0');
         const clockTime = clock.querySelector('[data-preview-role="clockTime"]');
         const clockDate = clock.querySelector('[data-preview-role="clockDate"]');
-        if (clockTime) clockTime.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        if (clockTime) clockTime.textContent = `${pad(now.getHours())} : ${pad(now.getMinutes())} : ${pad(now.getSeconds())}`;
         if (clockDate) {
           const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
           clockDate.textContent = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${weekday}`;
