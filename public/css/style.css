@@ -2357,3 +2357,8 @@ html.dark { --card-background-rgb: 31, 41, 55; }
   background: #fff;
 }
 #app-scroll > .main-content > section::-webkit-scrollbar { display: none; }
+
+/* 头部与书签区收紧间距，翻页不露半张卡片 */
+#app-scroll > .main-content > header { padding-bottom: 0.25rem; }
+#app-scroll > .main-content > section { padding-top: 0.25rem; }
+#app-scroll > .main-content > section > div { padding-top: 0.25rem; }

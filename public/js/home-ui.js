@@ -388,10 +388,11 @@
       if (!card) return null;
       const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
       const rowH = card.offsetHeight + gap;
-      const rows = Math.max(1, Math.floor((section.clientHeight - 16) / rowH));
+      const rows = Math.max(1, Math.floor(section.clientHeight / rowH));
       const pageH = rows * rowH;
       const totalH = wrap.offsetHeight;
-      const pages = Math.max(1, Math.ceil((totalH - 16) / pageH));
+      section.style.maxHeight = `${pageH + 8}px`;
+      const pages = Math.max(1, Math.ceil((totalH - 8) / pageH));
       return { pageH, pages, maxShift: Math.max(0, totalH - section.clientHeight + 48) };
     }
     function apply(animate = true) {
