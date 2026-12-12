@@ -5,27 +5,33 @@
   const nav = ns.previewNav;
   const animation = ns.previewAnimation;
 
- // 预览搜索框引擎下拉
- document.addEventListener('click', (e) => {
-   const toggle = e.target.closest('#homeLivePreview .search-engine-toggle');
-   const panel = document.querySelector('#homeLivePreview .search-engine-panel');
-   if (!panel) return;
-   if (toggle) {
-     panel.hidden = !panel.hidden;
-     toggle.setAttribute('aria-expanded', String(!panel.hidden));
-     return;
-   }
-   const option = e.target.closest('#homeLivePreview .search-engine-option');
-   if (option) {
-     document.querySelectorAll('#homeLivePreview .search-engine-option').forEach(o => o.classList.toggle('active', o === option));
-     const icon = option.querySelector('.search-engine-icon')?.innerHTML;
-     const current = document.querySelector('#homeLivePreview [data-engine-current-icon]');
-     if (current && icon) current.innerHTML = icon;
-     panel.hidden = true;
-     return;
-   }
-   if (!e.target.closest('#homeLivePreview .search-engine-wrapper')) panel.hidden = true;
- });
+  // 预览搜索框引擎下拉：点切换按钮展开/收起，选引擎后同步图标并收起，点外部关闭
+  document.addEventListener('click', (e) => {
+    const panel = document.querySelector('#homeLivePreview .search-engine-panel');
+    if (!panel) return;
+    const toggle = e.target.closest('#homeLivePreview .search-engine-toggle');
+    if (toggle) {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      return;
+    }
+    const option = e.target.closest('#homeLivePreview .search-engine-option');
+    if (option) {
+      document.querySelectorAll('#homeLivePreview .search-engine-option').forEach(o => o.classList.toggle('active', o === option));
+      const icon = option.querySelector('.search-engine-icon')?.innerHTML;
+      const current = document.querySelector('#homeLivePreview [data-engine-current-icon]');
+      if (current && icon) current.innerHTML = icon;
+      const currentName = document.querySelector('#homeLivePreview [data-engine-current-name]');
+      if (currentName) currentName.textContent = option.textContent.trim();
+      panel.hidden = true;
+      document.querySelector('#homeLivePreview .search-engine-toggle')?.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    if (!e.target.closest('#homeLivePreview .search-engine-wrapper')) {
+      panel.hidden = true;
+      document.querySelector('#homeLivePreview .search-engine-toggle')?.setAttribute('aria-expanded', 'false');
+    }
+  });
 
  function setupColorPicker(textInput, pickerInput, scheduleRender = render.scheduleFullPreviewRender) {
     if (!textInput || !pickerInput) return;
@@ -315,36 +321,14 @@
     render.triggerPreviewAnimationForDevice('mobile');
   }
 
- function bindClockRangeLabels() {
-    const refs = shared.getRefs();
-    const sync = () => {
-      if (refs.homeClockSizeValue && refs.homeClockSizeInput) refs.homeClockSizeValue.textContent = refs.homeClockSizeInput.value;
-      if (refs.homeClockOpacityValue && refs.homeClockOpacityInput) refs.homeClockOpacityValue.textContent = refs.homeClockOpacityInput.value;
-      if (refs.homeHitokotoSizeValue && refs.homeHitokotoSizeInput) refs.homeHitokotoSizeValue.textContent = refs.homeHitokotoSizeInput.value;
-    };
-    refs.homeClockSizeInput?.addEventListener('input', sync);
-    refs.homeClockOpacityInput?.addEventListener('input', sync);
-    refs.homeHitokotoSizeInput?.addEventListener('input', sync);
-    document.querySelectorAll('input[type="range"][id$="Size"]').forEach((input) => {
-      const label = document.getElementById(`${input.id}Value`);
-      if (!label) return;
-      const update = () => { label.textContent = input.value; };
-      input.addEventListener('input', update);
-      update();
-    });
-    sync();
-  }
-
  function bindLivePreviewEvents() {
     const refs = shared.getRefs();
     const liveInputs = [
       refs.homeSiteNameInput,
-      refs.homeLogoUrlInput,
       refs.homeSiteDescriptionInput,
-      refs.homeHitokotoCustomInput,
+      refs.homeFooterTextInput,
       refs.hideAdminSwitch,
       refs.searchEngineSwitch,
-      refs.homeSearchEngineColorInput,
       refs.hideTitleSwitch,
       refs.homeTitleFontInput,
       refs.homeTitleSizeInput,
@@ -358,21 +342,12 @@
       refs.homeStatsSizeInput,
       refs.homeStatsColorInput,
       refs.hideHitokotoSwitch,
-      refs.showClockSwitch,
-      refs.homeShowCategoryCountSwitch,
-      refs.homeClockSizeInput,
-      refs.homeClockOpacityInput,
-      refs.homeClockColorInput,
-      refs.homeClockShadowSwitch,
-      refs.homeClockBoldSwitch,
       refs.homeHitokotoFontInput,
       refs.homeHitokotoSizeInput,
       refs.homeHitokotoColorInput,
       refs.homeDefaultCategorySelect,
       refs.customWallpaperInput,
-      refs.customWallpaperMobileInput,
       refs.bgBlurIntensityRange,
-      refs.bgBlurIntensityMobileRange,
     ];
     const desktopCardInputs = [
       refs.hideDescSwitch,
@@ -434,30 +409,16 @@
       radio.addEventListener('change', () => render.schedulePreviewRenderForDevice('mobile'));
     }
 
-    document.querySelectorAll('.preview-device-btn[data-preview-device]').forEach(btn => {
+    document.querySelectorAll('.preview-device-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.preview-device-btn[data-preview-device]').forEach(item => item.classList.remove('active'));
+        document.querySelectorAll('.preview-device-btn').forEach(item => item.classList.remove('active'));
         btn.classList.add('active');
-    const root = document.getElementById('homeLivePreview');
+        const root = document.getElementById('homeLivePreview');
         if (root) {
           root.dataset.device = btn.dataset.previewDevice || 'desktop';
           if (root.dataset.device !== 'mobile') root.classList.remove('mobile-menu-open');
         }
         render.scheduleFullPreviewRender();
-      });
-    });
-
-    document.getElementById('previewAnnouncementBtn')?.addEventListener('click', () => {
-      render.scheduleFullPreviewRender();
-      requestAnimationFrame(() => {
-        const announcement = document.querySelector('[data-preview-role="announcement"]');
-        if (announcement) announcement.hidden = !announcement.hidden;
-      });
-    });
-    document.querySelectorAll('[data-preview-role="announcementClose"]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const announcement = document.querySelector('[data-preview-role="announcement"]');
-        if (announcement) announcement.hidden = true;
       });
     });
 
@@ -536,7 +497,6 @@
       option.addEventListener('click', () => {
         if (!refs.cardAnimationSelect) return;
         refs.cardAnimationSelect.value = option.dataset.animation || 'radial';
-        refs.cardAnimationSelect.dataset.dirty = '1';
         shared.getCurrentSettings().layout_card_animation = refs.cardAnimationSelect.value;
         animation.syncAnimationOptions('desktop');
         render.triggerPreviewAnimationForDevice('desktop');
@@ -546,7 +506,6 @@
       option.addEventListener('click', () => {
         if (!refs.mobileCardAnimationSelect) return;
         refs.mobileCardAnimationSelect.value = option.dataset.animation || 'radial';
-        refs.mobileCardAnimationSelect.dataset.dirty = '1';
         shared.getCurrentSettings().mobile_layout_card_animation = refs.mobileCardAnimationSelect.value;
         animation.syncAnimationOptions('mobile');
         render.triggerPreviewAnimationForDevice('mobile');
@@ -605,8 +564,6 @@
     setupColorPicker(refs.homeSubtitleColorInput, refs.homeSubtitleColorPicker);
     setupColorPicker(refs.homeStatsColorInput, refs.homeStatsColorPicker);
     setupColorPicker(refs.homeHitokotoColorInput, refs.homeHitokotoColorPicker);
-    setupColorPicker(refs.homeClockColorInput, refs.homeClockColorPicker);
-    setupColorPicker(refs.homeSearchEngineColorInput, refs.homeSearchEngineColorPicker);
     setupColorPicker(refs.cardTitleColorInput, refs.cardTitleColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.cardDescColorInput, refs.cardDescColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.mobileCardTitleColorInput, refs.mobileCardTitleColorPicker, () => render.schedulePreviewRenderForDevice('mobile'));
@@ -619,7 +576,6 @@
     }
     refs.backgroundTransparencyRange?.addEventListener('input', updatePreviewCards);
     bindLivePreviewEvents();
-    bindClockRangeLabels();
   }
 
   ns.previewControls = {

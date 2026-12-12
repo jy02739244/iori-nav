@@ -59,8 +59,6 @@
 | 📱 **响应式设计** | 完美适配桌面、平板和手机等各种设备 |
 | 🎨 **主题美观** | 界面简洁优雅，支持自定义主色调与夜间模式 |
 | 🔍 **快速搜索** | 内置站内模糊搜索，迅速定位所需网站 |
-| 🕐 **首页时钟** | 搜索框上方显示当前时间、日期与农历，可在后台设置中关闭 |
-| 🌌 **全屏屏保** | 一言固定在页面最下方，悬停点击「打开屏保」全屏只显示时间和一言；一言内容来自 [Hitokoto 一言](https://hitokoto.cn/) 接口（`https://v1.hitokoto.cn`），也可在后台自定义内容 |
 | 📂 **分类清晰** | 通过多级分类组织书签，浏览直观高效 |
 | 🕸️ **关系图谱** | 后台以力导向图展示分类层级与书签归属，支持分类下钻、缩放、全屏与筛选联动 |
 | 🔒 **安全后台** | 基于 KV 的管理员认证，提供完整的书签增删改查后台 |
@@ -204,6 +202,7 @@ npx wrangler d1 execute book --local --file=schema.sql
 | `ENABLE_PUBLIC_SUBMISSION` | `false` | 是否允许访客投稿 |
 | `SITE_NAME` | `灰色轨迹` | 首页站点名称（环境变量兜底） |
 | `SITE_DESCRIPTION` | `一个优雅、快速、易于部署的书签（网址）收藏与分享平台，完全基于 Cloudflare 全家桶构建` | 首页副标题（环境变量兜底） |
+| `FOOTER_TEXT` | `曾梦想仗剑走天涯` | 首页页脚文案 |
 | `ICON_API` | `https://faviconsnap.com/api/favicon?url=` | 自动补全 logo 的接口前缀 |
 | `AI_REQUEST_DELAY` | `1500` | AI 一键补全描述调用间隔（毫秒） |
 | `WORKERS_AI_MODEL` | `@cf/google/gemma-4-26b-a4b-it` | Workers AI 模型兜底；后台 AI 设置中保存的模型优先 |

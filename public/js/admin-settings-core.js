@@ -168,11 +168,6 @@
         refs.bgBlurIntensityValue.textContent = refs.bgBlurIntensityRange.value;
       }
     });
-    refs.bgBlurIntensityMobileRange?.addEventListener('input', () => {
-      if (refs.bgBlurIntensityMobileValue) {
-        refs.bgBlurIntensityMobileValue.textContent = refs.bgBlurIntensityMobileRange.value;
-      }
-    });
   }
 
   function initAutofillGuards(refs) {

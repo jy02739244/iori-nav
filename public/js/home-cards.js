@@ -86,7 +86,7 @@
     }
 
     function prefersReducedCardMotion() {
-      return window.IORI_LAYOUT_CONFIG?.respectReducedMotion === true && reducedMotionQuery?.matches === true;
+      return reducedMotionQuery?.matches === true;
     }
 
     function resolveCardAnimationName() {
@@ -159,12 +159,12 @@
         const maxDistance = Math.max(centerCol, cols - centerCol - 1);
         delay = (maxDistance - Math.abs(col - centerCol)) * 80;
       } else if (animationType === 'flipIn') {
-        delay = col * 50 + Math.min(row, 3) * 30;
+        delay = (row + col) * 60;
       } else {
         delay = index * 50;
       }
 
-      return Math.min(delay, 400);
+      return Math.min(delay, 1000);
     }
 
     function prepareCardAnimation(card, index, animationType) {

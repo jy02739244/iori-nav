@@ -86,7 +86,6 @@
       switch (engine) {
         case 'google': placeholder = 'Google 搜索...'; break;
         case 'baidu': placeholder = '百度搜索...'; break;
-        case 'bing': placeholder = '必应搜索...'; break;
         case 'github': placeholder = 'Github 搜索...'; break;
       }
 
@@ -98,7 +97,34 @@
       });
     }
 
-    function updateHeading() {}
+    function updateHeading(keyword, activeCatalog, count) {
+      const heading = document.querySelector('[data-role="list-heading"]');
+      if (!heading) return;
+
+      const visibleCount = (count !== undefined) ? count : (sitesGrid?.querySelectorAll('.site-card:not(.hidden)').length || 0);
+      const isMobile = window.innerWidth < 440;
+
+      if (activeCatalog !== undefined) {
+        if (activeCatalog) {
+          heading.dataset.active = activeCatalog;
+        } else {
+          delete heading.dataset.active;
+        }
+      }
+
+      if (keyword) {
+        heading.textContent = isMobile ? `${visibleCount} 个书签` : `搜索结果 · ${visibleCount} 个书签`;
+      } else {
+        const currentActive = heading.dataset.active;
+        if (isMobile) {
+          heading.textContent = `${visibleCount} 个书签`;
+        } else if (currentActive) {
+          heading.textContent = `${currentActive} · ${visibleCount} 个书签`;
+        } else {
+          heading.textContent = `全部收藏 · ${visibleCount} 个书签`;
+        }
+      }
+    }
 
     Home.clearSearchCardCache = clearSearchCardCache;
     Home.reapplyLocalSearchFilter = reapplyLocalSearchFilter;
@@ -106,8 +132,8 @@
 
     if (engineOptions.length > 0) {
       currentSearchEngine = localStorage.getItem('search_engine') || 'local';
-      if (!['local', 'google', 'baidu', 'bing', 'github'].includes(currentSearchEngine)) {
-        currentSearchEngine = 'local';
+      if (currentSearchEngine === 'bing') {
+        currentSearchEngine = 'github';
         localStorage.setItem('search_engine', currentSearchEngine);
       }
       updateSearchEngineUI(currentSearchEngine);
@@ -115,23 +141,30 @@
       localStorage.removeItem('search_engine');
     }
 
+    function closeSearchEnginePanels() {
+      document.querySelectorAll('.search-engine-panel').forEach(panel => { panel.hidden = true; });
+      document.querySelectorAll('.search-engine-toggle').forEach(toggle => {
+        toggle.setAttribute('aria-expanded', 'false');
+      });
+    }
+
     document.querySelectorAll('.search-engine-toggle').forEach(toggle => {
       toggle.addEventListener('click', (e) => {
         e.stopPropagation();
         const panel = toggle.parentElement?.querySelector('.search-engine-panel');
         if (!panel) return;
-        panel.hidden = !panel.hidden;
-        toggle.setAttribute('aria-expanded', String(!panel.hidden));
+        const willOpen = panel.hidden;
+        closeSearchEnginePanels();
+        panel.hidden = !willOpen;
+        toggle.setAttribute('aria-expanded', String(willOpen));
       });
     });
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('.search-engine-wrapper')) {
-        document.querySelectorAll('.search-engine-panel').forEach(panel => { panel.hidden = true; });
-      }
+      if (!e.target.closest('.search-engine-wrapper')) closeSearchEnginePanels();
     });
     engineOptions.forEach(option => {
       option.addEventListener('click', () => {
-        document.querySelectorAll('.search-engine-panel').forEach(panel => { panel.hidden = true; });
+        closeSearchEnginePanels();
         currentSearchEngine = option.dataset.engine;
         localStorage.setItem('search_engine', currentSearchEngine);
         updateSearchEngineUI(currentSearchEngine);
@@ -164,7 +197,6 @@
             switch (currentSearchEngine) {
               case 'google': url = `https://www.google.com/search?q=${encodeURIComponent(query)}`; break;
               case 'baidu': url = `https://www.baidu.com/s?wd=${encodeURIComponent(query)}`; break;
-              case 'bing': url = `https://www.bing.com/search?q=${encodeURIComponent(query)}`; break;
               case 'github': url = `https://github.com/search?q=${encodeURIComponent(query)}`; break;
             }
             if (url) window.open(url, '_blank');

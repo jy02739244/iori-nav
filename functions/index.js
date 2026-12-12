@@ -212,22 +212,13 @@ export async function onRequest(context) {
   const themeClasses = getThemeClasses(isCustomWallpaper);
   const { headerClass, containerClass, titleColorClass, subTextColorClass, searchInputClass, searchIconClass } = themeClasses;
 
-  // 分类书签数量（直属书签数），显示在分类名后，如「工作（2）」
-  const siteCountByCategory = new Map();
-  allSites.forEach(site => {
-    siteCountByCategory.set(site.catelog_id, (siteCountByCategory.get(site.catelog_id) || 0) + 1);
-  });
-  if (S.home_show_category_count !== false) {
-    categories.forEach(cat => { cat.site_count = siteCountByCategory.get(cat.id) || 0; });
-  }
-
   // === 9. 生成菜单 HTML ===
   const allLinkActive = !catalogExists;
   const allLinkClass = allLinkActive ? 'active' : 'inactive';
   const allLinkActiveMarker = allLinkActive ? 'nav-item-active' : '';
   const horizontalAllLink = `
     <div class="menu-item-wrapper relative inline-block text-left">
-      <a href="?catalog=all" class="nav-btn ${allLinkClass} ${allLinkActiveMarker}">全部${S.home_show_category_count === false ? '' : `<span class="nav-count">${allSites.length}</span>`}</a>
+      <a href="?catalog=all" class="nav-btn ${allLinkClass} ${allLinkActiveMarker}">全部</a>
     </div>`;
   const horizontalCatalogMarkup = horizontalAllLink + renderHorizontalMenu(rootCategories, currentCatalogName);
   const catalogLinkMarkup = renderVerticalMenu(rootCategories, currentCatalogName, isCustomWallpaper);
@@ -267,23 +258,13 @@ export async function onRequest(context) {
   const submissionClass = submissionEnabled ? '' : '!hidden';
   const siteName = S.home_site_name || env.SITE_NAME || '灰色轨迹';
   const siteDescription = S.home_site_description || env.SITE_DESCRIPTION || '一个优雅、快速、易于部署的书签（网址）收藏与分享平台，完全基于 Cloudflare 全家桶构建';
+  const footerText = S.home_footer_text || env.FOOTER_TEXT || '曾梦想仗剑走天涯';
   const titleStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
+  const subtitleStyle = getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font);
   const statsStyle = getStyleStr(S.home_stats_size, S.home_stats_color, S.home_stats_font);
   const hitokotoStyle = getStyleStr(S.home_hitokoto_size, S.home_hitokoto_color, S.home_hitokoto_font);
-  const hitokotoScreenBaseStyle = getStyleStr('', S.home_hitokoto_color, S.home_hitokoto_font);
-  const hitokotoScreenExtraStyle = [
-    S.home_screensaver_hitokoto_shadow === false ? 'text-shadow: none;' : '',
-    S.home_screensaver_hitokoto_bold === false ? 'font-weight: 400;' : '',
-  ].join('');
-  const hitokotoScreenStyle = hitokotoScreenExtraStyle
-    ? (hitokotoScreenBaseStyle
-      ? hitokotoScreenBaseStyle.replace(/"$/, `${hitokotoScreenExtraStyle}"`)
-      : `style="${hitokotoScreenExtraStyle}"`)
-    : hitokotoScreenBaseStyle;
-  // 自定义一言优先；留空时前端再去一言接口随机获取
-  const customHitokoto = typeof S.home_hitokoto_custom === 'string' ? S.home_hitokoto_custom.trim() : '';
-  const hitokotoContent = S.home_hide_hitokoto ? '' : (customHitokoto || '疏影横斜水清浅,暗香浮动月黄昏。');
-  const shouldRenderStatsRow = !S.home_hide_stats;
+  const hitokotoContent = S.home_hide_hitokoto ? '' : '疏影横斜水清浅,暗香浮动月黄昏。';
+  const shouldRenderStatsRow = !S.home_hide_stats || !S.home_hide_hitokoto;
   const statsRowPyClass = shouldRenderStatsRow ? 'my-8' : 'hidden';
   const statsRowHiddenClass = shouldRenderStatsRow ? '' : 'hidden';
 
@@ -294,55 +275,14 @@ export async function onRequest(context) {
           <span data-engine-current-name>站内</span>
           <svg class="search-engine-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <div class="search-engine-panel" hidden><label class="search-engine-option active" data-engine="local"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><span>站内</span></label><label class="search-engine-option" data-engine="google"><span class="search-engine-icon"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.2C3.3 21.2 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4L1.3 6.8C.5 8.4 0 10.1 0 12s.5 3.6 1.3 5.2l3.9-2.8z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.8 1.3 6.8l3.9 2.8c.9-2.8 3.6-4.9 6.8-4.9z"/></svg></span><span>Google</span></label><label class="search-engine-option" data-engine="baidu"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="#306eff"><circle cx="12" cy="15" r="5"/><circle cx="5" cy="9" r="2.4"/><circle cx="9.5" cy="5.5" r="2.4"/><circle cx="14.5" cy="5.5" r="2.4"/><circle cx="19" cy="9" r="2.4"/></svg></span><span>百度</span></label><label class="search-engine-option" data-engine="bing"><span class="search-engine-icon"><svg viewBox="0 0 24 24"><path fill="#0c8484" d="M6 2l4 1.6v11l5.2-2.6-3-2.2V5.6L19 9v7.4c0 2.4-2.8 4.4-6.2 5.6L6 24z"/></svg></span><span>必应</span></label><label class="search-engine-option" data-engine="github"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.7.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 1.6.4.7 1.3.7 2.6v3.9c0 .4.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg></span><span>Github</span></label></div>
+        <div class="search-engine-panel" hidden><label class="search-engine-option active" data-engine="local"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><span>站内</span></label><label class="search-engine-option" data-engine="google"><span class="search-engine-icon"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.2C3.3 21.2 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4L1.3 6.8C.5 8.4 0 10.1 0 12s.5 3.6 1.3 5.2l3.9-2.8z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.8 1.3 6.8l3.9 2.8c.9-2.8 3.6-4.9 6.8-4.9z"/></svg></span><span>Google</span></label><label class="search-engine-option" data-engine="baidu"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="#306eff"><circle cx="12" cy="15" r="5"/><circle cx="5" cy="9" r="2.4"/><circle cx="9.5" cy="5.5" r="2.4"/><circle cx="14.5" cy="5.5" r="2.4"/><circle cx="19" cy="9" r="2.4"/></svg></span><span>百度</span></label><label class="search-engine-option" data-engine="github"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.7.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 1.6.4.7 1.3.7 2.6v3.9c0 .4.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg></span><span>Github</span></label></div>
     </div>` : '';
 
   // === 14. Header HTML ===
   const safeSiteName = escapeHTML(siteName);
   const safeSiteDesc = escapeHTML(siteDescription);
-  // 站点名称以 Logo 形式固定在左上角：填了 Logo 链接显示图片，没填显示文字
-  const logoUrl = typeof S.home_logo_url === 'string' ? S.home_logo_url.trim() : '';
-  const logoStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
-  // 站点描述不再常驻时钟上方：浏览器标题用它作后缀，首次打开以弹窗公告显示一次
-  const announcementHtml = S.layout_hide_subtitle ? '' : `
-  <div id="siteAnnouncement" class="site-announcement" hidden>
-    <div class="site-announcement-card" role="dialog" aria-modal="true" aria-label="站点公告">
-      <div class="site-announcement-head">
-        <span class="site-announcement-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
-        <h2>站点公告</h2>
-      </div>
-      <div class="site-announcement-site">${safeSiteName}</div>
-      <p data-announcement-text ${getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font)}>${safeSiteDesc}</p>
-      <div class="site-announcement-actions">
-        <button type="button" id="announcementCloseBtn" class="site-announcement-btn">关闭</button>
-        <button type="button" id="announcementDismissBtn" class="site-announcement-btn primary">不再显示</button>
-      </div>
-    </div>
-  </div>`;
-  // 时钟只输出空占位：首页 HTML 有 KV 缓存，时间必须由前端 JS 实时渲染，
-  // 服务端写死的时间会被缓存成旧时间。占位预留高度，避免走字前布局跳动。
-  // 时钟颜色/字体跟随标题与副标题设置，字号保持自身大号样式
-  const clockOpacityValue = Number.parseInt(S.home_clock_opacity, 10);
-  const clockOpacity = Number.isFinite(clockOpacityValue)
-    ? Math.min(100, Math.max(10, clockOpacityValue)) / 100
-    : null;
-  const clockBaseStyle = getStyleStr(S.home_clock_size, S.home_clock_color || S.home_title_color, S.home_title_font);
-  const clockExtraStyle = [
-    clockOpacity === null ? '' : `opacity: ${clockOpacity};`,
-    S.home_clock_shadow === false ? 'text-shadow: none;' : '',
-    S.home_clock_bold === false ? 'font-weight: 400;' : '',
-  ].join('');
-  const clockTimeStyle = clockExtraStyle
-    ? (clockBaseStyle
-      ? clockBaseStyle.replace(/"$/, `${clockExtraStyle}"`)
-      : `style="${clockExtraStyle}"`)
-    : clockBaseStyle;
-  const clockDateStyle = getStyleStr('', S.home_clock_color || S.home_title_color, S.home_title_font);
-  const clockHtml = S.home_show_clock === false ? '' : `
-      <div class="home-clock" data-home-clock aria-hidden="true">
-        <div class="home-clock-time ${titleColorClass}" ${clockTimeStyle} data-home-clock-time>-- : -- : --</div>
-        <div class="home-clock-date ${titleColorClass}" ${clockDateStyle} data-home-clock-date></div>
-      </div>`;
+  const horizontalTitleHtml = S.layout_hide_title ? '' : `<h1 class="text-3xl md:text-4xl font-bold tracking-tight mb-3 ${titleColorClass}" ${titleStyle}>${safeSiteName}</h1>`;
+  const horizontalSubtitleHtml = S.layout_hide_subtitle ? '' : `<p class="${subTextColorClass} opacity-90 text-sm md:text-base" ${subtitleStyle}>${safeSiteDesc}</p>`;
   // S.home_category_position 已由 parseSettings 归一化过（含 above_description → top 的遗留映射，
   // 以及缺失值按 layout_menu_layout 回填），这里直接使用，不再维护第二份同样的规则。
   const categoryPosition = S.home_category_position;
@@ -375,10 +315,9 @@ export async function onRequest(context) {
 
   const verticalHeaderContent = `
     <div class="max-w-4xl mx-auto text-center relative z-10 ${themeClass} py-8">
-      
-      ${clockHtml}
+      <div class="home-title-block mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
       <div class="home-search-shell relative max-w-xl mx-auto">
-        <div class="home-search-field relative ${S.home_search_engine_enabled ? 'has-engine-toggle' : '' }">
+        <div class="home-search-field relative ${S.home_search_engine_enabled ? 'has-engine-toggle' : ''}">
           ${searchEngineOptions}
           <input type="search" placeholder="搜索书签..." class="search-input-target w-full pl-12 pr-4 py-3.5 rounded-2xl transition-all shadow-lg outline-none focus:outline-none focus:ring-2 ${searchInputClass}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="搜索书签" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
           <svg xmlns="http://www.w3.org/2000/svg" class="home-search-icon h-6 w-6 absolute left-4 top-3.5 ${searchIconClass}" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
@@ -389,11 +328,10 @@ export async function onRequest(context) {
   const horizontalHeaderContent = `
     <div class="max-w-5xl mx-auto text-center relative z-10 ${themeClass}">
       ${categoryPosition === 'top' ? `<div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div>` : ''}
-      
-      ${clockHtml}
-      ${categoryPosition === 'above_search' ? `<div class="mb-4">${horizontalCategoryNavHtml}</div>` : ''}
+      <div class="home-title-block max-w-4xl mx-auto mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
+      ${categoryPosition === 'above_search' ? `<div class="mb-8">${horizontalCategoryNavHtml}</div>` : ''}
       <div class="home-search-shell relative max-w-xl mx-auto ${categoryPosition === 'below_search' ? 'mb-8' : ''}">
-        <div class="home-search-field relative ${S.home_search_engine_enabled ? 'has-engine-toggle' : '' }">
+        <div class="home-search-field relative ${S.home_search_engine_enabled ? 'has-engine-toggle' : ''}">
           ${searchEngineOptions}
           <input id="headerSearchInput" type="search" placeholder="搜索书签..." class="search-input-target w-full pl-12 pr-4 py-3.5 rounded-2xl transition-all shadow-lg outline-none focus:outline-none focus:ring-2 ${searchInputClass}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="搜索书签" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
           <svg xmlns="http://www.w3.org/2000/svg" class="home-search-icon h-6 w-6 absolute left-4 top-3.5 ${searchIconClass}" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
@@ -434,15 +372,7 @@ export async function onRequest(context) {
       <div class="hidden min-[550px]:block">${horizontalHeaderContent}</div>`;
   }
 
-  const logoOffsetClass = isHorizontalCategoryLayout ? '' : ' home-logo-offset';
-  const logoHtml = S.layout_hide_title ? '' : (logoUrl
-    ? `<a href="/" class="home-logo${logoOffsetClass}" title="${safeSiteName}" aria-label="${safeSiteName}"><img src="${escapeHTML(logoUrl)}" alt="${safeSiteName}"></a>`
-    : `<a href="/" class="home-logo home-logo-text${logoOffsetClass} ${titleColorClass}" ${logoStyle}>${safeSiteName}</a>`);
-  const githubIconHtml = `
-    <a href="https://slink.661388.xyz/iori-nav" target="_blank" class="top-action-icon github-action-icon" title="GitHub" aria-label="GitHub">
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-    </a>`;
-  const topRightActionsHtml = `<div class="fixed top-4 right-4 z-50 flex items-center gap-3">${githubIconHtml}${themeIconHtml}${adminIconHtml}</div>`;
+  const topRightActionsHtml = `<div class="fixed top-4 right-4 z-50 flex items-center gap-3">${themeIconHtml}${adminIconHtml}</div>`;
   const leftTopActionHtml = `
     <div class="fixed top-4 left-4 z-50 ${mobileToggleVisibilityClass}">
       <button id="sidebarToggle" class="p-2 rounded-lg bg-white dark:bg-gray-800 shadow-md hover:bg-gray-100 dark:hover:bg-gray-700">
@@ -450,8 +380,10 @@ export async function onRequest(context) {
       </button>
     </div>`;
 
-  // 一言在页面最下方压在壁纸上，有壁纸时用白字加阴影保证可读
-  const hitokotoClass = isCustomWallpaper ? 'text-white' : 'text-gray-500 dark:text-gray-400';
+  const footerClass = isCustomWallpaper
+    ? 'bg-transparent py-8 px-6 mt-12 border-none shadow-none'
+    : 'bg-white py-8 px-6 mt-12 border-t border-primary-100 dark:bg-gray-900 dark:border-gray-800';
+  const hitokotoClass = (isCustomWallpaper ? 'text-black dark:text-gray-200' : 'text-gray-500 dark:text-gray-400') + ' ml-auto';
 
   // === 16. 模板注入 ===
   let html = templateHtml;
@@ -466,20 +398,12 @@ export async function onRequest(context) {
 
   // 背景层 HTML
   const safeWallpaperUrl = sanitizeUrl(resolvedWallpaperUrl);
-  const safeMobileWallpaperUrl = sanitizeUrl(S.layout_custom_wallpaper_mobile || '');
   const defaultBgColor = '#fdf8f3';
   let bgLayerHtml = '';
   if (safeWallpaperUrl) {
     const bgBlurIntensity = Number(S.layout_bg_blur_intensity) || 0;
-    const bgBlurMobileRaw = S.layout_bg_blur_intensity_mobile;
-    const bgBlurMobile = bgBlurMobileRaw === '' || bgBlurMobileRaw == null ? bgBlurIntensity : Number(bgBlurMobileRaw) || 0;
     const blurStyle = bgBlurIntensity > 0 ? `filter: blur(${bgBlurIntensity}px); transform: scale(1.02);` : '';
-    const mobileBlurCss = `<style>@media (max-width: 767px) { #fixed-background img { filter: ${bgBlurMobile > 0 ? `blur(${bgBlurMobile}px)` : 'none'}; transform: ${bgBlurMobile > 0 ? 'scale(1.02)' : 'none'}; } }</style>`;
-    const imgStyle = `width: 100%; height: 100%; object-fit: cover; ${blurStyle}`;
-    const pictureHtml = safeMobileWallpaperUrl
-      ? `<picture><source media="(max-width: 767px)" srcset="${safeMobileWallpaperUrl}"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" /></picture>`
-      : `<img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" />`;
-    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;">${pictureHtml}</div>${mobileBlurCss}`;
+    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="width: 100%; height: 100%; object-fit: cover; ${blurStyle}" /></div>`;
   } else {
     bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; background-color: ${defaultBgColor};"></div>`;
   }
@@ -559,8 +483,6 @@ export async function onRequest(context) {
     if (desktopCardTitleStyle) customCardCss += `@media (min-width: 768px) { .site-title, .site-card.style-3 .site-title { ${desktopCardTitleStyle} } }`;
     if (mobileCardTitleStyle) customCardCss += `@media (max-width: 767px) { .site-title, .site-card.style-3 .site-title { ${mobileCardTitleStyle} } }`;
   }
-  const searchEngineColor = sanitizeStyleColor(S.home_search_engine_color);
-  if (searchEngineColor) customCardCss += `body { --search-engine-text-color: ${searchEngineColor} !important; }`;
   if (desktopCardTitleColor) customCardCss += `@media (min-width: 768px) { body { --desktop-card-title-color: ${desktopCardTitleColor}; } }`;
   if (mobileCardTitleColor) customCardCss += `@media (max-width: 767px) { body { --mobile-card-title-color: ${mobileCardTitleColor}; } }`;
   if (desktopCardDescStyle || mobileCardDescStyle) {
@@ -582,7 +504,6 @@ export async function onRequest(context) {
     cardStyle: S.layout_card_style,
     cardAnimation: S.layout_card_animation,
     rememberLastCategory: S.home_remember_last_category,
-    respectReducedMotion: S.home_respect_reduced_motion === true,
     // 当前 SSR 已渲染的分类（用于前端 Auto-restore 判断是否可跳过重绘）
     ssrCatalogId: catalogExists ? requestedCatalogId : 'all',
   }).replace(/</g, '\\u003c');
@@ -595,7 +516,6 @@ export async function onRequest(context) {
     S.layout_card_style === 'style3' ? 'desktop-page-style3' : '',
     S.mobile_layout_card_style === 'style3' ? 'mobile-page-style3' : '',
     `category-pos-${categoryPosition}`,
-    S.home_respect_reduced_motion === true ? 'respect-reduced-motion' : '',
   ].filter(Boolean).join(' ');
   html = html.replace(
     '<body class="bg-secondary-50 font-sans text-gray-800">',
@@ -623,15 +543,15 @@ export async function onRequest(context) {
     'HEADER_CONTENT': headerContent,
     'HEADER_CLASS': headerClass,
     'CONTAINER_CLASS': containerClass,
+    'FOOTER_CLASS': footerClass,
     'HITOKOTO_CLASS': hitokotoClass,
     'LEFT_TOP_ACTION': leftTopActionHtml,
-    'ANNOUNCEMENT_HTML': announcementHtml,
-    'LEFT_TOP_LOGO': logoHtml,
     'RIGHT_TOP_ACTION': topRightActionsHtml,
     'SITE_NAME': escapeHTML(siteName),
     'SITE_DESCRIPTION': escapeHTML(siteDescription),
     'CANONICAL_URL': escapeHTML(canonicalUrl),
     'OG_IMAGE_URL': escapeHTML(ogImageUrl),
+    'FOOTER_TEXT': escapeHTML(footerText),
     'CATALOG_EXISTS': catalogExists ? 'true' : 'false',
     'CATALOG_LINKS': catalogLinkMarkup,
     'SUBMISSION_CLASS': submissionClass,
@@ -643,11 +563,10 @@ export async function onRequest(context) {
     'HITOKOTO_VISIBLE': S.home_hide_hitokoto ? 'hidden' : '',
     'STATS_ROW_PY_CLASS': statsRowPyClass,
     'STATS_ROW_HIDDEN': statsRowHiddenClass,
-    'HITOKOTO_CONTENT': escapeHTML(hitokotoContent),
-    'HITOKOTO_CUSTOM_ATTR': customHitokoto ? 'data-hitokoto-custom="1"' : '',
+    'HITOKOTO_CONTENT': hitokotoContent,
     'HITOKOTO_STYLE': hitokotoStyle,
-    'HITOKOTO_SCREEN_STYLE': hitokotoScreenStyle,
     'SITES_GRID': sitesGridMarkup,
+    'CURRENT_YEAR': String(new Date().getFullYear()),
     'SIDEBAR_CLASS': sidebarClass,
     'MAIN_CLASS': mainClass,
     'SIDEBAR_TOGGLE_CLASS': sidebarToggleClass,

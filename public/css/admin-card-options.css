@@ -319,7 +319,13 @@
   100% { opacity: 1; transform: perspective(900px) rotateY(0deg); }
 }
 
-/* 预览动画始终播放，不受系统减弱动效影响 */
+@media (prefers-reduced-motion: reduce) {
+  .preview-card-anim-enter {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
 
 @media (max-width: 640px) {
   .card-option-panel {
