@@ -116,7 +116,7 @@ test('home category links use IDs and SSR accepts category ID query', async () =
   const html = await renderHome([], {}, 'https://example.com/?catalog=1');
 
   assert.match(html, /href="\?catalog=1"/);
-  assert.match(html, /工具（1）/);
+  assert.match(html, /工具<span class="nav-count">1<\/span>/);
   assert.doesNotMatch(html, /个书签/);
   assert.doesNotMatch(html, /href="\?catalog=%E5%B7%A5%E5%85%B7"/);
 });
@@ -124,7 +124,7 @@ test('home category links use IDs and SSR accepts category ID query', async () =
 test('home category query ignores category names', async () => {
   const html = await renderHome([], {}, 'https://example.com/?catalog=%E5%B7%A5%E5%85%B7');
 
-  assert.match(html, /全部（1）/);
+  assert.match(html, /全部<span class="nav-count">1<\/span>/);
 });
 
 test('home page renders the GitHub icon in top-right actions without a hide switch', async () => {

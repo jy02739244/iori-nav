@@ -34,7 +34,7 @@ function _renderHorizontalItems(cats, currentCatalogName, level) {
             : '';
         const childrenHtml = hasChildren ? `<div class="dropdown-menu">${_renderHorizontalItems(cat.children, currentCatalogName, level + 1)}</div>` : '';
 
-        const countHtml = Number.isFinite(cat.site_count) ? `（${cat.site_count}）` : '';
+        const countHtml = Number.isFinite(cat.site_count) ? `<span class="nav-count">${cat.site_count}</span>` : '';
         return `<div class="${wrapperClass}"><a href="${linkUrl}" class="${linkClass}" data-id="${cat.id}">${safeName}${countHtml}${arrowSvg}</a>${childrenHtml}</div>`;
     }).join('');
 }

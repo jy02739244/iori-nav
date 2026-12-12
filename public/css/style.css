@@ -2345,3 +2345,46 @@ html.dark { --card-background-rgb: 31, 41, 55; }
 }
 
 #app-scroll > .main-content > section::-webkit-scrollbar { display: none; }
+
+/* 分类标签美化：单行横滑、毛玻璃胶囊、数量小徽章 */
+#horizontalCategoryNav {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  justify-content: safe center;
+  scrollbar-width: none;
+  padding: 0.25rem 0.5rem;
+  gap: 0.5rem !important;
+}
+#horizontalCategoryNav::-webkit-scrollbar { display: none; }
+#horizontalCategoryNav .menu-item-wrapper { flex-shrink: 0; }
+.nav-btn {
+  height: 2.25rem;
+  min-width: 0;
+  padding: 0 0.9rem;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(10px);
+}
+.custom-wallpaper .nav-btn.inactive { background-color: rgba(255, 255, 255, 0.55); }
+.nav-btn.inactive:hover { background-color: rgba(255, 255, 255, 0.8); transform: translateY(-1px); }
+.nav-btn.active {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+}
+.nav-count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.18rem 0.42rem;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.10);
+  color: inherit;
+  opacity: 0.85;
+}
+.nav-btn.active .nav-count { background: rgba(255, 255, 255, 0.28); }
