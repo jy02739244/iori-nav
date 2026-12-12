@@ -529,7 +529,7 @@ html.dark .site-card.style-3 .site-title {
   display: none !important;
 }
 
-.home-live-preview[data-device="mobile"] .live-preview-title-block h1 {
+.home-live-preview[data-device="mobile"] .live-preview-logo h1 {
   font-size: 1.6rem;
 }
 

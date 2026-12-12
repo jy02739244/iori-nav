@@ -46,6 +46,7 @@
     return {
       previewDevice: isMobilePreview ? 'mobile' : 'desktop',
       siteName: shared.getPreviewInputValueOrDefault(refs.homeSiteNameInput, current.home_site_name, '灰色轨迹'),
+      logoUrl: shared.normalizePreviewUrl(shared.getPreviewInputValue(refs.homeLogoUrlInput, current.home_logo_url || '')),
       siteDescription: shared.getPreviewInputValueOrDefault(refs.homeSiteDescriptionInput, current.home_site_description, '一个优雅、快速、易于部署的书签收藏与分享平台'),
       hitokotoCustom: shared.getPreviewInputValue(refs.homeHitokotoCustomInput, current.home_hitokoto_custom || ''),
       hideTitle: !!refs.hideTitleSwitch?.checked,
@@ -290,10 +291,18 @@
 
     if (panelTitle) panelTitle.textContent = settings.siteName;
     if (sidebarTitle) sidebarTitle.textContent = '分类导航';
+    const logo = root.querySelector('[data-preview-role="siteLogo"]');
+    const logoImg = root.querySelector('[data-preview-role="siteLogoImg"]');
+    if (logo) logo.style.display = settings.hideTitle ? 'none' : '';
+    if (logoImg) {
+      logoImg.hidden = !settings.logoUrl;
+      if (settings.logoUrl && logoImg.getAttribute('src') !== settings.logoUrl) logoImg.src = settings.logoUrl;
+      logoImg.alt = settings.siteName;
+    }
     if (title) {
       title.textContent = settings.siteName;
-      title.style.display = settings.hideTitle ? 'none' : '';
-      shared.applyTextStyle(title, settings.titleFont, settings.titleSize, settings.titleColor);
+      title.style.display = settings.logoUrl ? 'none' : '';
+      shared.applyTextStyle(title, settings.titleFont, '', settings.titleColor);
     }
     if (description) {
       description.textContent = settings.siteDescription;

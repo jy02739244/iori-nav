@@ -17,14 +17,14 @@
   <meta name="twitter:description" content="{{SITE_DESCRIPTION}}">
   <meta name="twitter:image" content="{{OG_IMAGE_URL}}">
   <link rel="icon" href="/favicon.svg?v=148aafdf" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css?v=369ca49b">
+  <link rel="stylesheet" href="/css/style.css?v=5470dcd7">
   <script>
     // Init Theme ASAP to prevent FOUC
     if (localStorage.getItem('theme') === 'dark') {
       document.documentElement.classList.add('dark');
     }
   </script>
-  <link rel="stylesheet" href="/css/tailwind.min.css?v=9b5cd316">
+  <link rel="stylesheet" href="/css/tailwind.min.css?v=198680ce">
 </head>
 <body class="bg-secondary-50 font-sans text-gray-800">
   <!-- SVG sprite: 高频复用图标在此定义一次，卡片等处通过 <use href="#icon-xxx"/> 引用 -->
@@ -47,7 +47,10 @@
   <!-- 左上角操作区 (移动端导航按钮) -->
   {{LEFT_TOP_ACTION}}
 
-  <!-- 右上角操作区 (主题切换, 后台入口) -->
+  <!-- 左上角 Logo (站点名称或自定义 Logo 图片) -->
+  {{LEFT_TOP_LOGO}}
+
+  <!-- 右上角操作区 (GitHub, 主题切换, 后台入口) -->
   {{RIGHT_TOP_ACTION}}
   
   <div id="mobileOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 mobile-overlay lg:hidden"></div>

@@ -297,6 +297,7 @@
     const refs = shared.getRefs();
     const liveInputs = [
       refs.homeSiteNameInput,
+      refs.homeLogoUrlInput,
       refs.homeSiteDescriptionInput,
       refs.homeHitokotoCustomInput,
       refs.hideAdminSwitch,

@@ -4,12 +4,31 @@
   margin: 0 auto 2rem;
 }
 
-.live-preview-title-block h1 {
+.live-preview-logo {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  max-width: 45%;
+}
+
+.live-preview-logo img {
+  display: block;
+  height: 1.9rem;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.live-preview-logo h1 {
   color: #fff;
-  font-size: 2rem;
+  font-size: 1.15rem;
   font-weight: 800;
-  line-height: 1.15;
-  margin: 0 0 0.55rem;
+  line-height: 1.2;
+  margin: 0;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
 }
 
 .live-preview-title-block p {

@@ -248,6 +248,49 @@ header {
     transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
+/* 左上角 Logo：有图片链接显示图片，没有则显示站点名称文字 */
+.home-logo {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  max-width: min(45vw, 16rem);
+  text-decoration: none;
+}
+
+/* 左侧分类布局时左上角有侧边栏开关，Logo 右移避开 */
+.home-logo-offset {
+  left: 4.5rem;
+}
+
+@media (max-width: 549px) {
+  .home-logo {
+    left: 4.5rem;
+  }
+}
+
+.home-logo img {
+  display: block;
+  height: 2.5rem;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.35));
+}
+
+.home-logo-text {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 1px 2px 0 rgba(0, 90, 110, 0.28), 0 1px 8px rgba(0, 0, 0, 0.25);
+}
+
 .top-action-icon {
   display: inline-flex;
   align-items: center;

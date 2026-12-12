@@ -31,6 +31,7 @@ export const SETTINGS_SCHEMA = {
     home_stats_font: { default: '', type: 'string' },
     home_hitokoto_font: { default: '', type: 'string' },
     home_site_name: { default: '', type: 'string' },
+    home_logo_url: { default: '', type: 'string' },
     home_site_description: { default: '', type: 'string' },
     home_search_engine_enabled: { default: false, type: 'bool' },
     home_default_category: { default: '', type: 'string' },
@@ -111,6 +112,7 @@ const FONT_KEYS = new Set([
 ]);
 
 const URL_KEYS = new Set([
+    'home_logo_url',
     'home_custom_font_url',
     'layout_custom_wallpaper',
 ]);

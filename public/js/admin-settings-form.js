@@ -59,6 +59,7 @@
       homeStatsFontInput: document.getElementById('homeStatsFont'),
       homeHitokotoFontInput: document.getElementById('homeHitokotoFont'),
       homeSiteNameInput: document.getElementById('homeSiteName'),
+      homeLogoUrlInput: document.getElementById('homeLogoUrl'),
       homeSiteDescriptionInput: document.getElementById('homeSiteDescription'),
       homeHitokotoCustomInput: document.getElementById('homeHitokotoCustom'),
       homeDefaultCategorySelect: document.getElementById('homeDefaultCategory'),
@@ -254,6 +255,7 @@
     currentSettings.home_stats_font = refs.homeStatsFontInput?.value.trim() || '';
     currentSettings.home_hitokoto_font = refs.homeHitokotoFontInput?.value.trim() || '';
     currentSettings.home_site_name = refs.homeSiteNameInput?.value.trim() || '';
+    currentSettings.home_logo_url = refs.homeLogoUrlInput?.value.trim() || '';
     currentSettings.home_site_description = refs.homeSiteDescriptionInput?.value.trim() || '';
     currentSettings.home_hitokoto_custom = refs.homeHitokotoCustomInput?.value.trim() || '';
     currentSettings.home_default_category = refs.homeDefaultCategorySelect?.value || '';
@@ -419,6 +421,7 @@
     setValue(refs.homeStatsFontInput, currentSettings.home_stats_font || '');
     setValue(refs.homeHitokotoFontInput, currentSettings.home_hitokoto_font || '');
     setValue(refs.homeSiteNameInput, currentSettings.home_site_name || '');
+    setValue(refs.homeLogoUrlInput, currentSettings.home_logo_url || '');
     setValue(refs.homeSiteDescriptionInput, currentSettings.home_site_description || '');
     setValue(refs.homeHitokotoCustomInput, currentSettings.home_hitokoto_custom || '');
     setValue(refs.homeDefaultCategorySelect, currentSettings.home_default_category || '');

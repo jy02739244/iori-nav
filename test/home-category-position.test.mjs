@@ -185,6 +185,17 @@ test('home has no footer and github icon sits in top-right actions', async () =>
   assert.match(html, /class="top-action-icon github-action-icon"/);
 });
 
+test('site name renders as top-left text logo, image logo when url configured', async () => {
+  const textHtml = await renderHome();
+  const imageHtml = await renderHome([
+    { key: 'home_logo_url', value: 'https://example.com/logo.png' },
+  ]);
+
+  assert.match(textHtml, /class="home-logo home-logo-text/);
+  assert.doesNotMatch(textHtml, /home-logo[^>]*><img/);
+  assert.match(imageHtml, /class="home-logo"[^>]*><img src="https:\/\/example\.com\/logo\.png"/);
+});
+
 test('custom hitokoto content replaces the default quote', async () => {
   const defaultHtml = await renderHome();
   const configuredHtml = await renderHome([

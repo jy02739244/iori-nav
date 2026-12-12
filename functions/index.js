@@ -281,7 +281,9 @@ export async function onRequest(context) {
   // === 14. Header HTML ===
   const safeSiteName = escapeHTML(siteName);
   const safeSiteDesc = escapeHTML(siteDescription);
-  const horizontalTitleHtml = S.layout_hide_title ? '' : `<h1 class="text-3xl md:text-4xl font-bold tracking-tight mb-3 ${titleColorClass}" ${titleStyle}>${safeSiteName}</h1>`;
+  // 站点名称以 Logo 形式固定在左上角：填了 Logo 链接显示图片，没填显示文字
+  const logoUrl = typeof S.home_logo_url === 'string' ? S.home_logo_url.trim() : '';
+  const logoStyle = getStyleStr('', S.home_title_color, S.home_title_font);
   const horizontalSubtitleHtml = S.layout_hide_subtitle ? '' : `<p class="${subTextColorClass} opacity-90 text-sm md:text-base" ${subtitleStyle}>${safeSiteDesc}</p>`;
   // 时钟只输出空占位：首页 HTML 有 KV 缓存，时间必须由前端 JS 实时渲染，
   // 服务端写死的时间会被缓存成旧时间。占位预留高度，避免走字前布局跳动。
@@ -325,7 +327,7 @@ export async function onRequest(context) {
 
   const verticalHeaderContent = `
     <div class="max-w-4xl mx-auto text-center relative z-10 ${themeClass} py-8">
-      <div class="home-title-block mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
+      ${horizontalSubtitleHtml ? `<div class="home-title-block mb-8">${horizontalSubtitleHtml}</div>` : ''}
       ${clockHtml}
       <div class="home-search-shell relative max-w-xl mx-auto">
         ${searchEngineOptions}
@@ -339,7 +341,7 @@ export async function onRequest(context) {
   const horizontalHeaderContent = `
     <div class="max-w-5xl mx-auto text-center relative z-10 ${themeClass}">
       ${categoryPosition === 'top' ? `<div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div>` : ''}
-      <div class="home-title-block max-w-4xl mx-auto mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
+      ${horizontalSubtitleHtml ? `<div class="home-title-block max-w-4xl mx-auto mb-8">${horizontalSubtitleHtml}</div>` : ''}
       ${categoryPosition === 'above_search' ? `<div class="mb-8">${horizontalCategoryNavHtml}</div>` : ''}
       ${clockHtml}
       <div class="home-search-shell relative max-w-xl mx-auto ${categoryPosition === 'below_search' ? 'mb-8' : ''}">
@@ -384,6 +386,10 @@ export async function onRequest(context) {
       <div class="hidden min-[550px]:block">${horizontalHeaderContent}</div>`;
   }
 
+  const logoOffsetClass = isHorizontalCategoryLayout ? '' : ' home-logo-offset';
+  const logoHtml = S.layout_hide_title ? '' : (logoUrl
+    ? `<a href="/" class="home-logo${logoOffsetClass}" title="${safeSiteName}" aria-label="${safeSiteName}"><img src="${escapeHTML(logoUrl)}" alt="${safeSiteName}"></a>`
+    : `<a href="/" class="home-logo home-logo-text${logoOffsetClass} ${titleColorClass}" ${logoStyle}>${safeSiteName}</a>`);
   const githubIconHtml = `
     <a href="https://slink.661388.xyz/iori-nav" target="_blank" class="top-action-icon github-action-icon" title="GitHub" aria-label="GitHub">
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
@@ -559,6 +565,7 @@ export async function onRequest(context) {
     'CONTAINER_CLASS': containerClass,
     'HITOKOTO_CLASS': hitokotoClass,
     'LEFT_TOP_ACTION': leftTopActionHtml,
+    'LEFT_TOP_LOGO': logoHtml,
     'RIGHT_TOP_ACTION': topRightActionsHtml,
     'SITE_NAME': escapeHTML(siteName),
     'SITE_DESCRIPTION': escapeHTML(siteDescription),
