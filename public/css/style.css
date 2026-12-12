@@ -2347,7 +2347,7 @@ html.dark { --card-background-rgb: 31, 41, 55; }
 #app-scroll > .main-content > section::-webkit-scrollbar { display: none; }
 
 /* 分类标签美化：单行横滑、毛玻璃胶囊、数量小徽章 */
-#horizontalCategoryNav {
+#horizontalCategoryNav.is-single-line {
   flex-wrap: nowrap !important;
   overflow-x: auto !important;
   overflow-y: visible !important;
@@ -2425,3 +2425,10 @@ html.dark #horizontalCategoryNav .dropdown-menu {
 html.dark #horizontalCategoryNav .dropdown-item { color: #e5e7eb; }
 html.dark #horizontalCategoryNav .dropdown-item:hover,
 html.dark #horizontalCategoryNav .dropdown-item.active { background: rgba(59, 130, 246, 0.28); color: #93c5fd; }
+
+#horizontalCategoryNav.is-multi-line {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  justify-content: center;
+  row-gap: 0.5rem;
+}
