@@ -970,13 +970,6 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   100% { opacity: 1; transform: perspective(900px) rotateY(0deg); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .card-anim-enter {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
-  }
-}
 
 /* 搜索引擎切换选项 - 胶囊按钮样式 */
 .search-engine-option {

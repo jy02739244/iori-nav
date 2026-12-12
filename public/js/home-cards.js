@@ -86,7 +86,7 @@
     }
 
     function prefersReducedCardMotion() {
-      return reducedMotionQuery?.matches === true;
+      return false; // 用户已在后台明确选择动画，不再被系统减弱动效覆盖
     }
 
     function resolveCardAnimationName() {
