@@ -54,6 +54,7 @@
       hideHitokoto: !!refs.hideHitokotoSwitch?.checked,
       hideAdmin: !!refs.hideAdminSwitch?.checked,
       searchEngines: !!refs.searchEngineSwitch?.checked,
+      searchEngineColor: shared.getPreviewInputValue(refs.homeSearchEngineColorInput, current.home_search_engine_color || ''),
       categoryPosition: shared.normalizeCategoryPosition(
         shared.getRadioValue(refs.categoryPositionRadios, current.home_category_position || 'below_search'),
         current.layout_menu_layout
@@ -306,8 +307,8 @@
         // 选中态用 CSS 强调色，勿被书签标题色覆盖
         if (option.classList.contains('active')) {
           option.style.removeProperty('color');
-        } else if (settings.cardTitleColor) {
-          option.style.setProperty('color', settings.cardTitleColor, 'important');
+        } else if (settings.searchEngineColor || settings.cardTitleColor) {
+          option.style.setProperty('color', settings.searchEngineColor || settings.cardTitleColor, 'important');
         } else {
           option.style.removeProperty('color');
         }

@@ -274,6 +274,7 @@ export async function onRequest(context) {
         <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
         <label class="search-engine-option" data-engine="google"><span>Google</span></label>
         <label class="search-engine-option" data-engine="baidu"><span>Baidu</span></label>
+        <label class="search-engine-option" data-engine="bing"><span>Bing</span></label>
         <label class="search-engine-option" data-engine="github"><span>Github</span></label>
     </div>` : '';
 
@@ -482,6 +483,8 @@ export async function onRequest(context) {
     if (desktopCardTitleStyle) customCardCss += `@media (min-width: 768px) { .site-title, .site-card.style-3 .site-title { ${desktopCardTitleStyle} } }`;
     if (mobileCardTitleStyle) customCardCss += `@media (max-width: 767px) { .site-title, .site-card.style-3 .site-title { ${mobileCardTitleStyle} } }`;
   }
+  const searchEngineColor = sanitizeStyleColor(S.home_search_engine_color);
+  if (searchEngineColor) customCardCss += `body { --search-engine-text-color: ${searchEngineColor} !important; }`;
   if (desktopCardTitleColor) customCardCss += `@media (min-width: 768px) { body { --desktop-card-title-color: ${desktopCardTitleColor}; } }`;
   if (mobileCardTitleColor) customCardCss += `@media (max-width: 767px) { body { --mobile-card-title-color: ${mobileCardTitleColor}; } }`;
   if (desktopCardDescStyle || mobileCardDescStyle) {
