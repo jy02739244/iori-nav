@@ -258,9 +258,6 @@ export async function onRequest(context) {
   const submissionClass = submissionEnabled ? '' : '!hidden';
   const siteName = S.home_site_name || env.SITE_NAME || '灰色轨迹';
   const siteDescription = S.home_site_description || env.SITE_DESCRIPTION || '一个优雅、快速、易于部署的书签（网址）收藏与分享平台，完全基于 Cloudflare 全家桶构建';
-  const footerText = S.home_footer_text || env.FOOTER_TEXT || '曾梦想仗剑走天涯';
-  const titleStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
-  const subtitleStyle = getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font);
   const statsStyle = getStyleStr(S.home_stats_size, S.home_stats_color, S.home_stats_font);
   const hitokotoStyle = getStyleStr(S.home_hitokoto_size, S.home_hitokoto_color, S.home_hitokoto_font);
   const hitokotoContent = S.home_hide_hitokoto ? '' : '疏影横斜水清浅,暗香浮动月黄昏。';
@@ -280,8 +277,25 @@ export async function onRequest(context) {
   // === 14. Header HTML ===
   const safeSiteName = escapeHTML(siteName);
   const safeSiteDesc = escapeHTML(siteDescription);
-  const horizontalTitleHtml = S.layout_hide_title ? '' : `<h1 class="text-3xl md:text-4xl font-bold tracking-tight mb-3 ${titleColorClass}" ${titleStyle}>${safeSiteName}</h1>`;
-  const horizontalSubtitleHtml = S.layout_hide_subtitle ? '' : `<p class="${subTextColorClass} opacity-90 text-sm md:text-base" ${subtitleStyle}>${safeSiteDesc}</p>`;
+  // 站点名称以 Logo 形式固定在左上角：填了 Logo 链接显示图片，没填显示文字
+  const logoUrl = typeof S.home_logo_url === 'string' ? S.home_logo_url.trim() : '';
+  const logoStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
+  // 站点描述不再常驻标题下方：浏览器标题用它作后缀，首次打开以弹窗公告显示一次
+  const announcementHtml = S.layout_hide_subtitle ? '' : `
+  <div id="siteAnnouncement" class="site-announcement" hidden>
+    <div class="site-announcement-card" role="dialog" aria-modal="true" aria-label="站点公告">
+      <div class="site-announcement-head">
+        <span class="site-announcement-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
+        <h2>站点公告</h2>
+      </div>
+      <div class="site-announcement-site">${safeSiteName}</div>
+      <p data-announcement-text ${getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font)}>${safeSiteDesc}</p>
+      <div class="site-announcement-actions">
+        <button type="button" id="announcementCloseBtn" class="site-announcement-btn">关闭</button>
+        <button type="button" id="announcementDismissBtn" class="site-announcement-btn primary">不再显示</button>
+      </div>
+    </div>
+  </div>`;
   // S.home_category_position 已由 parseSettings 归一化过（含 above_description → top 的遗留映射，
   // 以及缺失值按 layout_menu_layout 回填），这里直接使用，不再维护第二份同样的规则。
   const categoryPosition = S.home_category_position;
@@ -314,7 +328,6 @@ export async function onRequest(context) {
 
   const verticalHeaderContent = `
     <div class="max-w-4xl mx-auto text-center relative z-10 ${themeClass} py-8">
-      <div class="home-title-block mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
       <div class="home-search-shell relative max-w-xl mx-auto">
         ${searchEngineOptions}
         <div class="home-search-field relative">
@@ -327,7 +340,6 @@ export async function onRequest(context) {
   const horizontalHeaderContent = `
     <div class="max-w-5xl mx-auto text-center relative z-10 ${themeClass}">
       ${categoryPosition === 'top' ? `<div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div>` : ''}
-      <div class="home-title-block max-w-4xl mx-auto mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
       ${categoryPosition === 'above_search' ? `<div class="mb-8">${horizontalCategoryNavHtml}</div>` : ''}
       <div class="home-search-shell relative max-w-xl mx-auto ${categoryPosition === 'below_search' ? 'mb-8' : ''}">
         ${searchEngineOptions}
@@ -371,7 +383,15 @@ export async function onRequest(context) {
       <div class="hidden min-[550px]:block">${horizontalHeaderContent}</div>`;
   }
 
-  const topRightActionsHtml = `<div class="fixed top-4 right-4 z-50 flex items-center gap-3">${themeIconHtml}${adminIconHtml}</div>`;
+  const logoOffsetClass = isHorizontalCategoryLayout ? '' : ' home-logo-offset';
+  const logoHtml = S.layout_hide_title ? '' : (logoUrl
+    ? `<a href="/" class="home-logo${logoOffsetClass}" title="${safeSiteName}" aria-label="${safeSiteName}"><img src="${escapeHTML(logoUrl)}" alt="${safeSiteName}"></a>`
+    : `<a href="/" class="home-logo home-logo-text${logoOffsetClass} ${titleColorClass}" ${logoStyle}>${safeSiteName}</a>`);
+  const githubIconHtml = `
+    <a href="https://slink.661388.xyz/iori-nav" target="_blank" class="top-action-icon github-action-icon" title="GitHub" aria-label="GitHub">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+    </a>`;
+  const topRightActionsHtml = `<div class="fixed top-4 right-4 z-50 flex items-center gap-3">${githubIconHtml}${themeIconHtml}${adminIconHtml}</div>`;
   const leftTopActionHtml = `
     <div class="fixed top-4 left-4 z-50 ${mobileToggleVisibilityClass}">
       <button id="sidebarToggle" class="p-2 rounded-lg bg-white dark:bg-gray-800 shadow-md hover:bg-gray-100 dark:hover:bg-gray-700">
@@ -379,9 +399,6 @@ export async function onRequest(context) {
       </button>
     </div>`;
 
-  const footerClass = isCustomWallpaper
-    ? 'bg-transparent py-8 px-6 mt-12 border-none shadow-none'
-    : 'bg-white py-8 px-6 mt-12 border-t border-primary-100 dark:bg-gray-900 dark:border-gray-800';
   const hitokotoClass = (isCustomWallpaper ? 'text-black dark:text-gray-200' : 'text-gray-500 dark:text-gray-400') + ' ml-auto';
 
   // === 16. 模板注入 ===
@@ -542,15 +559,15 @@ export async function onRequest(context) {
     'HEADER_CONTENT': headerContent,
     'HEADER_CLASS': headerClass,
     'CONTAINER_CLASS': containerClass,
-    'FOOTER_CLASS': footerClass,
     'HITOKOTO_CLASS': hitokotoClass,
     'LEFT_TOP_ACTION': leftTopActionHtml,
+    'ANNOUNCEMENT_HTML': announcementHtml,
+    'LEFT_TOP_LOGO': logoHtml,
     'RIGHT_TOP_ACTION': topRightActionsHtml,
     'SITE_NAME': escapeHTML(siteName),
     'SITE_DESCRIPTION': escapeHTML(siteDescription),
     'CANONICAL_URL': escapeHTML(canonicalUrl),
     'OG_IMAGE_URL': escapeHTML(ogImageUrl),
-    'FOOTER_TEXT': escapeHTML(footerText),
     'CATALOG_EXISTS': catalogExists ? 'true' : 'false',
     'CATALOG_LINKS': catalogLinkMarkup,
     'SUBMISSION_CLASS': submissionClass,
@@ -565,7 +582,6 @@ export async function onRequest(context) {
     'HITOKOTO_CONTENT': hitokotoContent,
     'HITOKOTO_STYLE': hitokotoStyle,
     'SITES_GRID': sitesGridMarkup,
-    'CURRENT_YEAR': String(new Date().getFullYear()),
     'SIDEBAR_CLASS': sidebarClass,
     'MAIN_CLASS': mainClass,
     'SIDEBAR_TOGGLE_CLASS': sidebarToggleClass,

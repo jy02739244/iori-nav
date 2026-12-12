@@ -179,6 +179,31 @@
     });
   }
 
+  // 站点描述公告：首次打开弹窗显示一次，点「不再显示」后同内容不再弹出（描述改了会重新弹）
+  function initAnnouncement() {
+    const announcement = document.getElementById('siteAnnouncement');
+    if (!announcement) return;
+    const text = announcement.querySelector('[data-announcement-text]')?.textContent?.trim() || '';
+    if (!text) return;
+    const storageKey = 'iori-announcement-dismissed';
+    try {
+      if (localStorage.getItem(storageKey) === text) return;
+    } catch { /* localStorage 不可用时照常显示 */ }
+    announcement.hidden = false;
+    const close = () => { announcement.hidden = true; };
+    document.getElementById('announcementCloseBtn')?.addEventListener('click', close);
+    document.getElementById('announcementDismissBtn')?.addEventListener('click', () => {
+      try { localStorage.setItem(storageKey, text); } catch { /* 忽略 */ }
+      close();
+    });
+    announcement.addEventListener('click', (event) => {
+      if (event.target === announcement) close();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !announcement.hidden) close();
+    });
+  }
+
   Home.initCommonUi = function () {
     const sidebarController = initSidebar();
     Home.closeSidebarMenu = sidebarController.closeSidebarMenu;
@@ -187,6 +212,7 @@
     initCopyButtons();
     initBackToTop();
     initHitokoto();
+    initAnnouncement();
     initThemeToggle();
   };
 })();

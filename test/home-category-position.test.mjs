@@ -61,7 +61,6 @@ async function renderHome(settingsRows = [], envOverrides = {}, requestUrl = 'ht
       },
       SITE_NAME: 'Unit Site',
       SITE_DESCRIPTION: 'Unit Description',
-      FOOTER_TEXT: 'Unit Footer',
       ENABLE_PUBLIC_SUBMISSION: 'false',
       ...envOverrides,
     },
@@ -129,10 +128,10 @@ test('home category query ignores category names', async () => {
   assert.match(html, /全部收藏 · 1 个书签/);
 });
 
-test('home page does not render the retired GitHub shortcut icon', async () => {
+test('home page renders the GitHub icon in top-right actions without a hide switch', async () => {
   const html = await renderHome();
 
-  assert.equal(html.includes('title="GitHub"'), false);
+  assert.equal(html.includes('title="GitHub"'), true);
   assert.equal(html.includes('hideGithubSwitch'), false);
 });
 
@@ -178,16 +177,35 @@ test('home wallpaper blur depends only on intensity and defaults to off', async 
   }
 });
 
-test('home footer text can be configured from settings', async () => {
-  const defaultHtml = await renderHome();
-  const configuredHtml = await renderHome([
-    { key: 'home_footer_text', value: 'Custom Footer' },
-  ]);
-  const year = new Date().getFullYear();
+test('home has no footer and github icon sits in top-right actions', async () => {
+  const html = await renderHome();
 
-  assert.equal(defaultHtml.includes(`© ${year} Unit Footer`), true);
-  assert.equal(configuredHtml.includes(`© ${year} Custom Footer`), true);
-  assert.equal(configuredHtml.includes(`© ${year} Unit Footer`), false);
+  assert.doesNotMatch(html, /<footer/);
+  assert.doesNotMatch(html, /曾梦想仗剑走天涯/);
+  assert.match(html, /class="top-action-icon github-action-icon"/);
+});
+
+test('site name renders as top-left text logo, image logo when url configured', async () => {
+  const textHtml = await renderHome();
+  const imageHtml = await renderHome([
+    { key: 'home_logo_url', value: 'https://example.com/logo.png' },
+  ]);
+
+  assert.match(textHtml, /class="home-logo home-logo-text/);
+  assert.doesNotMatch(textHtml, /home-logo[^>]*><img/);
+  assert.match(imageHtml, /class="home-logo"[^>]*><img src="https:\/\/example\.com\/logo\.png"/);
+});
+
+test('site description is title suffix and announcement popup, not a subtitle line', async () => {
+  const html = await renderHome();
+  const hiddenHtml = await renderHome([
+    { key: 'layout_hide_subtitle', value: 'true' },
+  ]);
+
+  assert.match(html, /<title>[^<]* - Unit Description<\/title>/);
+  assert.match(html, /id="siteAnnouncement"/);
+  assert.match(html, /站点公告/);
+  assert.doesNotMatch(hiddenHtml, /id="siteAnnouncement"/);
 });
 
 test('home grid uses configured mobile card columns', async () => {
@@ -313,14 +331,11 @@ test('home category navigation can render above the search box', async () => {
   const html = await renderHome([
     { key: 'home_category_position', value: 'above_search' },
   ]);
-  const descriptionIndex = html.lastIndexOf('Unit Description');
   const navIndex = html.indexOf('id="horizontalCategoryNav"');
   const searchIndex = html.indexOf('id="headerSearchInput"');
 
-  assert.ok(descriptionIndex > -1);
   assert.ok(navIndex > -1);
   assert.ok(searchIndex > -1);
-  assert.ok(descriptionIndex < navIndex);
   assert.ok(navIndex < searchIndex);
   assert.equal(html.includes('horizontal-category-nav-shell is-top'), false);
 });

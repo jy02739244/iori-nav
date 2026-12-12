@@ -9,7 +9,7 @@
   display: none;
 }
 
-/* 粘性页脚：内容不足一屏时推到底部，内容较多时自然跟随文档流 */
+/* 主内容纵向 flex：内容不足一屏时撑满高度 */
 #app-scroll > .main-content {
   display: flex;
   flex-direction: column;
@@ -23,45 +23,11 @@
   flex-shrink: 0;
 }
 
-#app-scroll > .main-content > footer {
-  flex-shrink: 0;
-  margin-top: auto;
-  /* 与 eooce/Nav-Item 页脚字体一致：桌面 14px，移动端 0.7rem */
-  font-size: 14px;
-  /* 桌面风格一/二：黑色；桌面风格三在下方 media 中覆盖为白色 */
-  color: #111827;
+/* 页脚删除后内容区底部留白 */
+#app-scroll > .main-content > section {
+  padding-bottom: 4.5rem;
 }
 
-/* 仅继承字号，不锁死 color，避免盖掉 hover:text-primary-500 */
-#app-scroll > .main-content > footer a,
-#app-scroll > .main-content > footer p,
-#app-scroll > .main-content > footer span {
-  font-size: inherit;
-}
-
-#app-scroll > .main-content > footer .text-gray-300 {
-  color: rgba(17, 24, 39, 0.35);
-}
-
-@media (max-width: 768px) {
-  #app-scroll > .main-content > footer {
-    font-size: 0.7rem;
-  }
-}
-
-/* 手机端不区分卡片风格，页脚统一使用白色文字 */
-@media (max-width: 767px) {
-  #app-scroll > .main-content > footer,
-  #app-scroll > .main-content > footer a,
-  #app-scroll > .main-content > footer p,
-  #app-scroll > .main-content > footer span {
-    color: #ffffff !important;
-  }
-
-  #app-scroll > .main-content > footer .text-gray-300 {
-    color: rgba(255, 255, 255, 0.35) !important;
-  }
-}
 
 /* ========================================= */
 /*  Theme Switch Animation (View Transitions)*/
@@ -259,6 +225,50 @@ html.dark body.custom-wallpaper .sidebar {
 /* 4. 头部/容器深色化 */
 header {
     transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+/* 左上角 Logo：有图片链接显示图片，没有则显示站点名称文字 */
+.home-logo {
+  position: fixed;
+  top: 1.25rem;
+  /* 与正文容器（max-w-7xl + px-6）左边缘对齐，不贴视口边 */
+  left: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem));
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  max-width: min(45vw, 16rem);
+  text-decoration: none;
+}
+
+/* 左侧分类布局时左上角有侧边栏开关，Logo 右移避开 */
+.home-logo-offset {
+  left: max(4.5rem, calc((100vw - 80rem) / 2 + 1.5rem));
+}
+
+@media (max-width: 549px) {
+  .home-logo {
+    left: 4.5rem;
+  }
+}
+
+.home-logo img {
+  display: block;
+  height: 2.5rem;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.35));
+}
+
+.home-logo-text {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 1px 2px 0 rgba(0, 90, 110, 0.28), 0 1px 8px rgba(0, 0, 0, 0.25);
 }
 
 .top-action-icon {
@@ -1359,21 +1369,7 @@ body .search-engine-option.active {
     padding-right: 0.5rem;
   }
 
-  body.desktop-page-style3 footer,
-  body.desktop-page-style3 footer a,
-  body.desktop-page-style3 footer p {
-    color: #ffffff !important;
-  }
 
-  body.desktop-page-style3 footer {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-  }
-
-  body.desktop-page-style3 footer .text-gray-300 {
-    color: rgba(255, 255, 255, 0.35) !important;
-  }
 }
 
 /* 手机风格三：搜索/外部搜索引擎与桌面风格三对齐 */
@@ -1543,21 +1539,7 @@ body .search-engine-option.active {
     font-size: 0.875rem;
   }
 
-  body.mobile-page-style3 footer,
-  body.mobile-page-style3 footer a,
-  body.mobile-page-style3 footer p {
-    color: #ffffff !important;
-  }
 
-  body.mobile-page-style3 footer {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-  }
-
-  body.mobile-page-style3 footer .text-gray-300 {
-    color: rgba(255, 255, 255, 0.35) !important;
-  }
 }
 
 /* 风格三下拉分类（仅桌面水平分类）：参考 eooce/Nav-Item 透明毛玻璃 + 白字蓝高亮
@@ -2033,4 +2015,103 @@ html.dark { --card-background-rgb: 31, 41, 55; }
 #sitesGrid .site-card:not(.style-3) {
   border: 1px solid rgba(219, 234, 254, calc(var(--card-background-opacity, 1) * 0.6)) !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, calc(var(--card-background-opacity, 1) * 0.06)) !important;
+}
+
+/* 站点描述公告弹窗：首次打开显示一次，可选不再显示 */
+.site-announcement {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.site-announcement[hidden] {
+  display: none;
+}
+
+.site-announcement-card {
+  width: min(92vw, 24rem);
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: #ffffff;
+  color: #1f2937;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.dark .site-announcement-card {
+  background: #1f2937;
+  color: #f3f4f6;
+}
+
+.site-announcement-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.site-announcement-icon {
+  display: inline-flex;
+  width: 1.6rem;
+  height: 1.6rem;
+  color: #2563eb;
+}
+
+.site-announcement-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.site-announcement-card h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.site-announcement-site {
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid rgba(107, 114, 128, 0.25);
+  font-size: 0.85rem;
+  opacity: 0.65;
+}
+
+.site-announcement-card p {
+  margin: 0 0 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.site-announcement-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.site-announcement-btn {
+  padding: 0.5rem 1.4rem;
+  border: 1px solid rgba(107, 114, 128, 0.4);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.site-announcement-btn.primary {
+  border-color: transparent;
+  background: #2563eb;
+  color: #ffffff;
 }

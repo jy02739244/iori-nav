@@ -47,7 +47,7 @@
       previewDevice: isMobilePreview ? 'mobile' : 'desktop',
       siteName: shared.getPreviewInputValueOrDefault(refs.homeSiteNameInput, current.home_site_name, '灰色轨迹'),
       siteDescription: shared.getPreviewInputValueOrDefault(refs.homeSiteDescriptionInput, current.home_site_description, '一个优雅、快速、易于部署的书签收藏与分享平台'),
-      footerText: shared.getPreviewInputValueOrDefault(refs.homeFooterTextInput, current.home_footer_text, '曾梦想仗剑走天涯'),
+      logoUrl: shared.normalizePreviewUrl(shared.getPreviewInputValue(refs.homeLogoUrlInput, current.home_logo_url || '')),
       hideTitle: !!refs.hideTitleSwitch?.checked,
       hideSubtitle: !!refs.hideSubtitleSwitch?.checked,
       hideStats: !!refs.hideStatsSwitch?.checked,
@@ -246,7 +246,6 @@
     const sidebar = root.querySelector('[data-preview-role="sidebar"]');
     const panelTitle = document.getElementById('livePreviewPanelTitle');
     const title = root.querySelector('[data-preview-role="siteTitle"]');
-    const description = root.querySelector('[data-preview-role="siteDescription"]');
     const searchEngines = root.querySelector('[data-preview-role="searchEngines"]');
     const categoryNav = root.querySelector('[data-preview-role="categoryNav"]');
     const sidebarCategories = root.querySelector('[data-preview-role="sidebarCategories"]');
@@ -256,8 +255,6 @@
     const statsText = root.querySelector('[data-preview-role="statsText"]');
     const hitokotoText = root.querySelector('[data-preview-role="hitokotoText"]');
     const cardGrid = root.querySelector('[data-preview-role="cardGrid"]');
-    const footerYear = root.querySelector('[data-preview-role="footerYear"]');
-    const footerText = root.querySelector('[data-preview-role="footerText"]');
 
     root.classList.toggle('is-horizontal', isHorizontal);
     root.classList.toggle('has-wallpaper', !!settings.wallpaper);
@@ -289,15 +286,30 @@
 
     if (panelTitle) panelTitle.textContent = settings.siteName;
     if (sidebarTitle) sidebarTitle.textContent = '分类导航';
+    const logo = root.querySelector('[data-preview-role="siteLogo"]');
+    const logoImg = root.querySelector('[data-preview-role="siteLogoImg"]');
+    if (logo) logo.style.display = settings.hideTitle ? 'none' : '';
+    if (logoImg) {
+      logoImg.hidden = !settings.logoUrl;
+      if (settings.logoUrl && logoImg.getAttribute('src') !== settings.logoUrl) logoImg.src = settings.logoUrl;
+      if (!settings.logoUrl) logoImg.removeAttribute('src');
+      logoImg.alt = settings.siteName;
+    }
     if (title) {
       title.textContent = settings.siteName;
-      title.style.display = settings.hideTitle ? 'none' : '';
+      title.style.display = settings.logoUrl ? 'none' : '';
       shared.applyTextStyle(title, settings.titleFont, settings.titleSize, settings.titleColor);
     }
-    if (description) {
-      description.textContent = settings.siteDescription;
-      description.style.display = settings.hideSubtitle ? 'none' : '';
-      shared.applyTextStyle(description, settings.subtitleFont, settings.subtitleSize, settings.subtitleColor);
+    const announcement = root.querySelector('[data-preview-role="announcement"]');
+    if (announcement) {
+      if (settings.hideSubtitle) announcement.hidden = true;
+      const announcementSite = announcement.querySelector('[data-preview-role="announcementSite"]');
+      if (announcementSite) announcementSite.textContent = settings.siteName;
+      const announcementText = announcement.querySelector('[data-preview-role="announcementText"]');
+      if (announcementText) {
+        announcementText.textContent = settings.siteDescription;
+        shared.applyTextStyle(announcementText, settings.subtitleFont, settings.subtitleSize, settings.subtitleColor);
+      }
     }
 
     if (searchEngines) {
@@ -340,8 +352,6 @@
       hitokotoText.style.display = settings.hideHitokoto ? 'none' : '';
       shared.applyTextStyle(hitokotoText, settings.hitokotoFont, settings.hitokotoSize, settings.hitokotoColor);
     }
-    if (footerYear) footerYear.textContent = String(new Date().getFullYear());
-    if (footerText) footerText.textContent = settings.footerText;
 
     renderPreviewCards(cardGrid, settings, previewState);
     if (

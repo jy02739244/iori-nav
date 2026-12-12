@@ -9,14 +9,14 @@
   <link rel="stylesheet" href="/css/admin-layout.css?v=42e6c65a" />
   <link rel="stylesheet" href="/css/admin-forms.css?v=8c2336a2" />
   <link rel="stylesheet" href="/css/admin-card-options.css?v=55b9995c" />
-  <link rel="stylesheet" href="/css/admin-preview-shell.css?v=d888668e" />
-  <link rel="stylesheet" href="/css/admin-preview-controls.css?v=7fa6812c" />
-  <link rel="stylesheet" href="/css/admin-preview-cards.css?v=08294b07" />
+  <link rel="stylesheet" href="/css/admin-preview-shell.css?v=caadab4d" />
+  <link rel="stylesheet" href="/css/admin-preview-controls.css?v=7b2b1e85" />
+  <link rel="stylesheet" href="/css/admin-preview-cards.css?v=5b874eb1" />
   <link rel="stylesheet" href="/css/admin-settings-modal.css?v=aa21a839" />
   <link rel="stylesheet" href="/css/admin-card-preview.css?v=68e78915" />
   <link rel="stylesheet" href="/css/admin-feedback.css?v=15b4dada" />
   <link rel="stylesheet" href="/css/admin-dropdown.css?v=9efddb85" />
-  <link rel="stylesheet" href="/css/tailwind.min.css?v=5730ce2c">
+  <link rel="stylesheet" href="/css/tailwind.min.css?v=baa3da29">
   <link rel="stylesheet" href="/css/admin-graph.css?v=06182517" />
 </head>
 
@@ -523,6 +523,7 @@
             <div class="settings-preview-device-tabs" role="group" aria-label="预览尺寸">
               <button type="button" class="preview-device-btn active" data-preview-device="desktop">桌面</button>
               <button type="button" class="preview-device-btn" data-preview-device="mobile">移动</button>
+              <button type="button" class="preview-device-btn" id="previewAnnouncementBtn">公告预览</button>
             </div>
           </div>
 
@@ -549,6 +550,9 @@
               <main class="live-preview-page">
                 <header class="live-preview-hero" data-preview-role="hero">
                   <div class="live-preview-actions">
+                    <span class="live-action-icon live-action-github" title="GitHub">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+                    </span>
                     <span class="live-action-icon live-action-theme" title="切换主题">
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -564,9 +568,9 @@
                       </svg>
                     </span>
                   </div>
-                  <div class="live-preview-title-block">
+                  <div class="live-preview-logo" data-preview-role="siteLogo">
+                    <img data-preview-role="siteLogoImg" alt="" hidden>
                     <h1 data-preview-role="siteTitle">灰色轨迹</h1>
-                    <p data-preview-role="siteDescription">一个优雅、快速、易于部署的书签收藏与分享平台</p>
                   </div>
                   <div class="live-search-engines" data-preview-role="searchEngines">
                     <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
@@ -594,24 +598,21 @@
 
                 <section class="live-card-grid" data-preview-role="cardGrid"></section>
 
-                <footer class="live-preview-footer" data-preview-role="footer">
-                  <div class="live-preview-footer-inner">
-                    <span class="live-preview-footer-link">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round" aria-hidden="true">
-                        <path
-                          d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4">
-                        </path>
-                        <path d="M9 18c-4.51 2-5-2-7-2"></path>
-                      </svg>
-                      <span>Github</span>
-                    </span>
-                    <span class="live-preview-footer-separator">|</span>
-                    <p>© <span data-preview-role="footerYear">2026</span> <span data-preview-role="footerText">曾梦想仗剑走天涯</span></p>
-                  </div>
-                </footer>
               </main>
+              <div class="live-preview-announcement" data-preview-role="announcement" hidden>
+                <div class="live-preview-announcement-card">
+                  <div class="live-preview-announcement-head">
+                    <span class="live-preview-announcement-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
+                    <h2>站点公告</h2>
+                  </div>
+                  <div class="live-preview-announcement-site" data-preview-role="announcementSite"></div>
+                  <p data-preview-role="announcementText"></p>
+                  <div class="live-preview-announcement-actions">
+                    <button type="button" data-preview-role="announcementClose">关闭</button>
+                    <button type="button" class="primary" data-preview-role="announcementClose">不再显示</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -642,13 +643,13 @@
                   <input type="text" id="homeSiteName" placeholder="例如：我的导航" class="w-full text-sm p-2 border rounded">
                 </div>
                 <div>
-                  <label for="homeSiteDescription" class="text-xs text-gray-500 block mb-1">站点描述 (优先于环境变量)</label>
-                  <textarea id="homeSiteDescription" placeholder="请输入站点描述..." class="w-full text-sm p-2 border rounded"
-                    rows="2"></textarea>
+                  <label for="homeLogoUrl" class="text-xs text-gray-500 block mb-1">Logo 图片链接 (显示在左上角，留空则显示站点名称文字)</label>
+                  <input type="text" id="homeLogoUrl" placeholder="https://example.com/logo.png" class="w-full text-sm p-2 border rounded">
                 </div>
                 <div>
-                  <label for="homeFooterText" class="text-xs text-gray-500 block mb-1">页脚描述 (优先于环境变量)</label>
-                  <input type="text" id="homeFooterText" placeholder="例如：曾梦想仗剑走天涯" class="w-full text-sm p-2 border rounded">
+                  <label for="homeSiteDescription" class="text-xs text-gray-500 block mb-1">站点描述 (浏览器标题后缀 + 首次打开弹窗公告，优先于环境变量)</label>
+                  <textarea id="homeSiteDescription" placeholder="请输入站点描述..." class="w-full text-sm p-2 border rounded"
+                    rows="2"></textarea>
                 </div>
               </div>
             </div>
@@ -1795,15 +1796,15 @@
   <script src="/js/admin-bookmarks.js?v=050f96b1"></script>
   <script src="/js/admin-batch.js?v=db576dfe"></script>
   <script src="/js/wallpaper-defaults.js?v=b65f42d1"></script>
-  <script src="/js/admin-settings-defaults.js?v=224bf32b"></script>
-  <script src="/js/admin-settings-form.js?v=2ed1a7c6"></script>
+  <script src="/js/admin-settings-defaults.js?v=c5320d59"></script>
+  <script src="/js/admin-settings-form.js?v=aec77cec"></script>
   <script src="/js/admin-settings-core.js?v=789e4cff"></script>
   <script src="/js/admin-settings-preview-shared.js?v=3d0c2bf4"></script>
   <script src="/js/admin-settings-preview-data.js?v=3eddb596"></script>
   <script src="/js/admin-settings-preview-nav.js?v=bb83f239"></script>
   <script src="/js/admin-settings-preview-animation.js?v=caa22fec"></script>
-  <script src="/js/admin-settings-preview-render.js?v=8b569df6"></script>
-  <script src="/js/admin-settings-preview-controls.js?v=233833aa"></script>
+  <script src="/js/admin-settings-preview-render.js?v=9c6c74ba"></script>
+  <script src="/js/admin-settings-preview-controls.js?v=894ee04d"></script>
   <script src="/js/admin-settings-preview.js?v=909bf2a1"></script>
   <script src="/js/admin-settings-wallpaper.js?v=948f7d65"></script>
   <script src="/js/admin-settings-ai.js?v=e3dc6717"></script>
