@@ -2362,3 +2362,12 @@ html.dark { --card-background-rgb: 31, 41, 55; }
 #app-scroll > .main-content > header { padding-bottom: 0.25rem; }
 #app-scroll > .main-content > section { padding-top: 0.25rem; }
 #app-scroll > .main-content > section > div { padding-top: 0.25rem; }
+
+#app-scroll > .main-content > header .home-search-shell { margin-bottom: 0.75rem !important; }
+#app-scroll > .main-content > header { padding-top: 3.25rem; }
+@media (max-width: 640px) {
+  #app-scroll > .main-content > header { padding-top: 3.5rem; padding-bottom: 0; }
+  .home-clock { margin-bottom: 0.75rem; }
+  #app-scroll > .main-content > section { padding-top: 0; }
+  #app-scroll > .main-content > section > div { padding-top: 0; }
+}
