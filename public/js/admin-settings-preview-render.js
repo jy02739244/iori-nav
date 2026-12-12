@@ -219,7 +219,7 @@
 
     const orderMap = {
       top: { category: 1, title: 2, clock: 3, engines: 4, search: 5 },
-      above_search: { title: 1, category: 2, clock: 3, engines: 4, search: 5 },
+      above_search: { title: 1, clock: 2, category: 3, engines: 4, search: 5 },
       below_search: { title: 1, clock: 2, engines: 3, search: 4, category: 5 },
     };
     const order = orderMap[settings.categoryPosition] || orderMap.below_search;
