@@ -258,12 +258,13 @@ export async function onRequest(context) {
   const submissionClass = submissionEnabled ? '' : '!hidden';
   const siteName = S.home_site_name || env.SITE_NAME || '灰色轨迹';
   const siteDescription = S.home_site_description || env.SITE_DESCRIPTION || '一个优雅、快速、易于部署的书签（网址）收藏与分享平台，完全基于 Cloudflare 全家桶构建';
-  const footerText = S.home_footer_text || env.FOOTER_TEXT || '曾梦想仗剑走天涯';
   const titleStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
   const subtitleStyle = getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font);
   const statsStyle = getStyleStr(S.home_stats_size, S.home_stats_color, S.home_stats_font);
   const hitokotoStyle = getStyleStr(S.home_hitokoto_size, S.home_hitokoto_color, S.home_hitokoto_font);
-  const hitokotoContent = S.home_hide_hitokoto ? '' : '疏影横斜水清浅,暗香浮动月黄昏。';
+  // 自定义一言优先；留空时前端再去一言接口随机获取
+  const customHitokoto = typeof S.home_hitokoto_custom === 'string' ? S.home_hitokoto_custom.trim() : '';
+  const hitokotoContent = S.home_hide_hitokoto ? '' : (customHitokoto || '疏影横斜水清浅,暗香浮动月黄昏。');
   const shouldRenderStatsRow = !S.home_hide_stats;
   const statsRowPyClass = shouldRenderStatsRow ? 'my-8' : 'hidden';
   const statsRowHiddenClass = shouldRenderStatsRow ? '' : 'hidden';
@@ -383,7 +384,11 @@ export async function onRequest(context) {
       <div class="hidden min-[550px]:block">${horizontalHeaderContent}</div>`;
   }
 
-  const topRightActionsHtml = `<div class="fixed top-4 right-4 z-50 flex items-center gap-3">${themeIconHtml}${adminIconHtml}</div>`;
+  const githubIconHtml = `
+    <a href="https://slink.661388.xyz/iori-nav" target="_blank" class="top-action-icon github-action-icon" title="GitHub" aria-label="GitHub">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+    </a>`;
+  const topRightActionsHtml = `<div class="fixed top-4 right-4 z-50 flex items-center gap-3">${githubIconHtml}${themeIconHtml}${adminIconHtml}</div>`;
   const leftTopActionHtml = `
     <div class="fixed top-4 left-4 z-50 ${mobileToggleVisibilityClass}">
       <button id="sidebarToggle" class="p-2 rounded-lg bg-white dark:bg-gray-800 shadow-md hover:bg-gray-100 dark:hover:bg-gray-700">
@@ -391,9 +396,6 @@ export async function onRequest(context) {
       </button>
     </div>`;
 
-  const footerClass = isCustomWallpaper
-    ? 'bg-transparent py-8 px-6 mt-12 border-none shadow-none'
-    : 'bg-white py-8 px-6 mt-12 border-t border-primary-100 dark:bg-gray-900 dark:border-gray-800';
   // 一言在页面最下方压在壁纸上，有壁纸时用白字加阴影保证可读
   const hitokotoClass = isCustomWallpaper ? 'text-white' : 'text-gray-500 dark:text-gray-400';
 
@@ -555,7 +557,6 @@ export async function onRequest(context) {
     'HEADER_CONTENT': headerContent,
     'HEADER_CLASS': headerClass,
     'CONTAINER_CLASS': containerClass,
-    'FOOTER_CLASS': footerClass,
     'HITOKOTO_CLASS': hitokotoClass,
     'LEFT_TOP_ACTION': leftTopActionHtml,
     'RIGHT_TOP_ACTION': topRightActionsHtml,
@@ -563,7 +564,6 @@ export async function onRequest(context) {
     'SITE_DESCRIPTION': escapeHTML(siteDescription),
     'CANONICAL_URL': escapeHTML(canonicalUrl),
     'OG_IMAGE_URL': escapeHTML(ogImageUrl),
-    'FOOTER_TEXT': escapeHTML(footerText),
     'CATALOG_EXISTS': catalogExists ? 'true' : 'false',
     'CATALOG_LINKS': catalogLinkMarkup,
     'SUBMISSION_CLASS': submissionClass,
@@ -575,10 +575,10 @@ export async function onRequest(context) {
     'HITOKOTO_VISIBLE': S.home_hide_hitokoto ? 'hidden' : '',
     'STATS_ROW_PY_CLASS': statsRowPyClass,
     'STATS_ROW_HIDDEN': statsRowHiddenClass,
-    'HITOKOTO_CONTENT': hitokotoContent,
+    'HITOKOTO_CONTENT': escapeHTML(hitokotoContent),
+    'HITOKOTO_CUSTOM_ATTR': customHitokoto ? 'data-hitokoto-custom="1"' : '',
     'HITOKOTO_STYLE': hitokotoStyle,
     'SITES_GRID': sitesGridMarkup,
-    'CURRENT_YEAR': String(new Date().getFullYear()),
     'SIDEBAR_CLASS': sidebarClass,
     'MAIN_CLASS': mainClass,
     'SIDEBAR_TOGGLE_CLASS': sidebarToggleClass,

@@ -47,7 +47,7 @@
       previewDevice: isMobilePreview ? 'mobile' : 'desktop',
       siteName: shared.getPreviewInputValueOrDefault(refs.homeSiteNameInput, current.home_site_name, '灰色轨迹'),
       siteDescription: shared.getPreviewInputValueOrDefault(refs.homeSiteDescriptionInput, current.home_site_description, '一个优雅、快速、易于部署的书签收藏与分享平台'),
-      footerText: shared.getPreviewInputValueOrDefault(refs.homeFooterTextInput, current.home_footer_text, '曾梦想仗剑走天涯'),
+      hitokotoCustom: shared.getPreviewInputValue(refs.homeHitokotoCustomInput, current.home_hitokoto_custom || ''),
       hideTitle: !!refs.hideTitleSwitch?.checked,
       hideSubtitle: !!refs.hideSubtitleSwitch?.checked,
       hideStats: !!refs.hideStatsSwitch?.checked,
@@ -259,8 +259,6 @@
     const statsText = root.querySelector('[data-preview-role="statsText"]');
     const hitokotoText = root.querySelector('[data-preview-role="hitokotoText"]');
     const cardGrid = root.querySelector('[data-preview-role="cardGrid"]');
-    const footerYear = root.querySelector('[data-preview-role="footerYear"]');
-    const footerText = root.querySelector('[data-preview-role="footerText"]');
 
     root.classList.toggle('is-horizontal', isHorizontal);
     root.classList.toggle('has-wallpaper', !!settings.wallpaper);
@@ -357,11 +355,10 @@
       shared.applyTextStyle(statsText, settings.statsFont, settings.statsSize, settings.statsColor);
     }
     if (hitokotoText) {
+      hitokotoText.textContent = settings.hitokotoCustom?.trim() || '疏影横斜水清浅，暗香浮动月黄昏。';
       hitokotoText.style.display = settings.hideHitokoto ? 'none' : '';
       shared.applyTextStyle(hitokotoText, settings.hitokotoFont, settings.hitokotoSize, settings.hitokotoColor);
     }
-    if (footerYear) footerYear.textContent = String(new Date().getFullYear());
-    if (footerText) footerText.textContent = settings.footerText;
 
     renderPreviewCards(cardGrid, settings, previewState);
     if (

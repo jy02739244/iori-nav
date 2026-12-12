@@ -116,7 +116,7 @@ test.describe('首页 SSR', () => {
     expect(unknownApi.status()).toBe(404);
   });
 
-  test('渲染出书签网格且页脚有文案', async ({ page }) => {
+  test('渲染出书签网格且无页脚，GitHub 图标在右上角', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     // 本地 D1 可能是空库：有书签时渲染卡片，无书签时渲染空状态，两者都说明 SSR 正常
@@ -126,11 +126,8 @@ test.describe('首页 SSR', () => {
     const emptyState = grid.locator('.col-span-full');
     expect(await cards.count() + await emptyState.count()).toBeGreaterThan(0);
 
-    // 页脚文案可由 home_footer_text 设置或 FOOTER_TEXT 环境变量覆盖，只校验结构
-    const footer = page.locator('footer');
-    await expect(footer).toBeVisible();
-    await expect(footer).toContainText(/©\s*\d{4}/);
-    expect((await footer.innerText()).replace(/©\s*\d{4}/, '').trim().length).toBeGreaterThan(0);
+    await expect(page.locator('footer')).toHaveCount(0);
+    await expect(page.locator('.github-action-icon')).toBeVisible();
   });
 
   test('样式表正常加载（防止静态资源服务挂掉）', async ({ page, baseURL }) => {

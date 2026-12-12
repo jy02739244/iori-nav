@@ -117,6 +117,8 @@
   function initHitokoto() {
     const hitokotoContainer = document.querySelector('#hitokoto')?.parentElement;
     if (!hitokotoContainer || hitokotoContainer.classList.contains('hidden')) return;
+    // 后台填了自定义一言内容时直接用它，不再请求一言接口
+    if (hitokotoContainer.dataset.hitokotoCustom) return;
 
     // 一言只是装饰内容，请求失败时直接隐藏底部一言条，不打断页面
     const hideHitokoto = () => {

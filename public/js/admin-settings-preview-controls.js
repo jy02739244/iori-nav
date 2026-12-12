@@ -298,7 +298,7 @@
     const liveInputs = [
       refs.homeSiteNameInput,
       refs.homeSiteDescriptionInput,
-      refs.homeFooterTextInput,
+      refs.homeHitokotoCustomInput,
       refs.hideAdminSwitch,
       refs.searchEngineSwitch,
       refs.hideTitleSwitch,

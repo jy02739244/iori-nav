@@ -36,7 +36,7 @@
   text-shadow: 1px 2px 0 rgba(0, 90, 110, 0.25), 0 1px 8px rgba(0, 0, 0, 0.18);
 }
 
-/* 粘性页脚：内容不足一屏时推到底部，内容较多时自然跟随文档流 */
+/* 主内容纵向 flex：内容不足一屏时撑满高度 */
 #app-scroll > .main-content {
   display: flex;
   flex-direction: column;
@@ -48,46 +48,6 @@
 #app-scroll > .main-content > section {
   width: 100%;
   flex-shrink: 0;
-}
-
-#app-scroll > .main-content > footer {
-  flex-shrink: 0;
-  margin-top: auto;
-  /* 与 eooce/Nav-Item 页脚字体一致：桌面 14px，移动端 0.7rem */
-  font-size: 14px;
-  /* 桌面风格一/二：黑色；桌面风格三在下方 media 中覆盖为白色 */
-  color: #111827;
-}
-
-/* 仅继承字号，不锁死 color，避免盖掉 hover:text-primary-500 */
-#app-scroll > .main-content > footer a,
-#app-scroll > .main-content > footer p,
-#app-scroll > .main-content > footer span {
-  font-size: inherit;
-}
-
-#app-scroll > .main-content > footer .text-gray-300 {
-  color: rgba(17, 24, 39, 0.35);
-}
-
-@media (max-width: 768px) {
-  #app-scroll > .main-content > footer {
-    font-size: 0.7rem;
-  }
-}
-
-/* 手机端不区分卡片风格，页脚统一使用白色文字 */
-@media (max-width: 767px) {
-  #app-scroll > .main-content > footer,
-  #app-scroll > .main-content > footer a,
-  #app-scroll > .main-content > footer p,
-  #app-scroll > .main-content > footer span {
-    color: #ffffff !important;
-  }
-
-  #app-scroll > .main-content > footer .text-gray-300 {
-    color: rgba(255, 255, 255, 0.35) !important;
-  }
 }
 
 /* ========================================= */
@@ -462,7 +422,6 @@ body:not(.app-ready) #sidebar a[href="?catalog=all"] {
 #horizontalMoreWrapper {
   overflow: visible !important;
 }
-
 
 #horizontalCategoryNav.is-multi-line {
   flex-wrap: wrap;
@@ -1385,22 +1344,6 @@ body .search-engine-option.active {
     padding-left: 0.5rem;
     padding-right: 0.5rem;
   }
-
-  body.desktop-page-style3 footer,
-  body.desktop-page-style3 footer a,
-  body.desktop-page-style3 footer p {
-    color: #ffffff !important;
-  }
-
-  body.desktop-page-style3 footer {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-  }
-
-  body.desktop-page-style3 footer .text-gray-300 {
-    color: rgba(255, 255, 255, 0.35) !important;
-  }
 }
 
 /* 手机风格三：搜索/外部搜索引擎与桌面风格三对齐 */
@@ -1568,22 +1511,6 @@ body .search-engine-option.active {
   body.mobile-page-style3 .home-stats-row h2 {
     color: rgba(255, 255, 255, 0.78) !important;
     font-size: 0.875rem;
-  }
-
-  body.mobile-page-style3 footer,
-  body.mobile-page-style3 footer a,
-  body.mobile-page-style3 footer p {
-    color: #ffffff !important;
-  }
-
-  body.mobile-page-style3 footer {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-  }
-
-  body.mobile-page-style3 footer .text-gray-300 {
-    color: rgba(255, 255, 255, 0.35) !important;
   }
 }
 
@@ -1905,6 +1832,11 @@ html:not(.dark) .dropdown-item:hover {
 html:not(.dark) .dropdown-item.active {
     color: #1d4ed8 !important;
 }
+/* 内容底部留出空间，避免滚到底时被一言条遮住 */
+#app-scroll > .main-content > section {
+  padding-bottom: 4.5rem;
+}
+
 /* 一言固定在页面最下方居中，悬停浮现「打开屏保」气泡 */
 .home-hitokoto-bar {
   position: fixed;
@@ -1940,11 +1872,6 @@ html:not(.dark) .dropdown-item.active {
 
 #hitokoto-parent.hidden {
   display: none;
-}
-
-/* 页脚底部留出空间，避免滚到底时被一言条遮住 */
-#app-scroll > .main-content > footer {
-  padding-bottom: 4rem;
 }
 
 .home-screensaver-open {

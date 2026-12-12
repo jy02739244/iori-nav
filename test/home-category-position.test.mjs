@@ -61,7 +61,6 @@ async function renderHome(settingsRows = [], envOverrides = {}, requestUrl = 'ht
       },
       SITE_NAME: 'Unit Site',
       SITE_DESCRIPTION: 'Unit Description',
-      FOOTER_TEXT: 'Unit Footer',
       ENABLE_PUBLIC_SUBMISSION: 'false',
       ...envOverrides,
     },
@@ -129,10 +128,10 @@ test('home category query ignores category names', async () => {
   assert.match(html, /全部收藏 · 1 个书签/);
 });
 
-test('home page does not render the retired GitHub shortcut icon', async () => {
+test('home page renders the GitHub icon in top-right actions without a hide switch', async () => {
   const html = await renderHome();
 
-  assert.equal(html.includes('title="GitHub"'), false);
+  assert.equal(html.includes('title="GitHub"'), true);
   assert.equal(html.includes('hideGithubSwitch'), false);
 });
 
@@ -178,16 +177,24 @@ test('home wallpaper blur depends only on intensity and defaults to off', async 
   }
 });
 
-test('home footer text can be configured from settings', async () => {
+test('home has no footer and github icon sits in top-right actions', async () => {
+  const html = await renderHome();
+
+  assert.doesNotMatch(html, /<footer/);
+  assert.doesNotMatch(html, /曾梦想仗剑走天涯/);
+  assert.match(html, /class="top-action-icon github-action-icon"/);
+});
+
+test('custom hitokoto content replaces the default quote', async () => {
   const defaultHtml = await renderHome();
   const configuredHtml = await renderHome([
-    { key: 'home_footer_text', value: 'Custom Footer' },
+    { key: 'home_hitokoto_custom', value: '自定义的一句话' },
   ]);
-  const year = new Date().getFullYear();
 
-  assert.equal(defaultHtml.includes(`© ${year} Unit Footer`), true);
-  assert.equal(configuredHtml.includes(`© ${year} Custom Footer`), true);
-  assert.equal(configuredHtml.includes(`© ${year} Unit Footer`), false);
+  assert.equal(defaultHtml.includes('疏影横斜水清浅'), true);
+  assert.doesNotMatch(defaultHtml, /data-hitokoto-custom/);
+  assert.equal(configuredHtml.includes('自定义的一句话'), true);
+  assert.match(configuredHtml, /data-hitokoto-custom="1"/);
 });
 
 test('home grid uses configured mobile card columns', async () => {
