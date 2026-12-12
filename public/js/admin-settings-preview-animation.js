@@ -9,7 +9,7 @@
  const REDUCED_MOTION_QUERY = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
  function prefersReducedMotion() {
-    return REDUCED_MOTION_QUERY?.matches === true;
+    return false; // 预览始终播放动画
   }
 
  function getLegacyPreviewCard() {
