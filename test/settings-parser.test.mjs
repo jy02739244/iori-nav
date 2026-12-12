@@ -13,6 +13,8 @@ test('parseSettings applies documented defaults', () => {
   assert.equal(settings.layout_card_animation, 'radial');
   assert.equal(settings.layout_hide_desc, false);
   assert.equal(settings.layout_bg_blur_intensity, '0');
+  assert.equal(settings.layout_custom_wallpaper_mobile, '');
+  assert.equal(settings.layout_bg_blur_intensity_mobile, '');
   assert.equal(settings.mobile_layout_grid_cols, '3');
   assert.equal(settings.mobile_layout_card_animation, 'radial');
   assert.equal(settings.mobile_layout_hide_desc, true);
@@ -88,6 +90,8 @@ test('getSettingsKeys matches parseable setting fields', () => {
   const keys = getSettingsKeys();
 
   assert.ok(keys.includes('layout_custom_wallpaper'));
+  assert.ok(keys.includes('layout_custom_wallpaper_mobile'));
+  assert.ok(keys.includes('layout_bg_blur_intensity_mobile'));
   assert.ok(keys.includes('home_default_category'));
   assert.ok(keys.includes('home_footer_text'));
   assert.ok(keys.includes('layout_card_animation'));
@@ -152,4 +156,11 @@ test('normalizeSettingValueForStorage validates style and enum settings', () => 
   assert.deepEqual(normalizeSettingValueForStorage('home_footer_text', '自定义页脚'), { ok: true, value: '自定义页脚' });
   assert.equal(normalizeSettingValueForStorage('home_category_flow', 'wrap').ok, false);
   assert.equal(normalizeSettingValueForStorage('layout_custom_wallpaper', 'javascript:alert(1)').ok, false);
+  assert.equal(normalizeSettingValueForStorage('layout_custom_wallpaper_mobile', 'javascript:alert(1)').ok, false);
+  assert.deepEqual(normalizeSettingValueForStorage('layout_custom_wallpaper_mobile', 'https://example.com/mobile.jpg'), { ok: true, value: 'https://example.com/mobile.jpg' });
+  // 手机虚化留空 = 跟随电脑，不能归一成明确关闭的 0
+  assert.deepEqual(normalizeSettingValueForStorage('layout_bg_blur_intensity_mobile', ''), { ok: true, value: '' });
+  assert.deepEqual(normalizeSettingValueForStorage('layout_bg_blur_intensity_mobile', '0'), { ok: true, value: '0' });
+  assert.deepEqual(normalizeSettingValueForStorage('layout_bg_blur_intensity_mobile', '25'), { ok: true, value: '25' });
+  assert.equal(normalizeSettingValueForStorage('layout_bg_blur_intensity_mobile', '51').ok, false);
 });

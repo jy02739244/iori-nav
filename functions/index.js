@@ -274,7 +274,6 @@ export async function onRequest(context) {
         <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
         <label class="search-engine-option" data-engine="google"><span>Google</span></label>
         <label class="search-engine-option" data-engine="baidu"><span>Baidu</span></label>
-        <label class="search-engine-option" data-engine="bing"><span>Bing</span></label>
         <label class="search-engine-option" data-engine="github"><span>Github</span></label>
     </div>` : '';
 
@@ -398,12 +397,20 @@ export async function onRequest(context) {
 
   // 背景层 HTML
   const safeWallpaperUrl = sanitizeUrl(resolvedWallpaperUrl);
+  const safeMobileWallpaperUrl = sanitizeUrl(S.layout_custom_wallpaper_mobile || '');
   const defaultBgColor = '#fdf8f3';
   let bgLayerHtml = '';
   if (safeWallpaperUrl) {
     const bgBlurIntensity = Number(S.layout_bg_blur_intensity) || 0;
+    const bgBlurMobileRaw = S.layout_bg_blur_intensity_mobile;
+    const bgBlurMobile = bgBlurMobileRaw === '' || bgBlurMobileRaw == null ? bgBlurIntensity : Number(bgBlurMobileRaw) || 0;
     const blurStyle = bgBlurIntensity > 0 ? `filter: blur(${bgBlurIntensity}px); transform: scale(1.02);` : '';
-    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="width: 100%; height: 100%; object-fit: cover; ${blurStyle}" /></div>`;
+    const mobileBlurCss = `<style>@media (max-width: 767px) { #fixed-background img { filter: ${bgBlurMobile > 0 ? `blur(${bgBlurMobile}px)` : 'none'}; transform: ${bgBlurMobile > 0 ? 'scale(1.02)' : 'none'}; } }</style>`;
+    const imgStyle = `width: 100%; height: 100%; object-fit: cover; ${blurStyle}`;
+    const pictureHtml = safeMobileWallpaperUrl
+      ? `<picture><source media="(max-width: 767px)" srcset="${safeMobileWallpaperUrl}"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" /></picture>`
+      : `<img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" />`;
+    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;">${pictureHtml}</div>${mobileBlurCss}`;
   } else {
     bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; background-color: ${defaultBgColor};"></div>`;
   }
@@ -483,8 +490,6 @@ export async function onRequest(context) {
     if (desktopCardTitleStyle) customCardCss += `@media (min-width: 768px) { .site-title, .site-card.style-3 .site-title { ${desktopCardTitleStyle} } }`;
     if (mobileCardTitleStyle) customCardCss += `@media (max-width: 767px) { .site-title, .site-card.style-3 .site-title { ${mobileCardTitleStyle} } }`;
   }
-  const searchEngineColor = sanitizeStyleColor(S.home_search_engine_color);
-  if (searchEngineColor) customCardCss += `body { --search-engine-text-color: ${searchEngineColor} !important; }`;
   if (desktopCardTitleColor) customCardCss += `@media (min-width: 768px) { body { --desktop-card-title-color: ${desktopCardTitleColor}; } }`;
   if (mobileCardTitleColor) customCardCss += `@media (max-width: 767px) { body { --mobile-card-title-color: ${mobileCardTitleColor}; } }`;
   if (desktopCardDescStyle || mobileCardDescStyle) {

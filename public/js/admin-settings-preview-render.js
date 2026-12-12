@@ -54,7 +54,6 @@
       hideHitokoto: !!refs.hideHitokotoSwitch?.checked,
       hideAdmin: !!refs.hideAdminSwitch?.checked,
       searchEngines: !!refs.searchEngineSwitch?.checked,
-      searchEngineColor: shared.getPreviewInputValue(refs.homeSearchEngineColorInput, current.home_search_engine_color || ''),
       categoryPosition: shared.normalizeCategoryPosition(
         shared.getRadioValue(refs.categoryPositionRadios, current.home_category_position || 'below_search'),
         current.layout_menu_layout
@@ -63,6 +62,8 @@
       defaultCategory: shared.getPreviewInputValue(refs.homeDefaultCategorySelect, current.home_default_category || ''),
       ...cardSettings,
       wallpaper: (() => {
+        const mobileCustom = shared.normalizePreviewUrl(shared.getPreviewInputValue(refs.customWallpaperMobileInput, current.layout_custom_wallpaper_mobile || ''));
+        if (isMobilePreview && mobileCustom) return mobileCustom;
         const custom = shared.normalizePreviewUrl(shared.getPreviewInputValue(refs.customWallpaperInput, current.layout_custom_wallpaper || ''));
         if (custom) return custom;
         // 壁纸按桌面卡片风格取默认值（唯一数据源：wallpaper-defaults）
@@ -73,7 +74,9 @@
           || window.IoriWallpaperDefaults?.resolveWallpaperUrl?.('', style)
           || '';
       })(),
-      bgBlurIntensity: shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityRange, current.layout_bg_blur_intensity, '0'),
+      bgBlurIntensity: isMobilePreview
+        ? shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityMobileRange, current.layout_bg_blur_intensity_mobile === '' || current.layout_bg_blur_intensity_mobile == null ? current.layout_bg_blur_intensity : current.layout_bg_blur_intensity_mobile, '0')
+        : shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityRange, current.layout_bg_blur_intensity, '0'),
       titleFont: shared.getPreviewInputValue(refs.homeTitleFontInput, current.home_title_font || ''),
       titleSize: shared.getPreviewInputValue(refs.homeTitleSizeInput, current.home_title_size || ''),
       titleColor: shared.getPreviewInputValue(refs.homeTitleColorInput, current.home_title_color || ''),
@@ -307,8 +310,8 @@
         // 选中态用 CSS 强调色，勿被书签标题色覆盖
         if (option.classList.contains('active')) {
           option.style.removeProperty('color');
-        } else if (settings.searchEngineColor || settings.cardTitleColor) {
-          option.style.setProperty('color', settings.searchEngineColor || settings.cardTitleColor, 'important');
+        } else if (settings.cardTitleColor) {
+          option.style.setProperty('color', settings.cardTitleColor, 'important');
         } else {
           option.style.removeProperty('color');
         }

@@ -32,8 +32,11 @@
       categoryPositionRadios: document.getElementsByName('categoryPosition'),
       categoryFlowRadios: document.getElementsByName('categoryFlow'),
       customWallpaperInput: document.getElementById('customWallpaperInput'),
+      customWallpaperMobileInput: document.getElementById('customWallpaperMobileInput'),
       bgBlurIntensityRange: document.getElementById('bgBlurIntensity'),
       bgBlurIntensityValue: document.getElementById('bgBlurIntensityValue'),
+      bgBlurIntensityMobileRange: document.getElementById('bgBlurIntensityMobile'),
+      bgBlurIntensityMobileValue: document.getElementById('bgBlurIntensityMobileValue'),
       bingCountrySelect: document.getElementById('bingCountry'),
       onlineWallpapersDiv: document.getElementById('onlineWallpapers'),
       category360Select: document.getElementById('category360'),
@@ -63,8 +66,6 @@
       homeDefaultCategorySelect: document.getElementById('homeDefaultCategory'),
       homeRememberLastCategorySwitch: document.getElementById('homeRememberLastCategorySwitch'),
       searchEngineSwitch: document.getElementById('searchEngineSwitch'),
-      homeSearchEngineColorInput: document.getElementById('homeSearchEngineColor'),
-      homeSearchEngineColorPicker: document.getElementById('homeSearchEngineColorPicker'),
       cardRadiusInput: document.getElementById('cardRadius'),
       cardRadiusValue: document.getElementById('cardRadiusValue'),
       cardTitleFontInput: document.getElementById('cardTitleFont'),
@@ -259,9 +260,10 @@
     currentSettings.home_default_category = refs.homeDefaultCategorySelect?.value || '';
     currentSettings.home_remember_last_category = !!refs.homeRememberLastCategorySwitch?.checked;
     currentSettings.home_search_engine_enabled = !!refs.searchEngineSwitch?.checked;
-    currentSettings.home_search_engine_color = refs.homeSearchEngineColorInput?.value.trim() || '';
     currentSettings.layout_custom_wallpaper = refs.customWallpaperInput?.value.trim() || '';
+    currentSettings.layout_custom_wallpaper_mobile = refs.customWallpaperMobileInput?.value.trim() || '';
     currentSettings.layout_bg_blur_intensity = refs.bgBlurIntensityRange?.value || '0';
+    currentSettings.layout_bg_blur_intensity_mobile = refs.bgBlurIntensityMobileRange?.value ?? '';
     currentSettings.bing_country = refs.bingCountrySelect?.value || '';
     currentSettings.wallpaper_cid_360 = refs.category360Select?.value || '36';
 
@@ -424,8 +426,8 @@
     setValue(refs.homeDefaultCategorySelect, currentSettings.home_default_category || '');
     setChecked(refs.homeRememberLastCategorySwitch, currentSettings.home_remember_last_category);
     setChecked(refs.searchEngineSwitch, currentSettings.home_search_engine_enabled);
-    setColorInputs(refs.homeSearchEngineColorInput, refs.homeSearchEngineColorPicker, currentSettings.home_search_engine_color || '');
     setValue(refs.customWallpaperInput, currentSettings.layout_custom_wallpaper || '');
+    setValue(refs.customWallpaperMobileInput, currentSettings.layout_custom_wallpaper_mobile || '');
     if (refs.customWallpaperInput && !String(currentSettings.layout_custom_wallpaper || '').trim()) {
       const style = currentSettings.layout_card_style || 'style1';
       refs.customWallpaperInput.placeholder = ns.wallpaper?.getStyleDefaultWallpaper?.(style)
@@ -433,6 +435,7 @@
         || 'https://example.com/wallpaper.jpg';
     }
     setRangeValue(refs.bgBlurIntensityRange, refs.bgBlurIntensityValue, currentSettings.layout_bg_blur_intensity || '0');
+    setRangeValue(refs.bgBlurIntensityMobileRange, refs.bgBlurIntensityMobileValue, currentSettings.layout_bg_blur_intensity_mobile === '' || currentSettings.layout_bg_blur_intensity_mobile == null ? (currentSettings.layout_bg_blur_intensity || '0') : currentSettings.layout_bg_blur_intensity_mobile);
     setValue(refs.bingCountrySelect, currentSettings.bing_country || '');
     setRadioValue(refs.gridColsRadios, currentSettings.layout_grid_cols);
     const categoryPosition = normalizeCategoryPosition(
@@ -464,10 +467,6 @@
     setColorInputs(refs.mobileCardTitleColorInput, refs.mobileCardTitleColorPicker, currentSettings.mobile_card_title_color || '');
     setValue(refs.mobileCardDescFontInput, currentSettings.mobile_card_desc_font || '');
     setValue(refs.mobileCardDescSizeInput, currentSettings.mobile_card_desc_size || '11');
-    document.querySelectorAll('input[type="range"][id$="Size"]').forEach((input) => {
-      const label = document.getElementById(`${input.id}Value`);
-      if (label) label.textContent = input.value;
-    });
     setColorInputs(refs.mobileCardDescColorInput, refs.mobileCardDescColorPicker, currentSettings.mobile_card_desc_color || '');
 
     [

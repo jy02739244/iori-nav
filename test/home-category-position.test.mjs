@@ -178,6 +178,33 @@ test('home wallpaper blur depends only on intensity and defaults to off', async 
   }
 });
 
+test('home uses separate mobile wallpaper and blur when configured', async () => {
+  const html = await renderHome([
+    { key: 'layout_custom_wallpaper', value: 'https://example.com/desktop.jpg' },
+    { key: 'layout_custom_wallpaper_mobile', value: 'https://example.com/mobile.jpg' },
+    { key: 'layout_bg_blur_intensity', value: '10' },
+    { key: 'layout_bg_blur_intensity_mobile', value: '30' },
+  ]);
+  assert.ok(html.includes('<picture><source media="(max-width: 767px)" srcset="https://example.com/mobile.jpg"><img src="https://example.com/desktop.jpg"'));
+  assert.ok(html.includes('@media (max-width: 767px) { #fixed-background img { filter: blur(30px); transform: scale(1.02); } }'));
+
+  // 手机壁纸留空时不输出 picture，手机虚化留空时跟随电脑虚化
+  const followHtml = await renderHome([
+    { key: 'layout_custom_wallpaper', value: 'https://example.com/desktop.jpg' },
+    { key: 'layout_bg_blur_intensity', value: '10' },
+  ]);
+  assert.equal(followHtml.includes('<picture>'), false);
+  assert.ok(followHtml.includes('@media (max-width: 767px) { #fixed-background img { filter: blur(10px); transform: scale(1.02); } }'));
+
+  // 手机虚化明确设为 0 时手机端关闭虚化，不受电脑虚化影响
+  const offHtml = await renderHome([
+    { key: 'layout_custom_wallpaper', value: 'https://example.com/desktop.jpg' },
+    { key: 'layout_bg_blur_intensity', value: '10' },
+    { key: 'layout_bg_blur_intensity_mobile', value: '0' },
+  ]);
+  assert.ok(offHtml.includes('@media (max-width: 767px) { #fixed-background img { filter: none; transform: none; } }'));
+});
+
 test('home footer text can be configured from settings', async () => {
   const defaultHtml = await renderHome();
   const configuredHtml = await renderHome([
@@ -260,19 +287,17 @@ test('style three keeps the standard search engine set and order', async () => {
   const localIndex = html.indexOf('data-engine="local"');
   const googleIndex = html.indexOf('data-engine="google"');
   const baiduIndex = html.indexOf('data-engine="baidu"');
-  const bingIndex = html.indexOf('data-engine="bing"');
   const githubIndex = html.indexOf('data-engine="github"');
 
   assert.ok(localIndex > -1);
   assert.ok(localIndex < googleIndex);
   assert.ok(googleIndex < baiduIndex);
-  assert.ok(baiduIndex < bingIndex);
-  assert.ok(bingIndex < githubIndex);
+  assert.ok(baiduIndex < githubIndex);
   assert.match(html, /data-engine="local"><span>站内<\/span>/);
   assert.match(html, /data-engine="google"><span>Google<\/span>/);
   assert.match(html, /data-engine="baidu"><span>Baidu<\/span>/);
-  assert.match(html, /data-engine="bing"><span>Bing<\/span>/);
   assert.match(html, /data-engine="github"><span>Github<\/span>/);
+  assert.doesNotMatch(html, /data-engine="bing"/);
 });
 
 test('external search inherits desktop and mobile bookmark title colors', async () => {
