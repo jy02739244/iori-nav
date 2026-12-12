@@ -264,10 +264,8 @@ test('style three CSS keeps glass on the icon and titles outside the tile', () =
   assert.match(css, /#sitesGrid\.desktop-card-style3/);
   assert.match(css, /#sitesGrid\.mobile-card-style3/);
   assert.match(css, /body\.desktop-page-style3 \.home-search-shell/);
-  assert.match(css, /body\.desktop-page-style3 footer/);
   assert.match(css, /body\.mobile-page-style3\s*\{[^}]*--search-engine-text-color/);
   assert.match(css, /body\.mobile-page-style3 \.home-search-shell/);
-  assert.match(css, /body\.mobile-page-style3 footer/);
 });
 
 test('style three lets transparent logos use the icon tile background', () => {
@@ -282,17 +280,6 @@ test('style three lets transparent logos use the icon tile background', () => {
     const imageRule = css.match(/\.site-card\.style-3 \.site-icon img\s*\{([^}]+)\}/)?.[1] || '';
     assert.match(imageRule, /background(?:-color)?:\s*transparent/, file);
   }
-});
-
-test('footer colors follow desktop card style and stay white on mobile', () => {
-  const homeCss = readFileSync('public/css/style.css', 'utf8');
-  const previewCss = readFileSync('public/css/admin-preview-cards.css', 'utf8');
-
-  assert.match(homeCss, /#app-scroll > \.main-content > footer \{[\s\S]*?color:\s*#111827;/);
-  assert.match(homeCss, /@media \(min-width:\s*768px\)[\s\S]*?body\.desktop-page-style3 footer,[\s\S]*?color:\s*#ffffff\s*!important;/);
-  assert.match(homeCss, /@media \(max-width:\s*767px\)[\s\S]*?#app-scroll > \.main-content > footer,[\s\S]*?color:\s*#ffffff\s*!important;/);
-  assert.doesNotMatch(homeCss, /html\.dark body:not\(\.custom-wallpaper\) #app-scroll > \.main-content > footer/);
-  assert.match(previewCss, /\.home-live-preview\[data-device="mobile"\] \.live-preview-footer,[\s\S]*?color:\s*#ffffff\s*!important;/);
 });
 
 test('style three search focus suppresses the transient Tailwind ring', () => {
@@ -394,16 +381,16 @@ test('bookmark title settings explain and drive external search colors only', ()
   assert.doesNotMatch(previewSource, /searchEngines\.style\.(?:fontFamily|fontSize)/);
 });
 
-test('home and admin preview use a sticky footer layout', () => {
+test('home and admin preview use a full-height flex layout', () => {
   const homeCss = readFileSync('public/css/style.css', 'utf8');
   const previewShellCss = readFileSync('public/css/admin-preview-shell.css', 'utf8');
   const previewCardCss = readFileSync('public/css/admin-preview-cards.css', 'utf8');
 
   assert.match(homeCss, /#app-scroll > \.main-content \{[\s\S]*?display: flex;[\s\S]*?min-height: 100%;/);
   assert.match(homeCss, /#app-scroll > \.main-content > section \{[\s\S]*?width: 100%;[\s\S]*?flex-shrink: 0;/);
-  assert.match(homeCss, /#app-scroll > \.main-content > footer \{[\s\S]*?margin-top: auto;/);
+  assert.match(homeCss, /#app-scroll > \.main-content > section \{[\s\S]*?padding-bottom: 4\.5rem;/);
   assert.match(previewShellCss, /\.live-preview-page \{[\s\S]*?display: flex;[\s\S]*?flex-direction: column;/);
-  assert.match(previewCardCss, /\.live-preview-footer \{[\s\S]*?margin-top: auto;/);
+  assert.doesNotMatch(previewCardCss, /live-preview-footer/);
 });
 
 test('home search keeps the original engine behavior', () => {

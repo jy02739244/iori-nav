@@ -39,6 +39,34 @@ test.describe('首页 SSR', () => {
       consoleErrors.push(`${msg.text()} @ ${src || '(inline)'}`);
     });
     page.on('pageerror', (err) => pageErrors.push(err.message));
+    // 默认把站点描述公告标记为已不再显示，避免弹窗挡住其他用例；公告用例会自行清掉
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        if (sessionStorage.getItem('e2e-keep-announcement')) return;
+        const text = document.querySelector('[data-announcement-text]')?.textContent?.trim();
+        if (text) localStorage.setItem('iori-announcement-dismissed', text);
+      });
+    });
+  });
+
+
+  test('站点描述首次打开弹窗公告，不再显示后刷新不再弹出', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      sessionStorage.setItem('e2e-keep-announcement', '1');
+      localStorage.removeItem('iori-announcement-dismissed');
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    const announcement = page.locator('#siteAnnouncement');
+    await expect(announcement).toBeVisible();
+    await page.locator('#announcementDismissBtn').click();
+    await expect(announcement).toBeHidden();
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#siteAnnouncement')).toBeHidden();
+    // 浏览器标题后缀是站点描述，不再是「网址导航」
+    await expect(page).toHaveTitle(/^(?!.*网址导航$).+ - .+/);
   });
 
   test('模板占位符全部被替换', async ({ page }) => {
@@ -105,7 +133,7 @@ test.describe('首页 SSR', () => {
     expect(unknownApi.status()).toBe(404);
   });
 
-  test('渲染出书签网格且页脚有文案', async ({ page }) => {
+  test('渲染出书签网格且无页脚，GitHub 图标在右上角', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     // 本地 D1 可能是空库：有书签时渲染卡片，无书签时渲染空状态，两者都说明 SSR 正常
@@ -115,11 +143,8 @@ test.describe('首页 SSR', () => {
     const emptyState = grid.locator('.col-span-full');
     expect(await cards.count() + await emptyState.count()).toBeGreaterThan(0);
 
-    // 页脚文案可由 home_footer_text 设置或 FOOTER_TEXT 环境变量覆盖，只校验结构
-    const footer = page.locator('footer');
-    await expect(footer).toBeVisible();
-    await expect(footer).toContainText(/©\s*\d{4}/);
-    expect((await footer.innerText()).replace(/©\s*\d{4}/, '').trim().length).toBeGreaterThan(0);
+    await expect(page.locator('footer')).toHaveCount(0);
+    await expect(page.locator('.github-action-icon')).toBeVisible();
   });
 
   test('样式表正常加载（防止静态资源服务挂掉）', async ({ page, baseURL }) => {
