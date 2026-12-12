@@ -160,9 +160,7 @@
       container.innerHTML = `${allHtml}${nodes.map(node => renderHorizontalCategoryItem(node, activeName, 0)).join('')}`;
     }
 
-    if (options.flow === 'single_line') {
-      collapseOverflowCategories(container);
-    }
+    // 单行横向滚动展示全部，不折叠
   }
 
  function closePreviewCategoryMoreMenus(root, exceptWrapper = null) {

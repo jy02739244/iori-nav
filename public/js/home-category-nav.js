@@ -83,11 +83,14 @@
       };
 
       checkOverflow = () => {
-        // 「更多」打开时不要 reset，否则会拆掉弹出层并关菜单
-        if (!dropdown.classList.contains('hidden')) return;
-
+        // 单行改为横向滚动展示全部分类，不再折叠进「更多」
         resetNav();
-        // 必须 visible，否则多级 hover 下拉与 #horizontalMoreDropdown 会被裁切
+        navContainer.style.overflowX = 'auto';
+        navContainer.style.overflowY = 'visible';
+        return;
+        // eslint-disable-next-line no-unreachable
+        if (!dropdown.classList.contains('hidden')) return;
+        resetNav();
         navContainer.style.overflow = 'visible';
         if (navContainer.parentElement) {
           navContainer.parentElement.style.overflow = 'visible';
