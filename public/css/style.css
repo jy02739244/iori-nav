@@ -1949,19 +1949,16 @@ html:not(.dark) .dropdown-item.active {
 }
 
 .home-hitokoto-bar:hover .home-screensaver-open,
-.home-hitokoto-bar:focus-within .home-screensaver-open {
+.home-hitokoto-bar:focus-within .home-screensaver-open,
+.home-hitokoto-bar.show-screensaver-open .home-screensaver-open {
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, 0);
 }
 
-/* 触屏没有 hover，气泡常驻显示以便点按 */
-@media (hover: none) {
-  .home-screensaver-open {
-    opacity: 0.9;
-    visibility: visible;
-    transform: translate(-50%, 0);
-  }
+/* 触屏没有 hover：点一言后由 JS 加 .show-screensaver-open 弹出气泡，避免常驻遮挡 */
+.home-hitokoto-bar {
+  cursor: pointer;
 }
 
 /* 全屏屏保：只显示时间和一言，背景由 JS 注入当前壁纸 */

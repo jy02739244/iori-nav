@@ -274,6 +274,18 @@
       }
     };
 
+    // 触屏无 hover：点一言弹出/收起「打开屏保」气泡，点页面其他地方收起
+    const hitokotoBar = document.getElementById('hitokoto-parent');
+    hitokotoBar?.addEventListener('click', (event) => {
+      if (event.target === openBtn) return;
+      hitokotoBar.classList.toggle('show-screensaver-open');
+    });
+    document.addEventListener('click', (event) => {
+      if (hitokotoBar && !hitokotoBar.contains(event.target)) {
+        hitokotoBar.classList.remove('show-screensaver-open');
+      }
+    });
+
     openBtn.addEventListener('click', openScreensaver);
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
