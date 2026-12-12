@@ -25,8 +25,8 @@ export const SCHEMA_VERSION = 'v13';
 export const PREVIOUS_SCHEMA_VERSION = 'v12';
 
 // 首页 HTML 缓存版本 - 修改此值会强制刷新首页缓存
-// v51：移除独立设置缓存，失效曾用旧设置或不完整查询结果生成的 HTML。
-export const HOME_CACHE_VERSION = 'v51';
+// v52：首页头部新增时钟占位（时间由前端实时渲染，不进缓存 HTML）。
+export const HOME_CACHE_VERSION = 'v52';
 
 // 首页 HTML 缓存与 dirty 标记 TTL（6 小时）
 //

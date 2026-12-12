@@ -263,8 +263,20 @@ export async function onRequest(context) {
   const subtitleStyle = getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font);
   const statsStyle = getStyleStr(S.home_stats_size, S.home_stats_color, S.home_stats_font);
   const hitokotoStyle = getStyleStr(S.home_hitokoto_size, S.home_hitokoto_color, S.home_hitokoto_font);
-  const hitokotoContent = S.home_hide_hitokoto ? '' : '疏影横斜水清浅,暗香浮动月黄昏。';
-  const shouldRenderStatsRow = !S.home_hide_stats || !S.home_hide_hitokoto;
+  const hitokotoScreenBaseStyle = getStyleStr('', S.home_hitokoto_color, S.home_hitokoto_font);
+  const hitokotoScreenExtraStyle = [
+    S.home_screensaver_hitokoto_shadow === false ? 'text-shadow: none;' : '',
+    S.home_screensaver_hitokoto_bold === false ? 'font-weight: 400;' : '',
+  ].join('');
+  const hitokotoScreenStyle = hitokotoScreenExtraStyle
+    ? (hitokotoScreenBaseStyle
+      ? hitokotoScreenBaseStyle.replace(/"$/, `${hitokotoScreenExtraStyle}"`)
+      : `style="${hitokotoScreenExtraStyle}"`)
+    : hitokotoScreenBaseStyle;
+  // 自定义一言优先；留空时前端再去一言接口随机获取
+  const customHitokoto = typeof S.home_hitokoto_custom === 'string' ? S.home_hitokoto_custom.trim() : '';
+  const hitokotoContent = S.home_hide_hitokoto ? '' : (customHitokoto || '疏影横斜水清浅,暗香浮动月黄昏。');
+  const shouldRenderStatsRow = !S.home_hide_stats;
   const statsRowPyClass = shouldRenderStatsRow ? 'my-8' : 'hidden';
   const statsRowHiddenClass = shouldRenderStatsRow ? '' : 'hidden';
 
@@ -282,6 +294,30 @@ export async function onRequest(context) {
   const safeSiteDesc = escapeHTML(siteDescription);
   const horizontalTitleHtml = S.layout_hide_title ? '' : `<h1 class="text-3xl md:text-4xl font-bold tracking-tight mb-3 ${titleColorClass}" ${titleStyle}>${safeSiteName}</h1>`;
   const horizontalSubtitleHtml = S.layout_hide_subtitle ? '' : `<p class="${subTextColorClass} opacity-90 text-sm md:text-base" ${subtitleStyle}>${safeSiteDesc}</p>`;
+  // 时钟只输出空占位：首页 HTML 有 KV 缓存，时间必须由前端 JS 实时渲染，
+  // 服务端写死的时间会被缓存成旧时间。占位预留高度，避免走字前布局跳动。
+  // 时钟颜色/字体跟随标题与副标题设置，字号保持自身大号样式
+  const clockOpacityValue = Number.parseInt(S.home_clock_opacity, 10);
+  const clockOpacity = Number.isFinite(clockOpacityValue)
+    ? Math.min(100, Math.max(10, clockOpacityValue)) / 100
+    : null;
+  const clockBaseStyle = getStyleStr(S.home_clock_size, S.home_clock_color || S.home_title_color, S.home_title_font);
+  const clockExtraStyle = [
+    clockOpacity === null ? '' : `opacity: ${clockOpacity};`,
+    S.home_clock_shadow === false ? 'text-shadow: none;' : '',
+    S.home_clock_bold === false ? 'font-weight: 400;' : '',
+  ].join('');
+  const clockTimeStyle = clockExtraStyle
+    ? (clockBaseStyle
+      ? clockBaseStyle.replace(/"$/, `${clockExtraStyle}"`)
+      : `style="${clockExtraStyle}"`)
+    : clockBaseStyle;
+  const clockDateStyle = getStyleStr('', S.home_clock_color || S.home_title_color, S.home_title_font);
+  const clockHtml = S.home_show_clock === false ? '' : `
+      <div class="home-clock" data-home-clock aria-hidden="true">
+        <div class="home-clock-time ${titleColorClass}" ${clockTimeStyle} data-home-clock-time>-- : -- : --</div>
+        <div class="home-clock-date ${titleColorClass}" ${clockDateStyle} data-home-clock-date></div>
+      </div>`;
   // S.home_category_position 已由 parseSettings 归一化过（含 above_description → top 的遗留映射，
   // 以及缺失值按 layout_menu_layout 回填），这里直接使用，不再维护第二份同样的规则。
   const categoryPosition = S.home_category_position;
@@ -315,6 +351,7 @@ export async function onRequest(context) {
   const verticalHeaderContent = `
     <div class="max-w-4xl mx-auto text-center relative z-10 ${themeClass} py-8">
       <div class="home-title-block mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
+      ${clockHtml}
       <div class="home-search-shell relative max-w-xl mx-auto">
         ${searchEngineOptions}
         <div class="home-search-field relative">
@@ -329,6 +366,7 @@ export async function onRequest(context) {
       ${categoryPosition === 'top' ? `<div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div>` : ''}
       <div class="home-title-block max-w-4xl mx-auto mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
       ${categoryPosition === 'above_search' ? `<div class="mb-8">${horizontalCategoryNavHtml}</div>` : ''}
+      ${clockHtml}
       <div class="home-search-shell relative max-w-xl mx-auto ${categoryPosition === 'below_search' ? 'mb-8' : ''}">
         ${searchEngineOptions}
         <div class="home-search-field relative">
@@ -382,7 +420,8 @@ export async function onRequest(context) {
   const footerClass = isCustomWallpaper
     ? 'bg-transparent py-8 px-6 mt-12 border-none shadow-none'
     : 'bg-white py-8 px-6 mt-12 border-t border-primary-100 dark:bg-gray-900 dark:border-gray-800';
-  const hitokotoClass = (isCustomWallpaper ? 'text-black dark:text-gray-200' : 'text-gray-500 dark:text-gray-400') + ' ml-auto';
+  // 一言在页面最下方压在壁纸上，有壁纸时用白字加阴影保证可读
+  const hitokotoClass = isCustomWallpaper ? 'text-white' : 'text-gray-500 dark:text-gray-400';
 
   // === 16. 模板注入 ===
   let html = templateHtml;
@@ -562,8 +601,10 @@ export async function onRequest(context) {
     'HITOKOTO_VISIBLE': S.home_hide_hitokoto ? 'hidden' : '',
     'STATS_ROW_PY_CLASS': statsRowPyClass,
     'STATS_ROW_HIDDEN': statsRowHiddenClass,
-    'HITOKOTO_CONTENT': hitokotoContent,
+    'HITOKOTO_CONTENT': escapeHTML(hitokotoContent),
+    'HITOKOTO_CUSTOM_ATTR': customHitokoto ? 'data-hitokoto-custom="1"' : '',
     'HITOKOTO_STYLE': hitokotoStyle,
+    'HITOKOTO_SCREEN_STYLE': hitokotoScreenStyle,
     'SITES_GRID': sitesGridMarkup,
     'CURRENT_YEAR': String(new Date().getFullYear()),
     'SIDEBAR_CLASS': sidebarClass,

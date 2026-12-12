@@ -48,10 +48,17 @@
       siteName: shared.getPreviewInputValueOrDefault(refs.homeSiteNameInput, current.home_site_name, '灰色轨迹'),
       siteDescription: shared.getPreviewInputValueOrDefault(refs.homeSiteDescriptionInput, current.home_site_description, '一个优雅、快速、易于部署的书签收藏与分享平台'),
       footerText: shared.getPreviewInputValueOrDefault(refs.homeFooterTextInput, current.home_footer_text, '曾梦想仗剑走天涯'),
+      hitokotoCustom: shared.getPreviewInputValue(refs.homeHitokotoCustomInput, current.home_hitokoto_custom || ''),
       hideTitle: !!refs.hideTitleSwitch?.checked,
       hideSubtitle: !!refs.hideSubtitleSwitch?.checked,
       hideStats: !!refs.hideStatsSwitch?.checked,
       hideHitokoto: !!refs.hideHitokotoSwitch?.checked,
+      showClock: refs.showClockSwitch ? !!refs.showClockSwitch.checked : current.home_show_clock !== false,
+      clockSize: shared.getPreviewInputValue(refs.homeClockSizeInput, current.home_clock_size || '64'),
+      clockOpacity: shared.getPreviewInputValue(refs.homeClockOpacityInput, current.home_clock_opacity || '100'),
+      clockColor: shared.getPreviewInputValue(refs.homeClockColorInput, current.home_clock_color || ''),
+      clockShadow: refs.homeClockShadowSwitch ? !!refs.homeClockShadowSwitch.checked : current.home_clock_shadow !== false,
+      clockBold: refs.homeClockBoldSwitch ? !!refs.homeClockBoldSwitch.checked : current.home_clock_bold !== false,
       hideAdmin: !!refs.hideAdminSwitch?.checked,
       searchEngines: !!refs.searchEngineSwitch?.checked,
       categoryPosition: shared.normalizeCategoryPosition(
@@ -201,18 +208,20 @@
 
  function updateHeroOrder(root, settings) {
     const titleBlock = root.querySelector('.live-preview-title-block');
+    const clock = root.querySelector('[data-preview-role="clock"]');
     const searchEngines = root.querySelector('[data-preview-role="searchEngines"]');
     const searchBox = root.querySelector('.live-search-box');
     const categoryNav = root.querySelector('[data-preview-role="categoryNav"]');
 
     const orderMap = {
-      top: { category: 1, title: 2, engines: 3, search: 4 },
-      above_search: { title: 1, category: 2, engines: 3, search: 4 },
-      below_search: { title: 1, engines: 2, search: 3, category: 4 },
+      top: { category: 1, title: 2, clock: 3, engines: 4, search: 5 },
+      above_search: { title: 1, category: 2, clock: 3, engines: 4, search: 5 },
+      below_search: { title: 1, clock: 2, engines: 3, search: 4, category: 5 },
     };
     const order = orderMap[settings.categoryPosition] || orderMap.below_search;
 
     if (titleBlock) titleBlock.style.order = order.title;
+    if (clock) clock.style.order = order.clock;
     if (searchEngines) searchEngines.style.order = order.engines;
     if (searchBox) searchBox.style.order = order.search;
     if (categoryNav) categoryNav.style.order = order.category;
@@ -255,9 +264,9 @@
     const metaRow = root.querySelector('[data-preview-role="metaRow"]');
     const statsText = root.querySelector('[data-preview-role="statsText"]');
     const hitokotoText = root.querySelector('[data-preview-role="hitokotoText"]');
-    const cardGrid = root.querySelector('[data-preview-role="cardGrid"]');
     const footerYear = root.querySelector('[data-preview-role="footerYear"]');
     const footerText = root.querySelector('[data-preview-role="footerText"]');
+    const cardGrid = root.querySelector('[data-preview-role="cardGrid"]');
 
     root.classList.toggle('is-horizontal', isHorizontal);
     root.classList.toggle('has-wallpaper', !!settings.wallpaper);
@@ -289,6 +298,7 @@
 
     if (panelTitle) panelTitle.textContent = settings.siteName;
     if (sidebarTitle) sidebarTitle.textContent = '分类导航';
+
     if (title) {
       title.textContent = settings.siteName;
       title.style.display = settings.hideTitle ? 'none' : '';
@@ -298,6 +308,32 @@
       description.textContent = settings.siteDescription;
       description.style.display = settings.hideSubtitle ? 'none' : '';
       shared.applyTextStyle(description, settings.subtitleFont, settings.subtitleSize, settings.subtitleColor);
+    }
+    const clock = root.querySelector('[data-preview-role="clock"]');
+    if (clock) {
+      clock.style.display = settings.showClock ? '' : 'none';
+      if (settings.showClock) {
+        const clockTime = clock.querySelector('[data-preview-role="clockTime"]');
+        if (clockTime) {
+          const size = Number.parseInt(settings.clockSize, 10);
+          clockTime.style.fontSize = Number.isFinite(size) ? `${Math.min(96, Math.max(32, size))}px` : '';
+          const opacity = Number.parseInt(settings.clockOpacity, 10);
+          clockTime.style.opacity = Number.isFinite(opacity) ? String(Math.min(100, Math.max(10, opacity)) / 100) : '';
+          clockTime.style.color = settings.clockColor || '';
+          clockTime.style.textShadow = settings.clockShadow ? '' : 'none';
+          clockTime.style.fontWeight = settings.clockBold ? '' : '400';
+        }
+        // 预览只在重绘时刷新一次时间，不做每秒走字，避免后台常驻定时器
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const clockDate = clock.querySelector('[data-preview-role="clockDate"]');
+        if (clockDate) clockDate.style.color = settings.clockColor || settings.titleColor || '';
+        if (clockTime) clockTime.textContent = `${pad(now.getHours())} : ${pad(now.getMinutes())} : ${pad(now.getSeconds())}`;
+        if (clockDate) {
+          const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
+          clockDate.textContent = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${weekday}`;
+        }
+      }
     }
 
     if (searchEngines) {
@@ -326,7 +362,7 @@
     updateHeroOrder(root, settings);
 
     if (metaRow) {
-      metaRow.style.display = (settings.hideStats && settings.hideHitokoto) ? 'none' : 'flex';
+      metaRow.style.display = settings.hideStats ? 'none' : 'flex';
     }
     if (statsText) {
       const countText = previewState?.isLoaded
@@ -336,12 +372,30 @@
       statsText.style.display = settings.hideStats ? 'none' : '';
       shared.applyTextStyle(statsText, settings.statsFont, settings.statsSize, settings.statsColor);
     }
+    if (footerYear) footerYear.textContent = String(new Date().getFullYear());
+    if (footerText) footerText.textContent = settings.footerText;
+
+    renderPreviewCards(cardGrid, settings, previewState);
+    if (
+      livePreviewPendingCardAnimation
+      && previewState?.isLoaded
+      && !previewState?.error
+      && (previewState.cards || []).length > 0
+    ) {
+      livePreviewPendingCardAnimation = false;
+      requestAnimationFrame(() => ns.previewAnimation?.triggerPreviewAnimation?.());
+    } else if (
+      livePreviewPendingCardAnimation
+      && previewState?.isLoaded
+      && (previewState?.error || (previewState.cards || []).length === 0)
+    ) {
+      livePreviewPendingCardAnimation = false;
+    }
     if (hitokotoText) {
+      hitokotoText.textContent = settings.hitokotoCustom?.trim() || '疏影横斜水清浅，暗香浮动月黄昏。';
       hitokotoText.style.display = settings.hideHitokoto ? 'none' : '';
       shared.applyTextStyle(hitokotoText, settings.hitokotoFont, settings.hitokotoSize, settings.hitokotoColor);
     }
-    if (footerYear) footerYear.textContent = String(new Date().getFullYear());
-    if (footerText) footerText.textContent = settings.footerText;
 
     renderPreviewCards(cardGrid, settings, previewState);
     if (

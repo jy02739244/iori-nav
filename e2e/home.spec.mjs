@@ -21,7 +21,7 @@ test.describe('首页 SSR', () => {
     await page.route(/v1\.hitokoto\.cn/, (route) => route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ hitokoto: '测试一言', uuid: 'test-uuid' }),
+      body: JSON.stringify({ hitokoto: '测试一言', uuid: 'test-uuid', from: '测试作品', from_who: '测试作者' }),
     }));
 
     page.on('console', (msg) => {
@@ -39,6 +39,7 @@ test.describe('首页 SSR', () => {
       consoleErrors.push(`${msg.text()} @ ${src || '(inline)'}`);
     });
     page.on('pageerror', (err) => pageErrors.push(err.message));
+
   });
 
   test('模板占位符全部被替换', async ({ page }) => {
@@ -48,6 +49,17 @@ test.describe('首页 SSR', () => {
     const html = await page.content();
     // SSR 未替换的 {{KEY}} 会原样出现在页面上
     expect(html).not.toMatch(/\{\{[A-Z_]+\}\}/);
+  });
+
+  test('首页时钟默认显示并实时走字', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+    // 横向布局有手机/桌面两套头部，时钟元素可能有两个，只看可见的那个
+    const clockTime = page.locator('[data-home-clock-time]:visible');
+    await expect(clockTime).toBeVisible();
+    // 前端 JS 应把 SSR 占位替换为真实时间
+    await expect(clockTime).toHaveText(/^\d{2} : \d{2} : \d{2}$/);
+    await expect(page.locator('[data-home-clock-date]:visible')).toHaveText(/^\d{4}-\d{2}-\d{2} .+周[日一二三四五六]$/);
   });
 
   test('首页与静态资源响应带基础安全头', async ({ request }) => {
@@ -162,8 +174,6 @@ test.describe('首页 SSR', () => {
       document.addEventListener('DOMContentLoaded', () => {
         const parent = document.getElementById('hitokoto-parent');
         parent?.classList.remove('hidden');
-        parent?.parentElement?.classList.remove('hidden');
-        parent?.closest('.home-stats-row')?.classList.remove('hidden');
       }, { capture: true });
     });
 
@@ -181,27 +191,36 @@ test.describe('首页 SSR', () => {
     await expect(page.locator('#sitesGrid')).toBeVisible();
   });
 
-  test('统计标题隐藏时，一言失败后整行一起隐藏', async ({ page }) => {
-    // 模拟 home_hide_stats 开启：标题隐藏后行内只剩一言，恢复一言容器再让请求失败
-    await page.addInitScript(() => {
-      document.addEventListener('DOMContentLoaded', () => {
-        const parent = document.getElementById('hitokoto-parent');
-        parent?.classList.remove('hidden');
-        parent?.parentElement?.classList.remove('hidden');
-        parent?.closest('.home-stats-row')?.classList.remove('hidden');
-        document.querySelector('[data-role="list-heading"]')?.classList.add('hidden');
-      }, { capture: true });
-    });
-
-    await page.unroute(/v1\.hitokoto\.cn/);
-    await page.route(/v1\.hitokoto\.cn/, (route) => route.abort());
-
+  test('一言固定在页面最下方，悬停可打开全屏屏保', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const bar = page.locator('#hitokoto-parent');
+    await expect(bar).toBeVisible();
+    await expect(page.locator('#hitokoto_text')).toHaveText('测试一言');
 
-    await expect(page.locator('#hitokoto-parent')).toBeHidden();
-    // 行内已无可见内容：整行应为 display:none，而不是高度塌陷后仍留下 my-8 的间距
-    const rowDisplay = await page.locator('.home-stats-row').evaluate((el) => getComputedStyle(el).display);
-    expect(rowDisplay).toBe('none');
-    await expect(page.locator('#sitesGrid')).toBeVisible();
+    // 一言条贴在视口底部
+    const viewport = page.viewportSize();
+    const box = await bar.boundingBox();
+    expect(box).not.toBeNull();
+    expect(viewport.height - (box.y + box.height)).toBeLessThan(40);
+
+    // 悬停浮现「打开屏保」，点击后全屏遮罩只显示时间和一言
+    const openBtn = page.locator('#screensaverOpenBtn');
+    await bar.hover();
+    await expect(openBtn).toBeVisible();
+    await openBtn.click();
+
+    const overlay = page.locator('#homeScreensaver');
+    await expect(overlay).toBeVisible();
+    await expect(page.locator('[data-screensaver-time]')).toHaveText(/^\d{2} : \d{2} : \d{2}$/);
+    await expect(page.locator('[data-screensaver-hitokoto]')).toHaveText('测试一言');
+    await expect(page.locator('[data-screensaver-from]')).toHaveText('—— 测试作者《测试作品》');
+    await expect(page.locator('[data-screensaver-day]')).toHaveText(/^\d{1,2}$/);
+
+    // 移动鼠标浮现「关闭屏保」，点击关闭
+    await overlay.hover({ position: { x: 200, y: 200 } });
+    const closeBtn = page.locator('#screensaverCloseBtn');
+    await expect(closeBtn).toBeVisible();
+    await closeBtn.click();
+    await expect(overlay).toBeHidden();
   });
 });

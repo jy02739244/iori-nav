@@ -18,8 +18,17 @@
   padding: 0 1.35rem 1.35rem;
 }
 
+/* 一言在真实页面固定于最下方，预览里同样放在底部居中 */
+.live-preview-hitokoto {
+  margin: auto 0 0;
+  padding: 0 1.5rem 1rem;
+  color: #6b7280;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
 .live-preview-footer {
-  margin-top: auto;
+  margin-top: 0;
   padding: 2rem 1.5rem;
   border-top: 1px solid rgba(219, 234, 254, 0.7);
   background: rgba(255, 255, 255, 0.8);
