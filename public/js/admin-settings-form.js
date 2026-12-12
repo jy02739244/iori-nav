@@ -35,6 +35,8 @@
       customWallpaperMobileInput: document.getElementById('customWallpaperMobileInput'),
       bgBlurIntensityRange: document.getElementById('bgBlurIntensity'),
       bgBlurIntensityValue: document.getElementById('bgBlurIntensityValue'),
+      bgBlurIntensityMobileRange: document.getElementById('bgBlurIntensityMobile'),
+      bgBlurIntensityMobileValue: document.getElementById('bgBlurIntensityMobileValue'),
       bingCountrySelect: document.getElementById('bingCountry'),
       onlineWallpapersDiv: document.getElementById('onlineWallpapers'),
       category360Select: document.getElementById('category360'),
@@ -288,6 +290,7 @@
     currentSettings.layout_custom_wallpaper = refs.customWallpaperInput?.value.trim() || '';
     currentSettings.layout_custom_wallpaper_mobile = refs.customWallpaperMobileInput?.value.trim() || '';
     currentSettings.layout_bg_blur_intensity = refs.bgBlurIntensityRange?.value || '0';
+    currentSettings.layout_bg_blur_intensity_mobile = refs.bgBlurIntensityMobileRange?.value ?? '';
     currentSettings.bing_country = refs.bingCountrySelect?.value || '';
     currentSettings.wallpaper_cid_360 = refs.category360Select?.value || '36';
 
@@ -473,6 +476,7 @@
         || 'https://example.com/wallpaper.jpg';
     }
     setRangeValue(refs.bgBlurIntensityRange, refs.bgBlurIntensityValue, currentSettings.layout_bg_blur_intensity || '0');
+    setRangeValue(refs.bgBlurIntensityMobileRange, refs.bgBlurIntensityMobileValue, currentSettings.layout_bg_blur_intensity_mobile === '' || currentSettings.layout_bg_blur_intensity_mobile == null ? (currentSettings.layout_bg_blur_intensity || '0') : currentSettings.layout_bg_blur_intensity_mobile);
     setValue(refs.bingCountrySelect, currentSettings.bing_country || '');
     setRadioValue(refs.gridColsRadios, currentSettings.layout_grid_cols);
     const categoryPosition = normalizeCategoryPosition(

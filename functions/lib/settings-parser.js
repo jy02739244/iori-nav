@@ -56,6 +56,7 @@ export const SETTINGS_SCHEMA = {
     layout_frosted_glass_intensity: { default: '15', type: 'string' },
     layout_enable_bg_blur: { default: false, type: 'bool' }, // 兼容旧版后台提交，效果只读取虚化程度。
     layout_bg_blur_intensity: { default: '0', type: 'string' },
+    layout_bg_blur_intensity_mobile: { default: '', type: 'string' },
     layout_card_style: { default: 'style1', type: 'string' },
     layout_show_icon_frame: { default: true, type: 'bool' },
     layout_background_transparency: { default: '', type: 'string' },
@@ -275,7 +276,7 @@ export function normalizeSettingValueForStorage(key, value) {
         return normalized === null ? { ok: false, message: `Invalid ${key}` } : { ok: true, value: normalized };
     }
 
-    if (key === 'layout_bg_blur_intensity') {
+    if (key === 'layout_bg_blur_intensity' || key === 'layout_bg_blur_intensity_mobile') {
         const normalized = normalizeIntegerRange(text, 0, 50, '0');
         return normalized === null ? { ok: false, message: `Invalid ${key}` } : { ok: true, value: normalized };
     }

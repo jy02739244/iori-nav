@@ -83,7 +83,9 @@
           || window.IoriWallpaperDefaults?.resolveWallpaperUrl?.('', style)
           || '';
       })(),
-      bgBlurIntensity: shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityRange, current.layout_bg_blur_intensity, '0'),
+      bgBlurIntensity: isMobilePreview
+        ? shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityMobileRange, current.layout_bg_blur_intensity_mobile === '' || current.layout_bg_blur_intensity_mobile == null ? current.layout_bg_blur_intensity : current.layout_bg_blur_intensity_mobile, '0')
+        : shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityRange, current.layout_bg_blur_intensity, '0'),
       titleFont: shared.getPreviewInputValue(refs.homeTitleFontInput, current.home_title_font || ''),
       titleSize: shared.getPreviewInputValue(refs.homeTitleSizeInput, current.home_title_size || ''),
       titleColor: shared.getPreviewInputValue(refs.homeTitleColorInput, current.home_title_color || ''),

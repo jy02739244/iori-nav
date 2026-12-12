@@ -350,6 +350,7 @@
       refs.customWallpaperInput,
       refs.customWallpaperMobileInput,
       refs.bgBlurIntensityRange,
+      refs.bgBlurIntensityMobileRange,
     ];
     const desktopCardInputs = [
       refs.hideDescSwitch,

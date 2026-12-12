@@ -471,12 +471,15 @@ export async function onRequest(context) {
   let bgLayerHtml = '';
   if (safeWallpaperUrl) {
     const bgBlurIntensity = Number(S.layout_bg_blur_intensity) || 0;
+    const bgBlurMobileRaw = S.layout_bg_blur_intensity_mobile;
+    const bgBlurMobile = bgBlurMobileRaw === '' || bgBlurMobileRaw == null ? bgBlurIntensity : Number(bgBlurMobileRaw) || 0;
     const blurStyle = bgBlurIntensity > 0 ? `filter: blur(${bgBlurIntensity}px); transform: scale(1.02);` : '';
+    const mobileBlurCss = `<style>@media (max-width: 767px) { #fixed-background img { filter: ${bgBlurMobile > 0 ? `blur(${bgBlurMobile}px)` : 'none'}; transform: ${bgBlurMobile > 0 ? 'scale(1.02)' : 'none'}; } }</style>`;
     const imgStyle = `width: 100%; height: 100%; object-fit: cover; ${blurStyle}`;
     const pictureHtml = safeMobileWallpaperUrl
       ? `<picture><source media="(max-width: 767px)" srcset="${safeMobileWallpaperUrl}"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" /></picture>`
       : `<img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" />`;
-    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;">${pictureHtml}</div>`;
+    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;">${pictureHtml}</div>${mobileBlurCss}`;
   } else {
     bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; background-color: ${defaultBgColor};"></div>`;
   }
