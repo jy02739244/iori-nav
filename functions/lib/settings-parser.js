@@ -21,6 +21,8 @@ export const SETTINGS_SCHEMA = {
     home_stats_color: { default: '', type: 'string' },
     home_hide_hitokoto: { default: false, type: 'bool' },
     home_show_clock: { default: true, type: 'bool' },
+    home_show_category_count: { default: true, type: 'bool' },
+    home_respect_reduced_motion: { default: false, type: 'bool' },
     home_clock_size: { default: '', type: 'string' },
     home_clock_color: { default: '', type: 'string' },
     home_clock_opacity: { default: '', type: 'string' },
@@ -48,12 +50,14 @@ export const SETTINGS_SCHEMA = {
     home_category_flow: { default: 'single_line', type: 'string' },
     layout_grid_cols: { default: '4', type: 'string' },
     layout_custom_wallpaper: { default: '', type: 'string' },
+    layout_custom_wallpaper_mobile: { default: '', type: 'string' },
     layout_menu_layout: { default: 'horizontal', type: 'string' },
     bing_country: { default: '', type: 'string' },
     layout_enable_frosted_glass: { default: false, type: 'bool' },
     layout_frosted_glass_intensity: { default: '15', type: 'string' },
     layout_enable_bg_blur: { default: false, type: 'bool' }, // 兼容旧版后台提交，效果只读取虚化程度。
     layout_bg_blur_intensity: { default: '0', type: 'string' },
+    layout_bg_blur_intensity_mobile: { default: '', type: 'string' },
     layout_card_style: { default: 'style1', type: 'string' },
     layout_show_icon_frame: { default: true, type: 'bool' },
     layout_background_transparency: { default: '', type: 'string' },
@@ -273,7 +277,7 @@ export function normalizeSettingValueForStorage(key, value) {
         return normalized === null ? { ok: false, message: `Invalid ${key}` } : { ok: true, value: normalized };
     }
 
-    if (key === 'layout_bg_blur_intensity') {
+    if (key === 'layout_bg_blur_intensity' || key === 'layout_bg_blur_intensity_mobile') {
         const normalized = normalizeIntegerRange(text, 0, 50, '0');
         return normalized === null ? { ok: false, message: `Invalid ${key}` } : { ok: true, value: normalized };
     }

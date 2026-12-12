@@ -83,11 +83,14 @@
       };
 
       checkOverflow = () => {
-        // 「更多」打开时不要 reset，否则会拆掉弹出层并关菜单
-        if (!dropdown.classList.contains('hidden')) return;
-
+        // 单行改为横向滚动展示全部分类，不再折叠进「更多」
         resetNav();
-        // 必须 visible，否则多级 hover 下拉与 #horizontalMoreDropdown 会被裁切
+        navContainer.style.overflowX = 'auto';
+        navContainer.style.overflowY = 'visible';
+        return;
+        // eslint-disable-next-line no-unreachable
+        if (!dropdown.classList.contains('hidden')) return;
+        resetNav();
         navContainer.style.overflow = 'visible';
         if (navContainer.parentElement) {
           navContainer.parentElement.style.overflow = 'visible';
@@ -167,6 +170,12 @@
         e.stopPropagation();
         const isHidden = dropdown.classList.contains('hidden');
         if (isHidden) {
+          const r = moreBtn.getBoundingClientRect();
+          dropdown.style.position = 'fixed';
+          dropdown.style.left = `${r.left + r.width / 2}px`;
+          dropdown.style.top = `${r.bottom + 6}px`;
+          dropdown.style.transform = 'translateX(-50%)';
+          dropdown.style.zIndex = '80';
           dropdown.classList.remove('hidden');
           dropdown.classList.add('show');
           document.body.classList.add('menu-open');
@@ -211,8 +220,9 @@
       const sitesGrid = document.getElementById('sitesGrid');
       if (!sitesGrid) return;
 
-      sitesGrid.style.transition = 'opacity 0.15s ease-out';
-      sitesGrid.style.opacity = '0';
+      // 书签区独立滚动：切换分类先回到顶部，入场动画在可视区内播放
+      const scrollSection = document.querySelector('#app-scroll > .main-content > section');
+      if (scrollSection) scrollSection.scrollTop = 0;
 
       try {
         if (!window.IORI_SITES || !cardController) {
@@ -220,10 +230,6 @@
           return;
         }
 
-        await new Promise(resolve => setTimeout(resolve, 50));
-
-        sitesGrid.style.transition = 'none';
-        sitesGrid.style.opacity = '1';
 
         const filteredSites = cardController.getSitesForCatalog(catalogId);
         cardController.setActiveCatalogId(catalogId);
@@ -388,3 +394,31 @@
     restoreLastCategory();
   };
 })();
+
+// 分类栏滚轮横向滚动（钳制范围，不滚出空白）
+document.addEventListener('DOMContentLoaded', () => {
+  const nav = document.getElementById('horizontalCategoryNav');
+  if (!nav) return;
+  nav.addEventListener('wheel', (e) => {
+    if (!nav.classList.contains('is-single-line')) return;
+    const max = nav.scrollWidth - nav.clientWidth;
+    if (max <= 0) return;
+    e.preventDefault();
+    nav.scrollLeft = Math.min(max, Math.max(0, nav.scrollLeft + e.deltaY + e.deltaX));
+  }, { passive: false });
+});
+
+// 分类单行横滑后，下拉子分组改 fixed 定位，避免被 overflow 裁切
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#horizontalCategoryNav > .menu-item-wrapper').forEach((wrapper) => {
+    const menu = wrapper.querySelector(':scope > .dropdown-menu');
+    if (!menu) return;
+    wrapper.addEventListener('mouseenter', () => {
+      const r = wrapper.getBoundingClientRect();
+      menu.style.position = 'fixed';
+      menu.style.left = `${r.left + r.width / 2}px`;
+      menu.style.top = `${r.bottom + 4}px`;
+      menu.style.zIndex = '80';
+    });
+  });
+});

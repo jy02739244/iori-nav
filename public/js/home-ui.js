@@ -368,6 +368,7 @@
     });
   }
 
+
   Home.initCommonUi = function () {
     const sidebarController = initSidebar();
     Home.closeSidebarMenu = sidebarController.closeSidebarMenu;

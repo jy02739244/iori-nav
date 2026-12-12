@@ -8,15 +8,15 @@
   <link rel="icon" href="/favicon.svg?v=148aafdf" type="image/svg+xml">
   <link rel="stylesheet" href="/css/admin-layout.css?v=42e6c65a" />
   <link rel="stylesheet" href="/css/admin-forms.css?v=8c2336a2" />
-  <link rel="stylesheet" href="/css/admin-card-options.css?v=55b9995c" />
+  <link rel="stylesheet" href="/css/admin-card-options.css?v=241dfb73" />
   <link rel="stylesheet" href="/css/admin-preview-shell.css?v=caadab4d" />
-  <link rel="stylesheet" href="/css/admin-preview-controls.css?v=699b7222" />
+  <link rel="stylesheet" href="/css/admin-preview-controls.css?v=556e538a" />
   <link rel="stylesheet" href="/css/admin-preview-cards.css?v=8b11d009" />
   <link rel="stylesheet" href="/css/admin-settings-modal.css?v=aa21a839" />
   <link rel="stylesheet" href="/css/admin-card-preview.css?v=68e78915" />
   <link rel="stylesheet" href="/css/admin-feedback.css?v=15b4dada" />
   <link rel="stylesheet" href="/css/admin-dropdown.css?v=9efddb85" />
-  <link rel="stylesheet" href="/css/tailwind.min.css?v=a9c0ea71">
+  <link rel="stylesheet" href="/css/tailwind.min.css?v=8380f49c">
   <link rel="stylesheet" href="/css/admin-graph.css?v=06182517" />
 </head>
 
@@ -576,14 +576,15 @@
                     <div class="live-preview-clock-time" data-preview-role="clockTime">-- : -- : --</div>
                     <div class="live-preview-clock-date" data-preview-role="clockDate"></div>
                   </div>
-                  <div class="live-search-engines" data-preview-role="searchEngines">
-                    <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
-                    <label class="search-engine-option" data-engine="google"><span>Google</span></label>
-                    <label class="search-engine-option" data-engine="baidu"><span>Baidu</span></label>
-                    <label class="search-engine-option" data-engine="bing"><span>Bing</span></label>
-                    <label class="search-engine-option" data-engine="github"><span>Github</span></label>
-                  </div>
-                  <div class="live-search-box">
+                  <div class="live-search-box home-search-field has-engine-toggle"><div class="live-search-engines" data-preview-role="searchEngines"><div class="search-engine-wrapper">
+        <button type="button" class="search-engine-toggle" aria-haspopup="true" aria-expanded="false">
+          <span class="search-engine-icon" data-engine-current-icon><svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
+          <span data-engine-current-name>站内</span>
+          <svg class="search-engine-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="search-engine-panel" hidden><label class="search-engine-option active" data-engine="local"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><span>站内</span></label><label class="search-engine-option" data-engine="google"><span class="search-engine-icon"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.2C3.3 21.2 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4L1.3 6.8C.5 8.4 0 10.1 0 12s.5 3.6 1.3 5.2l3.9-2.8z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.8 1.3 6.8l3.9 2.8c.9-2.8 3.6-4.9 6.8-4.9z"/></svg></span><span>Google</span></label><label class="search-engine-option" data-engine="baidu"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="#306eff"><circle cx="12" cy="15" r="5"/><circle cx="5" cy="9" r="2.4"/><circle cx="9.5" cy="5.5" r="2.4"/><circle cx="14.5" cy="5.5" r="2.4"/><circle cx="19" cy="9" r="2.4"/></svg></span><span>百度</span></label><label class="search-engine-option" data-engine="bing"><span class="search-engine-icon"><svg viewBox="0 0 24 24"><path fill="#0c8484" d="M6 2l4 1.6v11l5.2-2.6-3-2.2V5.6L19 9v7.4c0 2.4-2.8 4.4-6.2 5.6L6 24z"/></svg></span><span>必应</span></label><label class="search-engine-option" data-engine="github"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.7.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 1.6.4.7 1.3.7 2.6v3.9c0 .4.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg></span><span>Github</span></label></div>
+    </div></div>
+                  
                     <input type="text" name="search" placeholder="搜索书签..."
                       class="search-input-target w-full pl-12 pr-4 py-3.5 rounded-2xl transition-all shadow-lg outline-none focus:outline-none focus:ring-2"
                       autocomplete="off" readonly>
@@ -595,10 +596,6 @@
                   </div>
                   <nav class="live-category-nav" data-preview-role="categoryNav"></nav>
                 </header>
-
-                <section class="live-preview-meta" data-preview-role="metaRow">
-                  <h4 data-preview-role="statsText">全部收藏 · 6 个书签</h4>
-                </section>
 
                 <section class="live-card-grid" data-preview-role="cardGrid"></section>
 
@@ -710,6 +707,13 @@
                     <span class="slider round"></span>
                   </label>
                 </div>
+                <div class="card-option-row">
+                  <label for="homeShowCategoryCountSwitch" class="card-option-label home-option-label">分类计数</label>
+                  <label class="switch scale-75 origin-left">
+                    <input type="checkbox" id="homeShowCategoryCountSwitch" checked>
+                    <span class="slider round"></span>
+                  </label>
+                </div>
               </div>
             </div>
             <p class="text-xs text-gray-500 mb-4 px-2">左侧会启用侧边栏；顶部会把分类放在站点标题上方；单行会把溢出的分类收进更多按钮，多行会直接换行显示；移动端固定使用竖向分类。</p>
@@ -805,40 +809,6 @@
                       <input type="color" id="homeSubtitleColorPicker"
                         class="h-full w-8 cursor-pointer border-0 p-0 rounded overflow-hidden">
                       <input type="text" id="homeSubtitleColor" placeholder="#e1e7f1"
-                        class="flex-1 text-sm p-1 border rounded h-full min-w-0">
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 统计信息设置 -->
-              <div class="p-3 bg-gray-50 rounded border border-gray-100 mt-3">
-                <h4 class="text-sm font-bold text-gray-700 mb-3 border-b border-gray-200 pb-1">卡片统计 (列表标题)</h4>
-
-                <div class="flex items-center justify-between mb-2">
-                  <label for="hideStatsSwitch"
-                    class="cursor-pointer select-none text-gray-700 font-medium text-sm">隐藏统计</label>
-                  <label class="switch scale-75 origin-right">
-                    <input type="checkbox" id="hideStatsSwitch">
-                    <span class="slider round"></span>
-                  </label>
-                </div>
-                <div class="card-typography-row">
-                  <div class="card-typography-font">
-                    <label class="text-xs text-gray-500 block mb-1">字体 (自动加载资源)</label>
-                    <select id="homeStatsFont"
-                      class="custom-select w-full text-sm p-1 border rounded h-[34px]"></select>
-                  </div>
-                  <div class="card-typography-size">
-                    <label class="text-xs text-gray-500 block mb-1">字体大小 <span id="homeStatsSizeValue">20</span>px</label>
-                    <input type="range" id="homeStatsSize" min="12" max="32" step="1" value="20" class="w-full h-[34px]">
-                  </div>
-                  <div class="card-typography-color">
-                    <label class="text-xs text-gray-500 block mb-1">颜色</label>
-                    <div class="flex gap-1 h-[34px]">
-                      <input type="color" id="homeStatsColorPicker"
-                        class="h-full w-8 cursor-pointer border-0 p-0 rounded overflow-hidden">
-                      <input type="text" id="homeStatsColor" placeholder="#1f2937"
                         class="flex-1 text-sm p-1 border rounded h-full min-w-0">
                     </div>
                   </div>
@@ -1025,6 +995,14 @@
                     </div>
                   </div>
                 </div>
+                <div class="card-option-row">
+                  <label for="homeRespectReducedMotionSwitch" class="card-option-label" style="width:auto;flex:0 0 auto;margin-right:0.75rem;">跟随系统减弱动效</label>
+                  <label class="switch scale-75 origin-left">
+                    <input type="checkbox" id="homeRespectReducedMotionSwitch">
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <p class="text-xs text-gray-500 px-2">开启后，系统关闭动画效果时卡片动画一并停用；关闭则始终按上方所选动画播放。</p>
               </div>
 
               <div id="previewWrapper" class="p-6 rounded-xl mb-4 overflow-hidden flex justify-center items-center"
@@ -1363,17 +1341,24 @@
             <div class="form-group-stack" style="margin-top: 1rem;">
               <div class="p-2 hover:bg-gray-50 rounded">
                 <div class="wallpaper-field-label-row mb-2">
-                  <label for="customWallpaperInput" class="text-gray-700 font-medium">自定义壁纸</label>
+                  <label for="customWallpaperInput" class="text-gray-700 font-medium">电脑壁纸</label>
                   <button type="button" id="restoreStyleWallpaperBtn" class="restore-style-wallpaper-btn">
                     恢复风格默认壁纸
                   </button>
                 </div>
                 <input type="url" id="customWallpaperInput" name="custom_wallpaper_asset"
                   placeholder="https://example.com/wallpaper.jpg" class="form-input w-full"
-                  aria-label="自定义壁纸链接" autocomplete="new-password" inputmode="url"
+                  aria-label="电脑壁纸链接" autocomplete="new-password" inputmode="url"
                   autocapitalize="none" autocorrect="off" spellcheck="false" readonly
                   data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
-                <p class="text-xs text-gray-500 mt-2">可直接填写图片链接；留空则按当前卡片风格使用默认壁纸</p>
+                <p class="text-xs text-gray-500 mt-2">电脑端（宽度 > 767px）使用这张壁纸；留空则按当前卡片风格使用默认壁纸</p>
+                <label for="customWallpaperMobileInput" class="text-gray-700 font-medium block mt-4 mb-2">手机壁纸</label>
+                <input type="url" id="customWallpaperMobileInput" name="custom_wallpaper_mobile_asset"
+                  placeholder="https://example.com/wallpaper-mobile.jpg" class="form-input w-full"
+                  aria-label="手机壁纸链接" autocomplete="new-password" inputmode="url"
+                  autocapitalize="none" autocorrect="off" spellcheck="false"
+                  data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
+                <p class="text-xs text-gray-500 mt-2">手机端（宽度 ≤ 767px）单独使用这张壁纸；留空则与电脑共用电脑壁纸</p>
               </div>
               <div class="p-2 rounded bg-gray-50 border border-gray-100 mt-4">
                 <div class="flex flex-col space-y-3 mb-2">
@@ -1411,11 +1396,16 @@
                 </div>
               </div>
               <div class="p-2 hover:bg-gray-50 rounded">
-                <label for="bgBlurIntensity" class="block text-gray-700 font-medium mb-1">背景虚化程度: <span
+                <label for="bgBlurIntensity" class="block text-gray-700 font-medium mb-1">电脑背景虚化程度: <span
                     id="bgBlurIntensityValue">0</span>px</label>
                 <input type="range" id="bgBlurIntensity" min="0" max="50" step="1" value="0" aria-describedby="bgBlurIntensityHint"
                   class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
                 <p id="bgBlurIntensityHint" class="text-xs text-gray-500 mt-1">0 表示关闭虚化</p>
+                <label for="bgBlurIntensityMobile" class="block text-gray-700 font-medium mb-1 mt-4">手机背景虚化程度: <span
+                    id="bgBlurIntensityMobileValue">0</span>px</label>
+                <input type="range" id="bgBlurIntensityMobile" min="0" max="50" step="1" value="0"
+                  class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                <p class="text-xs text-gray-500 mt-1">手机端单独虚化，0 表示关闭虚化</p>
               </div>
 
 
@@ -1870,15 +1860,15 @@
   <script src="/js/admin-bookmarks.js?v=050f96b1"></script>
   <script src="/js/admin-batch.js?v=db576dfe"></script>
   <script src="/js/wallpaper-defaults.js?v=b65f42d1"></script>
-  <script src="/js/admin-settings-defaults.js?v=d0643a33"></script>
-  <script src="/js/admin-settings-form.js?v=85bfde3a"></script>
-  <script src="/js/admin-settings-core.js?v=789e4cff"></script>
+  <script src="/js/admin-settings-defaults.js?v=feabf720"></script>
+  <script src="/js/admin-settings-form.js?v=d6424e1a"></script>
+  <script src="/js/admin-settings-core.js?v=f4f31975"></script>
   <script src="/js/admin-settings-preview-shared.js?v=3d0c2bf4"></script>
   <script src="/js/admin-settings-preview-data.js?v=3eddb596"></script>
-  <script src="/js/admin-settings-preview-nav.js?v=bb83f239"></script>
-  <script src="/js/admin-settings-preview-animation.js?v=caa22fec"></script>
-  <script src="/js/admin-settings-preview-render.js?v=c00506d8"></script>
-  <script src="/js/admin-settings-preview-controls.js?v=ef39e501"></script>
+  <script src="/js/admin-settings-preview-nav.js?v=55c1020e"></script>
+  <script src="/js/admin-settings-preview-animation.js?v=af777899"></script>
+  <script src="/js/admin-settings-preview-render.js?v=cf03579b"></script>
+  <script src="/js/admin-settings-preview-controls.js?v=3de79208"></script>
   <script src="/js/admin-settings-preview.js?v=909bf2a1"></script>
   <script src="/js/admin-settings-wallpaper.js?v=948f7d65"></script>
   <script src="/js/admin-settings-ai.js?v=e3dc6717"></script>

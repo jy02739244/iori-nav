@@ -66,6 +66,14 @@
     }
 
     function updateSearchEngineUI(engine) {
+      const activeOpt = Array.from(engineOptions).find(opt => opt.dataset.engine === engine);
+      document.querySelectorAll('[data-engine-current-icon]').forEach(el => {
+        const icon = activeOpt?.querySelector('.search-engine-icon');
+        if (icon) el.innerHTML = icon.innerHTML;
+      });
+      document.querySelectorAll('[data-engine-current-name]').forEach(el => {
+        el.textContent = activeOpt?.textContent.trim() || '站内';
+      });
       engineOptions.forEach(opt => {
         if (opt.dataset.engine === engine) {
           opt.classList.add('active');
@@ -90,34 +98,7 @@
       });
     }
 
-    function updateHeading(keyword, activeCatalog, count) {
-      const heading = document.querySelector('[data-role="list-heading"]');
-      if (!heading) return;
-
-      const visibleCount = (count !== undefined) ? count : (sitesGrid?.querySelectorAll('.site-card:not(.hidden)').length || 0);
-      const isMobile = window.innerWidth < 440;
-
-      if (activeCatalog !== undefined) {
-        if (activeCatalog) {
-          heading.dataset.active = activeCatalog;
-        } else {
-          delete heading.dataset.active;
-        }
-      }
-
-      if (keyword) {
-        heading.textContent = isMobile ? `${visibleCount} 个书签` : `搜索结果 · ${visibleCount} 个书签`;
-      } else {
-        const currentActive = heading.dataset.active;
-        if (isMobile) {
-          heading.textContent = `${visibleCount} 个书签`;
-        } else if (currentActive) {
-          heading.textContent = `${currentActive} · ${visibleCount} 个书签`;
-        } else {
-          heading.textContent = `全部收藏 · ${visibleCount} 个书签`;
-        }
-      }
-    }
+    function updateHeading() {}
 
     Home.clearSearchCardCache = clearSearchCardCache;
     Home.reapplyLocalSearchFilter = reapplyLocalSearchFilter;
@@ -134,8 +115,23 @@
       localStorage.removeItem('search_engine');
     }
 
+    document.querySelectorAll('.search-engine-toggle').forEach(toggle => {
+      toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const panel = toggle.parentElement?.querySelector('.search-engine-panel');
+        if (!panel) return;
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      });
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-engine-wrapper')) {
+        document.querySelectorAll('.search-engine-panel').forEach(panel => { panel.hidden = true; });
+      }
+    });
     engineOptions.forEach(option => {
       option.addEventListener('click', () => {
+        document.querySelectorAll('.search-engine-panel').forEach(panel => { panel.hidden = true; });
         currentSearchEngine = option.dataset.engine;
         localStorage.setItem('search_engine', currentSearchEngine);
         updateSearchEngineUI(currentSearchEngine);

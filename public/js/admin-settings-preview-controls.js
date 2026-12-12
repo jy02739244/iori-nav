@@ -5,6 +5,28 @@
   const nav = ns.previewNav;
   const animation = ns.previewAnimation;
 
+ // 预览搜索框引擎下拉
+ document.addEventListener('click', (e) => {
+   const toggle = e.target.closest('#homeLivePreview .search-engine-toggle');
+   const panel = document.querySelector('#homeLivePreview .search-engine-panel');
+   if (!panel) return;
+   if (toggle) {
+     panel.hidden = !panel.hidden;
+     toggle.setAttribute('aria-expanded', String(!panel.hidden));
+     return;
+   }
+   const option = e.target.closest('#homeLivePreview .search-engine-option');
+   if (option) {
+     document.querySelectorAll('#homeLivePreview .search-engine-option').forEach(o => o.classList.toggle('active', o === option));
+     const icon = option.querySelector('.search-engine-icon')?.innerHTML;
+     const current = document.querySelector('#homeLivePreview [data-engine-current-icon]');
+     if (current && icon) current.innerHTML = icon;
+     panel.hidden = true;
+     return;
+   }
+   if (!e.target.closest('#homeLivePreview .search-engine-wrapper')) panel.hidden = true;
+ });
+
  function setupColorPicker(textInput, pickerInput, scheduleRender = render.scheduleFullPreviewRender) {
     if (!textInput || !pickerInput) return;
 
@@ -337,6 +359,7 @@
       refs.homeStatsColorInput,
       refs.hideHitokotoSwitch,
       refs.showClockSwitch,
+      refs.homeShowCategoryCountSwitch,
       refs.homeClockSizeInput,
       refs.homeClockOpacityInput,
       refs.homeClockColorInput,
@@ -347,7 +370,9 @@
       refs.homeHitokotoColorInput,
       refs.homeDefaultCategorySelect,
       refs.customWallpaperInput,
+      refs.customWallpaperMobileInput,
       refs.bgBlurIntensityRange,
+      refs.bgBlurIntensityMobileRange,
     ];
     const desktopCardInputs = [
       refs.hideDescSwitch,
@@ -411,27 +436,28 @@
 
     document.querySelectorAll('.preview-device-btn[data-preview-device]').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.preview-device-btn').forEach(item => item.classList.remove('active'));
+        document.querySelectorAll('.preview-device-btn[data-preview-device]').forEach(item => item.classList.remove('active'));
         btn.classList.add('active');
-        const announcementPreviewBtn = document.getElementById('previewAnnouncementBtn');
-    announcementPreviewBtn?.addEventListener('click', () => {
-      const announcement = document.querySelector('[data-preview-role="announcement"]');
-      if (announcement) announcement.hidden = !announcement.hidden;
-      render.scheduleFullPreviewRender();
-    });
-    document.querySelectorAll('[data-preview-role="announcementClose"]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const announcement = document.querySelector('[data-preview-role="announcement"]');
-        if (announcement) announcement.hidden = true;
-      });
-    });
-
     const root = document.getElementById('homeLivePreview');
         if (root) {
           root.dataset.device = btn.dataset.previewDevice || 'desktop';
           if (root.dataset.device !== 'mobile') root.classList.remove('mobile-menu-open');
         }
         render.scheduleFullPreviewRender();
+      });
+    });
+
+    document.getElementById('previewAnnouncementBtn')?.addEventListener('click', () => {
+      render.scheduleFullPreviewRender();
+      requestAnimationFrame(() => {
+        const announcement = document.querySelector('[data-preview-role="announcement"]');
+        if (announcement) announcement.hidden = !announcement.hidden;
+      });
+    });
+    document.querySelectorAll('[data-preview-role="announcementClose"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const announcement = document.querySelector('[data-preview-role="announcement"]');
+        if (announcement) announcement.hidden = true;
       });
     });
 
@@ -510,6 +536,7 @@
       option.addEventListener('click', () => {
         if (!refs.cardAnimationSelect) return;
         refs.cardAnimationSelect.value = option.dataset.animation || 'radial';
+        refs.cardAnimationSelect.dataset.dirty = '1';
         shared.getCurrentSettings().layout_card_animation = refs.cardAnimationSelect.value;
         animation.syncAnimationOptions('desktop');
         render.triggerPreviewAnimationForDevice('desktop');
@@ -519,6 +546,7 @@
       option.addEventListener('click', () => {
         if (!refs.mobileCardAnimationSelect) return;
         refs.mobileCardAnimationSelect.value = option.dataset.animation || 'radial';
+        refs.mobileCardAnimationSelect.dataset.dirty = '1';
         shared.getCurrentSettings().mobile_layout_card_animation = refs.mobileCardAnimationSelect.value;
         animation.syncAnimationOptions('mobile');
         render.triggerPreviewAnimationForDevice('mobile');

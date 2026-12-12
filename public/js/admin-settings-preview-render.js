@@ -54,6 +54,7 @@
       hideStats: !!refs.hideStatsSwitch?.checked,
       hideHitokoto: !!refs.hideHitokotoSwitch?.checked,
       showClock: refs.showClockSwitch ? !!refs.showClockSwitch.checked : current.home_show_clock !== false,
+      showCategoryCount: refs.homeShowCategoryCountSwitch ? !!refs.homeShowCategoryCountSwitch.checked : current.home_show_category_count !== false,
       clockSize: shared.getPreviewInputValue(refs.homeClockSizeInput, current.home_clock_size || '64'),
       clockOpacity: shared.getPreviewInputValue(refs.homeClockOpacityInput, current.home_clock_opacity || '100'),
       clockColor: shared.getPreviewInputValue(refs.homeClockColorInput, current.home_clock_color || ''),
@@ -70,6 +71,8 @@
       defaultCategory: shared.getPreviewInputValue(refs.homeDefaultCategorySelect, current.home_default_category || ''),
       ...cardSettings,
       wallpaper: (() => {
+        const mobileCustom = shared.normalizePreviewUrl(shared.getPreviewInputValue(refs.customWallpaperMobileInput, current.layout_custom_wallpaper_mobile || ''));
+        if (isMobilePreview && mobileCustom) return mobileCustom;
         const custom = shared.normalizePreviewUrl(shared.getPreviewInputValue(refs.customWallpaperInput, current.layout_custom_wallpaper || ''));
         if (custom) return custom;
         // 壁纸按桌面卡片风格取默认值（唯一数据源：wallpaper-defaults）
@@ -80,7 +83,9 @@
           || window.IoriWallpaperDefaults?.resolveWallpaperUrl?.('', style)
           || '';
       })(),
-      bgBlurIntensity: shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityRange, current.layout_bg_blur_intensity, '0'),
+      bgBlurIntensity: isMobilePreview
+        ? shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityMobileRange, current.layout_bg_blur_intensity_mobile === '' || current.layout_bg_blur_intensity_mobile == null ? current.layout_bg_blur_intensity : current.layout_bg_blur_intensity_mobile, '0')
+        : shared.getPreviewInputValueOrDefault(refs.bgBlurIntensityRange, current.layout_bg_blur_intensity, '0'),
       titleFont: shared.getPreviewInputValue(refs.homeTitleFontInput, current.home_title_font || ''),
       titleSize: shared.getPreviewInputValue(refs.homeTitleSizeInput, current.home_title_size || ''),
       titleColor: shared.getPreviewInputValue(refs.homeTitleColorInput, current.home_title_color || ''),
@@ -216,7 +221,7 @@
 
     const orderMap = {
       top: { category: 1, title: 2, clock: 3, engines: 4, search: 5 },
-      above_search: { title: 1, category: 2, clock: 3, engines: 4, search: 5 },
+      above_search: { title: 1, clock: 2, category: 3, engines: 4, search: 5 },
       below_search: { title: 1, clock: 2, engines: 3, search: 4, category: 5 },
     };
     const order = orderMap[settings.categoryPosition] || orderMap.below_search;
@@ -375,22 +380,11 @@
       categoryNav.style.display = (isHorizontal && !isMobilePreview) ? 'flex' : 'none';
       categoryNav.classList.toggle('single-line', settings.categoryFlow === 'single_line');
       categoryNav.classList.toggle('multi-line', settings.categoryFlow === 'multi_line');
-      nav.renderCategoryNav(categoryNav, categoryTree, activeCategory, true, { flow: settings.categoryFlow });
+      nav.renderCategoryNav(categoryNav, categoryTree, activeCategory, true, { flow: settings.categoryFlow, showCount: settings.showCategoryCount !== false });
     }
-    nav.renderCategoryNav(sidebarCategories, categoryTree, activeCategory, true, { variant: 'sidebar' });
+    nav.renderCategoryNav(sidebarCategories, categoryTree, activeCategory, true, { variant: 'sidebar', showCount: settings.showCategoryCount !== false });
     updateHeroOrder(root, settings);
 
-    if (metaRow) {
-      metaRow.style.display = settings.hideStats ? 'none' : 'flex';
-    }
-    if (statsText) {
-      const countText = previewState?.isLoaded
-        ? `${previewState.total} 个书签`
-        : '正在加载书签';
-      statsText.textContent = activeCategory ? `${activeCategory} · ${countText}` : `全部收藏 · ${countText}`;
-      statsText.style.display = settings.hideStats ? 'none' : '';
-      shared.applyTextStyle(statsText, settings.statsFont, settings.statsSize, settings.statsColor);
-    }
     if (hitokotoText) {
       hitokotoText.textContent = settings.hitokotoCustom?.trim() || '疏影横斜水清浅，暗香浮动月黄昏。';
       hitokotoText.style.display = settings.hideHitokoto ? 'none' : '';

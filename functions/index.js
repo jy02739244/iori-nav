@@ -212,13 +212,22 @@ export async function onRequest(context) {
   const themeClasses = getThemeClasses(isCustomWallpaper);
   const { headerClass, containerClass, titleColorClass, subTextColorClass, searchInputClass, searchIconClass } = themeClasses;
 
+  // 分类书签数量（直属书签数），显示在分类名后，如「工作（2）」
+  const siteCountByCategory = new Map();
+  allSites.forEach(site => {
+    siteCountByCategory.set(site.catelog_id, (siteCountByCategory.get(site.catelog_id) || 0) + 1);
+  });
+  if (S.home_show_category_count !== false) {
+    categories.forEach(cat => { cat.site_count = siteCountByCategory.get(cat.id) || 0; });
+  }
+
   // === 9. 生成菜单 HTML ===
   const allLinkActive = !catalogExists;
   const allLinkClass = allLinkActive ? 'active' : 'inactive';
   const allLinkActiveMarker = allLinkActive ? 'nav-item-active' : '';
   const horizontalAllLink = `
     <div class="menu-item-wrapper relative inline-block text-left">
-      <a href="?catalog=all" class="nav-btn ${allLinkClass} ${allLinkActiveMarker}">全部</a>
+      <a href="?catalog=all" class="nav-btn ${allLinkClass} ${allLinkActiveMarker}">全部${S.home_show_category_count === false ? '' : `<span class="nav-count">${allSites.length}</span>`}</a>
     </div>`;
   const horizontalCatalogMarkup = horizontalAllLink + renderHorizontalMenu(rootCategories, currentCatalogName);
   const catalogLinkMarkup = renderVerticalMenu(rootCategories, currentCatalogName, isCustomWallpaper);
@@ -279,13 +288,13 @@ export async function onRequest(context) {
   const statsRowHiddenClass = shouldRenderStatsRow ? '' : 'hidden';
 
   // === 13. 搜索引擎选项 ===
-  const searchEngineOptions = S.home_search_engine_enabled ? `
-    <div class="flex justify-center items-center gap-3 mb-4 text-sm select-none search-engine-wrapper">
-        <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
-        <label class="search-engine-option" data-engine="google"><span>Google</span></label>
-        <label class="search-engine-option" data-engine="baidu"><span>Baidu</span></label>
-        <label class="search-engine-option" data-engine="bing"><span>Bing</span></label>
-        <label class="search-engine-option" data-engine="github"><span>Github</span></label>
+  const searchEngineOptions = S.home_search_engine_enabled ? `<div class="search-engine-wrapper">
+        <button type="button" class="search-engine-toggle" aria-haspopup="true" aria-expanded="false">
+          <span class="search-engine-icon" data-engine-current-icon><svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
+          <span data-engine-current-name>站内</span>
+          <svg class="search-engine-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="search-engine-panel" hidden><label class="search-engine-option active" data-engine="local"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><span>站内</span></label><label class="search-engine-option" data-engine="google"><span class="search-engine-icon"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.2C3.3 21.2 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4L1.3 6.8C.5 8.4 0 10.1 0 12s.5 3.6 1.3 5.2l3.9-2.8z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.8 1.3 6.8l3.9 2.8c.9-2.8 3.6-4.9 6.8-4.9z"/></svg></span><span>Google</span></label><label class="search-engine-option" data-engine="baidu"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="#306eff"><circle cx="12" cy="15" r="5"/><circle cx="5" cy="9" r="2.4"/><circle cx="9.5" cy="5.5" r="2.4"/><circle cx="14.5" cy="5.5" r="2.4"/><circle cx="19" cy="9" r="2.4"/></svg></span><span>百度</span></label><label class="search-engine-option" data-engine="bing"><span class="search-engine-icon"><svg viewBox="0 0 24 24"><path fill="#0c8484" d="M6 2l4 1.6v11l5.2-2.6-3-2.2V5.6L19 9v7.4c0 2.4-2.8 4.4-6.2 5.6L6 24z"/></svg></span><span>必应</span></label><label class="search-engine-option" data-engine="github"><span class="search-engine-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.7.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 1.6.4.7 1.3.7 2.6v3.9c0 .4.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg></span><span>Github</span></label></div>
     </div>` : '';
 
   // === 14. Header HTML ===
@@ -369,8 +378,8 @@ export async function onRequest(context) {
       
       ${clockHtml}
       <div class="home-search-shell relative max-w-xl mx-auto">
-        ${searchEngineOptions}
-        <div class="home-search-field relative">
+        <div class="home-search-field relative ${S.home_search_engine_enabled ? 'has-engine-toggle' : '' }">
+          ${searchEngineOptions}
           <input type="search" placeholder="搜索书签..." class="search-input-target w-full pl-12 pr-4 py-3.5 rounded-2xl transition-all shadow-lg outline-none focus:outline-none focus:ring-2 ${searchInputClass}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="搜索书签" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
           <svg xmlns="http://www.w3.org/2000/svg" class="home-search-icon h-6 w-6 absolute left-4 top-3.5 ${searchIconClass}" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
         </div>
@@ -381,11 +390,11 @@ export async function onRequest(context) {
     <div class="max-w-5xl mx-auto text-center relative z-10 ${themeClass}">
       ${categoryPosition === 'top' ? `<div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div>` : ''}
       
-      ${categoryPosition === 'above_search' ? `<div class="mb-8">${horizontalCategoryNavHtml}</div>` : ''}
       ${clockHtml}
+      ${categoryPosition === 'above_search' ? `<div class="mb-4">${horizontalCategoryNavHtml}</div>` : ''}
       <div class="home-search-shell relative max-w-xl mx-auto ${categoryPosition === 'below_search' ? 'mb-8' : ''}">
-        ${searchEngineOptions}
-        <div class="home-search-field relative">
+        <div class="home-search-field relative ${S.home_search_engine_enabled ? 'has-engine-toggle' : '' }">
+          ${searchEngineOptions}
           <input id="headerSearchInput" type="search" placeholder="搜索书签..." class="search-input-target w-full pl-12 pr-4 py-3.5 rounded-2xl transition-all shadow-lg outline-none focus:outline-none focus:ring-2 ${searchInputClass}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="搜索书签" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
           <svg xmlns="http://www.w3.org/2000/svg" class="home-search-icon h-6 w-6 absolute left-4 top-3.5 ${searchIconClass}" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
         </div>
@@ -457,12 +466,20 @@ export async function onRequest(context) {
 
   // 背景层 HTML
   const safeWallpaperUrl = sanitizeUrl(resolvedWallpaperUrl);
+  const safeMobileWallpaperUrl = sanitizeUrl(S.layout_custom_wallpaper_mobile || '');
   const defaultBgColor = '#fdf8f3';
   let bgLayerHtml = '';
   if (safeWallpaperUrl) {
     const bgBlurIntensity = Number(S.layout_bg_blur_intensity) || 0;
+    const bgBlurMobileRaw = S.layout_bg_blur_intensity_mobile;
+    const bgBlurMobile = bgBlurMobileRaw === '' || bgBlurMobileRaw == null ? bgBlurIntensity : Number(bgBlurMobileRaw) || 0;
     const blurStyle = bgBlurIntensity > 0 ? `filter: blur(${bgBlurIntensity}px); transform: scale(1.02);` : '';
-    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="width: 100%; height: 100%; object-fit: cover; ${blurStyle}" /></div>`;
+    const mobileBlurCss = `<style>@media (max-width: 767px) { #fixed-background img { filter: ${bgBlurMobile > 0 ? `blur(${bgBlurMobile}px)` : 'none'}; transform: ${bgBlurMobile > 0 ? 'scale(1.02)' : 'none'}; } }</style>`;
+    const imgStyle = `width: 100%; height: 100%; object-fit: cover; ${blurStyle}`;
+    const pictureHtml = safeMobileWallpaperUrl
+      ? `<picture><source media="(max-width: 767px)" srcset="${safeMobileWallpaperUrl}"><img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" /></picture>`
+      : `<img src="${safeWallpaperUrl}" alt="" fetchpriority="high" style="${imgStyle}" />`;
+    bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; overflow: hidden;">${pictureHtml}</div>${mobileBlurCss}`;
   } else {
     bgLayerHtml = `<div id="fixed-background" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -9999; pointer-events: none; background-color: ${defaultBgColor};"></div>`;
   }
@@ -565,6 +582,7 @@ export async function onRequest(context) {
     cardStyle: S.layout_card_style,
     cardAnimation: S.layout_card_animation,
     rememberLastCategory: S.home_remember_last_category,
+    respectReducedMotion: S.home_respect_reduced_motion === true,
     // 当前 SSR 已渲染的分类（用于前端 Auto-restore 判断是否可跳过重绘）
     ssrCatalogId: catalogExists ? requestedCatalogId : 'all',
   }).replace(/</g, '\\u003c');
@@ -577,6 +595,7 @@ export async function onRequest(context) {
     S.layout_card_style === 'style3' ? 'desktop-page-style3' : '',
     S.mobile_layout_card_style === 'style3' ? 'mobile-page-style3' : '',
     `category-pos-${categoryPosition}`,
+    S.home_respect_reduced_motion === true ? 'respect-reduced-motion' : '',
   ].filter(Boolean).join(' ');
   html = html.replace(
     '<body class="bg-secondary-50 font-sans text-gray-800">',

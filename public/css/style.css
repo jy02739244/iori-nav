@@ -36,11 +36,25 @@
   text-shadow: 1px 2px 0 rgba(0, 90, 110, 0.25), 0 1px 8px rgba(0, 0, 0, 0.18);
 }
 
-/* 主内容纵向 flex：内容不足一屏时撑满高度 */
+/* 主内容纵向 flex：头部（时钟/搜索/分类）固定，只有书签区滚动 */
+#app-scroll {
+  overflow: hidden !important;
+}
+
 #app-scroll > .main-content {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+#app-scroll > .main-content > section {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
 
 #app-scroll > .main-content > header,
@@ -837,7 +851,7 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   animation-name: cardRadialIn;
   animation-duration: 0.6s;
   animation-timing-function: ease-out;
-  animation-fill-mode: forwards;
+  animation-fill-mode: both;
   backface-visibility: hidden;
   transition: none !important;
   will-change: opacity, transform;
@@ -859,7 +873,7 @@ body.custom-wallpaper .site-card.style-3 .site-title {
 .card-anim-convergeIn { animation-name: cardConvergeIn; animation-duration: 0.7s; }
 .card-anim-flipIn {
   animation-name: cardFlipShellIn;
-  animation-duration: 0.68s;
+  animation-duration: 0.9s;
   animation-timing-function: cubic-bezier(0.25, 0.6, 0.25, 1);
   perspective: 900px;
   transform-origin: center;
@@ -956,13 +970,6 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   100% { opacity: 1; transform: perspective(900px) rotateY(0deg); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .card-anim-enter {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
-  }
-}
 
 /* 搜索引擎切换选项 - 胶囊按钮样式 */
 .search-engine-option {
@@ -2315,3 +2322,203 @@ html.dark { --card-background-rgb: 31, 41, 55; }
   background: #2563eb;
   color: #ffffff;
 }
+
+/* 头部与书签区收紧间距，翻页不露半张卡片 */
+#app-scroll > .main-content > header { padding-bottom: 0.25rem; }
+#app-scroll > .main-content > section { padding-top: 0.25rem; }
+#app-scroll > .main-content > section > div { padding-top: 0.25rem; }
+
+#app-scroll > .main-content > header .home-search-shell { margin-bottom: 0.75rem !important; }
+#app-scroll > .main-content > header { padding-top: 3.25rem; }
+@media (max-width: 640px) {
+  #app-scroll > .main-content > header { padding-top: 3.5rem; padding-bottom: 0; }
+  .home-clock { margin-bottom: 0.75rem; }
+  #app-scroll > .main-content > section { padding-top: 0; }
+  #app-scroll > .main-content > section > div { padding-top: 0; }
+}
+
+#app-scroll > .main-content > section::-webkit-scrollbar { display: none; }
+
+/* 分类标签美化：单行横滑、毛玻璃胶囊、数量小徽章 */
+#horizontalCategoryNav.is-single-line {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  justify-content: safe center;
+  scrollbar-width: none;
+  padding: 0.25rem 0.5rem;
+  gap: 0.5rem !important;
+}
+#horizontalCategoryNav::-webkit-scrollbar { display: none; }
+#horizontalCategoryNav .menu-item-wrapper { flex-shrink: 0; }
+.nav-btn {
+  height: 2.25rem;
+  min-width: 0;
+  padding: 0 0.9rem;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(10px);
+}
+.custom-wallpaper .nav-btn.inactive { background-color: rgba(255, 255, 255, 0.55); }
+.nav-btn.inactive:hover { background-color: rgba(255, 255, 255, 0.8); transform: translateY(-1px); }
+.nav-btn.active {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+}
+.nav-count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.18rem 0.42rem;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.10);
+  color: inherit;
+  opacity: 0.85;
+}
+.nav-btn.active .nav-count { background: rgba(255, 255, 255, 0.28); }
+
+/* 子分组下拉美化 + 夜间模式适配 */
+#horizontalCategoryNav .dropdown-menu,
+#horizontalMoreDropdown {
+  padding: 0.35rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+#horizontalCategoryNav .dropdown-item,
+#horizontalMoreDropdown .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.65rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  white-space: nowrap;
+}
+#horizontalCategoryNav .dropdown-item:hover,
+#horizontalMoreDropdown .dropdown-item:hover { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
+#horizontalCategoryNav .dropdown-item.active,
+#horizontalMoreDropdown .dropdown-item.active { background: rgba(59, 130, 246, 0.18); color: #2563eb; }
+html.dark .nav-btn.inactive {
+  background-color: rgba(17, 24, 39, 0.55) !important;
+  color: #e5e7eb !important;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+html.dark .nav-btn.inactive:hover { background-color: rgba(31, 41, 55, 0.8) !important; }
+html.dark .nav-count { background: rgba(255, 255, 255, 0.16); }
+html.dark #horizontalCategoryNav .dropdown-menu,
+html.dark #horizontalMoreDropdown {
+  background: rgba(17, 24, 39, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+html.dark #horizontalCategoryNav .dropdown-item,
+html.dark #horizontalMoreDropdown .dropdown-item { color: #e5e7eb; }
+html.dark #horizontalCategoryNav .dropdown-item:hover,
+html.dark #horizontalCategoryNav .dropdown-item.active { background: rgba(59, 130, 246, 0.28); color: #93c5fd; }
+
+#horizontalCategoryNav.is-multi-line {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  justify-content: center;
+  row-gap: 0.5rem;
+}
+
+/* 站外搜索折叠选择器 */
+.search-engine-wrapper { position: relative; display: flex; justify-content: center; margin-bottom: 0.75rem; }
+.search-engine-toggle {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.35rem 0.8rem; border-radius: 9999px;
+  border: 1px solid rgba(255,255,255,0.45);
+  background: rgba(255,255,255,0.55); color: #374151;
+  backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  font-size: 0.875rem; font-weight: 600; cursor: pointer;
+}
+.search-engine-icon { display: inline-flex; width: 1.15rem; height: 1.15rem; }
+.search-engine-icon svg { width: 100%; height: 100%; }
+.search-engine-chevron { width: 0.85rem; height: 0.85rem; opacity: 0.7; }
+.search-engine-panel {
+  position: absolute; top: calc(100% + 0.5rem); left: 50%; transform: translateX(-50%);
+  z-index: 70; display: flex; gap: 0.25rem; padding: 0.6rem;
+  border-radius: 1rem; border: 1px solid rgba(255,255,255,0.5);
+  background: rgba(255,255,255,0.85); backdrop-filter: blur(16px);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+}
+.search-engine-panel[hidden] { display: none; }
+.search-engine-panel .search-engine-option {
+  display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+  min-width: 3.6rem; padding: 0.6rem 0.4rem; border-radius: 0.8rem;
+  font-size: 0.78rem; font-weight: 600; color: #374151; cursor: pointer;
+}
+.search-engine-panel .search-engine-option .search-engine-icon { width: 1.7rem; height: 1.7rem; }
+.search-engine-panel .search-engine-option:hover { background: rgba(59,130,246,0.12); }
+.search-engine-panel .search-engine-option.active { background: rgba(59,130,246,0.2); color: #2563eb; }
+html.dark .search-engine-toggle { background: rgba(17,24,39,0.55); color: #e5e7eb; border-color: rgba(255,255,255,0.22); }
+html.dark .search-engine-panel { background: rgba(17,24,39,0.9); border-color: rgba(255,255,255,0.16); }
+html.dark .search-engine-panel .search-engine-option { color: #e5e7eb; }
+html.dark .search-engine-panel .search-engine-option.active { color: #93c5fd; }
+
+/* 一言固定底部，书签区预留底部空间不重叠 */
+#app-scroll > .main-content > section {
+  margin-bottom: 3.75rem;
+  padding-bottom: 0.5rem;
+}
+
+/* 搜索引擎切换内置搜索框左侧 */
+.home-search-field.has-engine-toggle .home-search-icon { display: none; }
+.home-search-field.has-engine-toggle .search-input-target { padding-left: 7.5rem; }
+.home-search-field .search-engine-wrapper {
+  position: absolute; left: 0.45rem; top: 50%; transform: translateY(-50%);
+  z-index: 5; margin: 0;
+}
+.home-search-field .search-engine-toggle {
+  border: none; background: rgba(0,0,0,0.06); box-shadow: none;
+  padding: 0.32rem 0.6rem;
+}
+.home-search-field .search-engine-panel { left: 0; transform: none; }
+html.dark .home-search-field .search-engine-toggle { background: rgba(255,255,255,0.12); }
+@media (max-width: 640px) {
+  .home-search-field.has-engine-toggle .search-input-target { padding-left: 6.8rem; }
+}
+
+.home-search-field .search-engine-toggle [data-engine-current-name] { display: none; }
+.home-search-field.has-engine-toggle .search-input-target { padding-left: 4.6rem; }
+@media (max-width: 640px) {
+  .home-search-field.has-engine-toggle .search-input-target { padding-left: 4.6rem; }
+}
+
+#horizontalCategoryNav.is-single-line { scrollbar-width: none; }
+.live-category-nav.single-line { overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
+.live-category-nav.single-line::-webkit-scrollbar { display: none; }
+
+#horizontalCategoryNav.is-single-line { justify-content: flex-start !important; }
+#horizontalCategoryNav.is-single-line > :first-child { margin-left: auto; }
+#horizontalCategoryNav.is-single-line > :last-child { margin-right: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.respect-reduced-motion .card-anim-enter {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 搜索引擎按钮贴合搜索框内侧（彩虹标签式） */
+.home-search-field .search-engine-wrapper { left: 0.85rem; }
+.home-search-field .search-engine-toggle {
+  background: transparent !important; border: none; box-shadow: none;
+  padding: 0.25rem 0.15rem; gap: 0.15rem; border-radius: 0.5rem;
+}
+.home-search-field .search-engine-toggle:hover { background: rgba(0,0,0,0.05) !important; }
+html.dark .home-search-field .search-engine-toggle:hover { background: rgba(255,255,255,0.1) !important; }
+.home-search-field .search-engine-toggle .search-engine-icon { width: 1.45rem; height: 1.45rem; }
+.home-search-field .search-engine-chevron { width: 0.65rem; height: 0.65rem; }
+.home-search-field.has-engine-toggle .search-input-target { padding-left: 4.1rem; }

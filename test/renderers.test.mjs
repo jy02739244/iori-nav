@@ -387,7 +387,7 @@ test('home and admin preview use a full-height flex layout', () => {
   const previewShellCss = readFileSync('public/css/admin-preview-shell.css', 'utf8');
   const previewCardCss = readFileSync('public/css/admin-preview-cards.css', 'utf8');
 
-  assert.match(homeCss, /#app-scroll > \.main-content \{[\s\S]*?display: flex;[\s\S]*?min-height: 100%;/);
+  assert.match(homeCss, /#app-scroll > \.main-content \{[\s\S]*?display: flex;[\s\S]*?height: 100%;/);
   assert.match(homeCss, /#app-scroll > \.main-content > section \{[\s\S]*?width: 100%;[\s\S]*?flex-shrink: 0;/);
   assert.match(previewShellCss, /\.live-preview-page \{[\s\S]*?display: flex;[\s\S]*?flex-direction: column;/);
   assert.match(previewCardCss, /\.live-preview-hitokoto \{[\s\S]*?margin: auto 0 0;/);
