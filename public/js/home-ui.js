@@ -136,7 +136,6 @@
           hideHitokoto();
           return;
         }
-        hitokoto.href = data.uuid ? `https://hitokoto.cn/?uuid=${encodeURIComponent(data.uuid)}` : 'https://hitokoto.cn/';
         hitokoto.innerText = data.hitokoto;
         // 出处留给全屏屏保右下角展示：—— 作者《作品》
         const fromWho = typeof data.from_who === 'string' ? data.from_who.trim() : '';
