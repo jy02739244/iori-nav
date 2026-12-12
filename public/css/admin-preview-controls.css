@@ -13,6 +13,10 @@
   max-width: 45%;
 }
 
+.live-preview-logo img[hidden] {
+  display: none;
+}
+
 .live-preview-logo img {
   display: block;
   height: 1.9rem;

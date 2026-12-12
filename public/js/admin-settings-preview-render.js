@@ -303,6 +303,7 @@
     if (logoImg) {
       logoImg.hidden = !settings.logoUrl;
       if (settings.logoUrl && logoImg.getAttribute('src') !== settings.logoUrl) logoImg.src = settings.logoUrl;
+      if (!settings.logoUrl) logoImg.removeAttribute('src');
       logoImg.alt = settings.siteName;
     }
     if (title) {
