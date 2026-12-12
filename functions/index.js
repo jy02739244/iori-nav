@@ -543,7 +543,7 @@ export async function onRequest(context) {
     if (mobileCardTitleStyle) customCardCss += `@media (max-width: 767px) { .site-title, .site-card.style-3 .site-title { ${mobileCardTitleStyle} } }`;
   }
   const searchEngineColor = sanitizeStyleColor(S.home_search_engine_color);
-  if (searchEngineColor) customCardCss += `body { --search-engine-text-color: ${searchEngineColor}; }`;
+  if (searchEngineColor) customCardCss += `body { --search-engine-text-color: ${searchEngineColor} !important; }`;
   if (desktopCardTitleColor) customCardCss += `@media (min-width: 768px) { body { --desktop-card-title-color: ${desktopCardTitleColor}; } }`;
   if (mobileCardTitleColor) customCardCss += `@media (max-width: 767px) { body { --mobile-card-title-color: ${mobileCardTitleColor}; } }`;
   if (desktopCardDescStyle || mobileCardDescStyle) {
