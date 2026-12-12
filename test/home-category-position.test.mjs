@@ -298,11 +298,11 @@ test('style three keeps the standard search engine set and order', async () => {
   assert.ok(googleIndex < baiduIndex);
   assert.ok(baiduIndex < bingIndex);
   assert.ok(bingIndex < githubIndex);
-  assert.match(html, /data-engine="local"><span>站内<\/span>/);
-  assert.match(html, /data-engine="google"><span>Google<\/span>/);
-  assert.match(html, /data-engine="baidu"><span>Baidu<\/span>/);
-  assert.match(html, /data-engine="bing"><span>Bing<\/span>/);
-  assert.match(html, /data-engine="github"><span>Github<\/span>/);
+  assert.match(html, /data-engine="local">.*<span>站内<\/span>/);
+  assert.match(html, /data-engine="google">.*<span>Google<\/span>/);
+  assert.match(html, /data-engine="baidu">.*<span>百度<\/span>/);
+  assert.match(html, /data-engine="bing">.*<span>必应<\/span>/);
+  assert.match(html, /data-engine="github">.*<span>Github<\/span>/);
 });
 
 test('external search inherits desktop and mobile bookmark title colors', async () => {

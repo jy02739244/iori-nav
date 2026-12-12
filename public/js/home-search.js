@@ -66,6 +66,14 @@
     }
 
     function updateSearchEngineUI(engine) {
+      const activeOpt = Array.from(engineOptions).find(opt => opt.dataset.engine === engine);
+      document.querySelectorAll('[data-engine-current-icon]').forEach(el => {
+        const icon = activeOpt?.querySelector('.search-engine-icon');
+        if (icon) el.innerHTML = icon.innerHTML;
+      });
+      document.querySelectorAll('[data-engine-current-name]').forEach(el => {
+        el.textContent = activeOpt?.textContent.trim() || '站内';
+      });
       engineOptions.forEach(opt => {
         if (opt.dataset.engine === engine) {
           opt.classList.add('active');
@@ -107,8 +115,23 @@
       localStorage.removeItem('search_engine');
     }
 
+    document.querySelectorAll('.search-engine-toggle').forEach(toggle => {
+      toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const panel = toggle.parentElement?.querySelector('.search-engine-panel');
+        if (!panel) return;
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      });
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-engine-wrapper')) {
+        document.querySelectorAll('.search-engine-panel').forEach(panel => { panel.hidden = true; });
+      }
+    });
     engineOptions.forEach(option => {
       option.addEventListener('click', () => {
+        document.querySelectorAll('.search-engine-panel').forEach(panel => { panel.hidden = true; });
         currentSearchEngine = option.dataset.engine;
         localStorage.setItem('search_engine', currentSearchEngine);
         updateSearchEngineUI(currentSearchEngine);

@@ -841,3 +841,37 @@
   backdrop-filter: blur(14px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
 }
+
+/* 站外搜索折叠选择器 */
+.live-search-engines .search-engine-wrapper { position: relative; display: flex; justify-content: center; margin-bottom: 0.75rem; }
+.search-engine-toggle {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.35rem 0.8rem; border-radius: 9999px;
+  border: 1px solid rgba(255,255,255,0.45);
+  background: rgba(255,255,255,0.55); color: #374151;
+  backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  font-size: 0.875rem; font-weight: 600; cursor: pointer;
+}
+.search-engine-icon { display: inline-flex; width: 1.15rem; height: 1.15rem; }
+.search-engine-icon svg { width: 100%; height: 100%; }
+.search-engine-chevron { width: 0.85rem; height: 0.85rem; opacity: 0.7; }
+.search-engine-panel {
+  position: absolute; top: calc(100% + 0.5rem); left: 50%; transform: translateX(-50%);
+  z-index: 70; display: flex; gap: 0.25rem; padding: 0.6rem;
+  border-radius: 1rem; border: 1px solid rgba(255,255,255,0.5);
+  background: rgba(255,255,255,0.85); backdrop-filter: blur(16px);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+}
+.search-engine-panel[hidden] { display: none; }
+.search-engine-panel .search-engine-option {
+  display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+  min-width: 3.6rem; padding: 0.6rem 0.4rem; border-radius: 0.8rem;
+  font-size: 0.78rem; font-weight: 600; color: #374151; cursor: pointer;
+}
+.search-engine-panel .search-engine-option .search-engine-icon { width: 1.7rem; height: 1.7rem; }
+.search-engine-panel .search-engine-option:hover { background: rgba(59,130,246,0.12); }
+.search-engine-panel .search-engine-option.active { background: rgba(59,130,246,0.2); color: #2563eb; }
+html.dark .search-engine-toggle { background: rgba(17,24,39,0.55); color: #e5e7eb; border-color: rgba(255,255,255,0.22); }
+html.dark .search-engine-panel { background: rgba(17,24,39,0.9); border-color: rgba(255,255,255,0.16); }
+html.dark .search-engine-panel .search-engine-option { color: #e5e7eb; }
+html.dark .search-engine-panel .search-engine-option.active { color: #93c5fd; }

@@ -167,6 +167,12 @@
         e.stopPropagation();
         const isHidden = dropdown.classList.contains('hidden');
         if (isHidden) {
+          const r = moreBtn.getBoundingClientRect();
+          dropdown.style.position = 'fixed';
+          dropdown.style.left = `${r.left + r.width / 2}px`;
+          dropdown.style.top = `${r.bottom + 6}px`;
+          dropdown.style.transform = 'translateX(-50%)';
+          dropdown.style.zIndex = '80';
           dropdown.classList.remove('hidden');
           dropdown.classList.add('show');
           document.body.classList.add('menu-open');
