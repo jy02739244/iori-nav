@@ -902,3 +902,5 @@ html.dark .home-search-field .search-engine-toggle { background: rgba(255,255,25
 #horizontalCategoryNav.is-single-line { scrollbar-width: none; }
 .live-category-nav.single-line { overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
 .live-category-nav.single-line::-webkit-scrollbar { display: none; }
+
+.home-live-preview .live-search-icon { display: none; }
