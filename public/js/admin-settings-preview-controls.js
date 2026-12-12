@@ -330,6 +330,8 @@
       refs.homeClockSizeInput,
       refs.homeClockOpacityInput,
       refs.homeClockColorInput,
+      refs.homeClockShadowSwitch,
+      refs.homeClockBoldSwitch,
       refs.homeHitokotoFontInput,
       refs.homeHitokotoSizeInput,
       refs.homeHitokotoColorInput,

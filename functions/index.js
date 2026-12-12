@@ -261,7 +261,16 @@ export async function onRequest(context) {
   const titleStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
   const statsStyle = getStyleStr(S.home_stats_size, S.home_stats_color, S.home_stats_font);
   const hitokotoStyle = getStyleStr(S.home_hitokoto_size, S.home_hitokoto_color, S.home_hitokoto_font);
-  const hitokotoScreenStyle = getStyleStr('', S.home_hitokoto_color, S.home_hitokoto_font);
+  const hitokotoScreenBaseStyle = getStyleStr('', S.home_hitokoto_color, S.home_hitokoto_font);
+  const hitokotoScreenExtraStyle = [
+    S.home_screensaver_hitokoto_shadow === false ? 'text-shadow: none;' : '',
+    S.home_screensaver_hitokoto_bold === false ? 'font-weight: 400;' : '',
+  ].join('');
+  const hitokotoScreenStyle = hitokotoScreenExtraStyle
+    ? (hitokotoScreenBaseStyle
+      ? hitokotoScreenBaseStyle.replace(/"$/, `${hitokotoScreenExtraStyle}"`)
+      : `style="${hitokotoScreenExtraStyle}"`)
+    : hitokotoScreenBaseStyle;
   // 自定义一言优先；留空时前端再去一言接口随机获取
   const customHitokoto = typeof S.home_hitokoto_custom === 'string' ? S.home_hitokoto_custom.trim() : '';
   const hitokotoContent = S.home_hide_hitokoto ? '' : (customHitokoto || '疏影横斜水清浅,暗香浮动月黄昏。');
@@ -304,11 +313,16 @@ export async function onRequest(context) {
     ? Math.min(100, Math.max(10, clockOpacityValue)) / 100
     : null;
   const clockBaseStyle = getStyleStr(S.home_clock_size, S.home_clock_color || S.home_title_color, S.home_title_font);
-  const clockTimeStyle = clockOpacity === null
-    ? clockBaseStyle
-    : (clockBaseStyle
-      ? clockBaseStyle.replace(/"$/, `opacity: ${clockOpacity};"`)
-      : `style="opacity: ${clockOpacity};"`);
+  const clockExtraStyle = [
+    clockOpacity === null ? '' : `opacity: ${clockOpacity};`,
+    S.home_clock_shadow === false ? 'text-shadow: none;' : '',
+    S.home_clock_bold === false ? 'font-weight: 400;' : '',
+  ].join('');
+  const clockTimeStyle = clockExtraStyle
+    ? (clockBaseStyle
+      ? clockBaseStyle.replace(/"$/, `${clockExtraStyle}"`)
+      : `style="${clockExtraStyle}"`)
+    : clockBaseStyle;
   const clockDateStyle = getStyleStr('', S.home_subtitle_color, S.home_subtitle_font);
   const clockHtml = S.home_show_clock === false ? '' : `
       <div class="home-clock" data-home-clock aria-hidden="true">

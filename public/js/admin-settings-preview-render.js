@@ -57,6 +57,8 @@
       clockSize: shared.getPreviewInputValue(refs.homeClockSizeInput, current.home_clock_size || '64'),
       clockOpacity: shared.getPreviewInputValue(refs.homeClockOpacityInput, current.home_clock_opacity || '100'),
       clockColor: shared.getPreviewInputValue(refs.homeClockColorInput, current.home_clock_color || ''),
+      clockShadow: refs.homeClockShadowSwitch ? !!refs.homeClockShadowSwitch.checked : current.home_clock_shadow !== false,
+      clockBold: refs.homeClockBoldSwitch ? !!refs.homeClockBoldSwitch.checked : current.home_clock_bold !== false,
       hideAdmin: !!refs.hideAdminSwitch?.checked,
       searchEngines: !!refs.searchEngineSwitch?.checked,
       categoryPosition: shared.normalizeCategoryPosition(
@@ -324,6 +326,8 @@
           const opacity = Number.parseInt(settings.clockOpacity, 10);
           clockTime.style.opacity = Number.isFinite(opacity) ? String(Math.min(100, Math.max(10, opacity)) / 100) : '';
           clockTime.style.color = settings.clockColor || '';
+          clockTime.style.textShadow = settings.clockShadow ? '' : 'none';
+          clockTime.style.fontWeight = settings.clockBold ? '' : '400';
         }
         // 预览只在重绘时刷新一次时间，不做每秒走字，避免后台常驻定时器
         const now = new Date();
