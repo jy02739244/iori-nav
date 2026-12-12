@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/css/admin-card-preview.css?v=68e78915" />
   <link rel="stylesheet" href="/css/admin-feedback.css?v=15b4dada" />
   <link rel="stylesheet" href="/css/admin-dropdown.css?v=9efddb85" />
-  <link rel="stylesheet" href="/css/tailwind.min.css?v=198680ce">
+  <link rel="stylesheet" href="/css/tailwind.min.css?v=a9c0ea71">
   <link rel="stylesheet" href="/css/admin-graph.css?v=06182517" />
 </head>
 
@@ -571,9 +571,6 @@
                     <img data-preview-role="siteLogoImg" alt="" hidden>
                     <h1 data-preview-role="siteTitle">灰色轨迹</h1>
                   </div>
-                  <div class="live-preview-title-block">
-                    <p data-preview-role="siteDescription">一个优雅、快速、易于部署的书签收藏与分享平台</p>
-                  </div>
                   <div class="live-preview-clock" data-preview-role="clock" aria-hidden="true">
                     <div class="live-preview-clock-time" data-preview-role="clockTime">-- : -- : --</div>
                     <div class="live-preview-clock-date" data-preview-role="clockDate"></div>
@@ -639,7 +636,7 @@
                   <input type="text" id="homeLogoUrl" placeholder="https://example.com/logo.png" class="w-full text-sm p-2 border rounded">
                 </div>
                 <div>
-                  <label for="homeSiteDescription" class="text-xs text-gray-500 block mb-1">站点描述 (优先于环境变量)</label>
+                  <label for="homeSiteDescription" class="text-xs text-gray-500 block mb-1">站点描述 (浏览器标题后缀 + 首次打开弹窗公告，优先于环境变量)</label>
                   <textarea id="homeSiteDescription" placeholder="请输入站点描述..." class="w-full text-sm p-2 border rounded"
                     rows="2"></textarea>
                 </div>

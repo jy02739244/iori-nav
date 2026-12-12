@@ -39,6 +39,34 @@ test.describe('首页 SSR', () => {
       consoleErrors.push(`${msg.text()} @ ${src || '(inline)'}`);
     });
     page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    // 默认把站点描述公告标记为已不再显示，避免弹窗挡住其他用例；公告用例会自行清掉
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        if (sessionStorage.getItem('e2e-keep-announcement')) return;
+        const text = document.querySelector('[data-announcement-text]')?.textContent?.trim();
+        if (text) localStorage.setItem('iori-announcement-dismissed', text);
+      });
+    });
+  });
+
+  test('站点描述首次打开弹窗公告，不再显示后刷新不再弹出', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      sessionStorage.setItem('e2e-keep-announcement', '1');
+      localStorage.removeItem('iori-announcement-dismissed');
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    const announcement = page.locator('#siteAnnouncement');
+    await expect(announcement).toBeVisible();
+    await page.locator('#announcementDismissBtn').click();
+    await expect(announcement).toBeHidden();
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#siteAnnouncement')).toBeHidden();
+    // 浏览器标题后缀是站点描述，不再是「网址导航」
+    await expect(page).toHaveTitle(/^(?!.*网址导航$).+ - .+/);
   });
 
   test('模板占位符全部被替换', async ({ page }) => {

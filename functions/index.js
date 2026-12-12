@@ -259,7 +259,6 @@ export async function onRequest(context) {
   const siteName = S.home_site_name || env.SITE_NAME || '灰色轨迹';
   const siteDescription = S.home_site_description || env.SITE_DESCRIPTION || '一个优雅、快速、易于部署的书签（网址）收藏与分享平台，完全基于 Cloudflare 全家桶构建';
   const titleStyle = getStyleStr(S.home_title_size, S.home_title_color, S.home_title_font);
-  const subtitleStyle = getStyleStr(S.home_subtitle_size, S.home_subtitle_color, S.home_subtitle_font);
   const statsStyle = getStyleStr(S.home_stats_size, S.home_stats_color, S.home_stats_font);
   const hitokotoStyle = getStyleStr(S.home_hitokoto_size, S.home_hitokoto_color, S.home_hitokoto_font);
   // 自定义一言优先；留空时前端再去一言接口随机获取
@@ -284,7 +283,18 @@ export async function onRequest(context) {
   // 站点名称以 Logo 形式固定在左上角：填了 Logo 链接显示图片，没填显示文字
   const logoUrl = typeof S.home_logo_url === 'string' ? S.home_logo_url.trim() : '';
   const logoStyle = getStyleStr('', S.home_title_color, S.home_title_font);
-  const horizontalSubtitleHtml = S.layout_hide_subtitle ? '' : `<p class="${subTextColorClass} opacity-90 text-sm md:text-base" ${subtitleStyle}>${safeSiteDesc}</p>`;
+  // 站点描述不再常驻时钟上方：浏览器标题用它作后缀，首次打开以弹窗公告显示一次
+  const announcementHtml = S.layout_hide_subtitle ? '' : `
+  <div id="siteAnnouncement" class="site-announcement" hidden>
+    <div class="site-announcement-card" role="dialog" aria-modal="true" aria-label="公告">
+      <h2>${safeSiteName}</h2>
+      <p data-announcement-text>${safeSiteDesc}</p>
+      <div class="site-announcement-actions">
+        <button type="button" id="announcementCloseBtn" class="site-announcement-btn">关闭</button>
+        <button type="button" id="announcementDismissBtn" class="site-announcement-btn primary">不再显示</button>
+      </div>
+    </div>
+  </div>`;
   // 时钟只输出空占位：首页 HTML 有 KV 缓存，时间必须由前端 JS 实时渲染，
   // 服务端写死的时间会被缓存成旧时间。占位预留高度，避免走字前布局跳动。
   // 时钟颜色/字体跟随标题与副标题设置，字号保持自身大号样式
@@ -327,7 +337,7 @@ export async function onRequest(context) {
 
   const verticalHeaderContent = `
     <div class="max-w-4xl mx-auto text-center relative z-10 ${themeClass} py-8">
-      ${horizontalSubtitleHtml ? `<div class="home-title-block mb-8">${horizontalSubtitleHtml}</div>` : ''}
+      
       ${clockHtml}
       <div class="home-search-shell relative max-w-xl mx-auto">
         ${searchEngineOptions}
@@ -341,7 +351,7 @@ export async function onRequest(context) {
   const horizontalHeaderContent = `
     <div class="max-w-5xl mx-auto text-center relative z-10 ${themeClass}">
       ${categoryPosition === 'top' ? `<div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div>` : ''}
-      ${horizontalSubtitleHtml ? `<div class="home-title-block max-w-4xl mx-auto mb-8">${horizontalSubtitleHtml}</div>` : ''}
+      
       ${categoryPosition === 'above_search' ? `<div class="mb-8">${horizontalCategoryNavHtml}</div>` : ''}
       ${clockHtml}
       <div class="home-search-shell relative max-w-xl mx-auto ${categoryPosition === 'below_search' ? 'mb-8' : ''}">
@@ -565,6 +575,7 @@ export async function onRequest(context) {
     'CONTAINER_CLASS': containerClass,
     'HITOKOTO_CLASS': hitokotoClass,
     'LEFT_TOP_ACTION': leftTopActionHtml,
+    'ANNOUNCEMENT_HTML': announcementHtml,
     'LEFT_TOP_LOGO': logoHtml,
     'RIGHT_TOP_ACTION': topRightActionsHtml,
     'SITE_NAME': escapeHTML(siteName),

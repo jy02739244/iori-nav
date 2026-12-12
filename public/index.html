@@ -3,28 +3,28 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{SITE_NAME}} - 网址导航</title>
+  <title>{{SITE_NAME}} - {{SITE_DESCRIPTION}}</title>
   <meta name="description" content="{{SITE_DESCRIPTION}}">
   <link rel="canonical" href="{{CANONICAL_URL}}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{SITE_NAME}}">
-  <meta property="og:title" content="{{SITE_NAME}} - 网址导航">
+  <meta property="og:title" content="{{SITE_NAME}} - {{SITE_DESCRIPTION}}">
   <meta property="og:description" content="{{SITE_DESCRIPTION}}">
   <meta property="og:url" content="{{CANONICAL_URL}}">
   <meta property="og:image" content="{{OG_IMAGE_URL}}">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="{{SITE_NAME}} - 网址导航">
+  <meta name="twitter:title" content="{{SITE_NAME}} - {{SITE_DESCRIPTION}}">
   <meta name="twitter:description" content="{{SITE_DESCRIPTION}}">
   <meta name="twitter:image" content="{{OG_IMAGE_URL}}">
   <link rel="icon" href="/favicon.svg?v=148aafdf" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css?v=89399c1e">
+  <link rel="stylesheet" href="/css/style.css?v=8a3b5f4e">
   <script>
     // Init Theme ASAP to prevent FOUC
     if (localStorage.getItem('theme') === 'dark') {
       document.documentElement.classList.add('dark');
     }
   </script>
-  <link rel="stylesheet" href="/css/tailwind.min.css?v=198680ce">
+  <link rel="stylesheet" href="/css/tailwind.min.css?v=a9c0ea71">
 </head>
 <body class="bg-secondary-50 font-sans text-gray-800">
   <!-- SVG sprite: 高频复用图标在此定义一次，卡片等处通过 <use href="#icon-xxx"/> 引用 -->
@@ -144,6 +144,8 @@
     <div id="hitokoto"><span id="hitokoto_text" {{HITOKOTO_STYLE}}>{{HITOKOTO_CONTENT}}</span></div>
   </div>
 
+  {{ANNOUNCEMENT_HTML}}
+
   <!-- 全屏屏保：只显示时间和一言，背景沿用当前壁纸 -->
   <div id="homeScreensaver" class="home-screensaver" hidden aria-hidden="true">
     <div class="home-screensaver-date"><span data-screensaver-day></span><span data-screensaver-yearmonth></span></div>
@@ -222,7 +224,7 @@
     </div>
   </div>
   
-  <script src="/js/home-ui.js?v=6eb470ef"></script>
+  <script src="/js/home-ui.js?v=266e5316"></script>
   <script src="/js/home-cards.js?v=5a8693f2"></script>
   <script src="/js/home-submit.js?v=5457a66d"></script>
   <script src="/js/home-search.js?v=5eadfb7e"></script>
