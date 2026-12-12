@@ -2505,3 +2505,7 @@ html.dark .home-search-field .search-engine-toggle { background: rgba(255,255,25
 #horizontalCategoryNav.is-single-line { scrollbar-width: none; }
 .live-category-nav.single-line { overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
 .live-category-nav.single-line::-webkit-scrollbar { display: none; }
+
+#horizontalCategoryNav.is-single-line { justify-content: flex-start !important; }
+#horizontalCategoryNav.is-single-line > :first-child { margin-left: auto; }
+#horizontalCategoryNav.is-single-line > :last-child { margin-right: auto; }

@@ -395,6 +395,19 @@
   };
 })();
 
+// 分类栏滚轮横向滚动（钳制范围，不滚出空白）
+document.addEventListener('DOMContentLoaded', () => {
+  const nav = document.getElementById('horizontalCategoryNav');
+  if (!nav) return;
+  nav.addEventListener('wheel', (e) => {
+    if (!nav.classList.contains('is-single-line')) return;
+    const max = nav.scrollWidth - nav.clientWidth;
+    if (max <= 0) return;
+    e.preventDefault();
+    nav.scrollLeft = Math.min(max, Math.max(0, nav.scrollLeft + e.deltaY + e.deltaX));
+  }, { passive: false });
+});
+
 // 分类单行横滑后，下拉子分组改 fixed 定位，避免被 overflow 裁切
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('#horizontalCategoryNav > .menu-item-wrapper').forEach((wrapper) => {
