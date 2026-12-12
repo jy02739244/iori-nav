@@ -70,7 +70,9 @@
 
   function initBackToTop() {
     const backToTop = document.getElementById('backToTop');
-    const appScroll = document.getElementById('app-scroll');
+    // 头部固定后只有书签区滚动，回顶部按钮跟随书签区而非整页容器
+    const appScroll = document.querySelector('#app-scroll > .main-content > section')
+      || document.getElementById('app-scroll');
 
     let scrollTicking = false;
     const onScroll = () => {

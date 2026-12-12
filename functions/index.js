@@ -274,7 +274,6 @@ export async function onRequest(context) {
         <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
         <label class="search-engine-option" data-engine="google"><span>Google</span></label>
         <label class="search-engine-option" data-engine="baidu"><span>Baidu</span></label>
-        <label class="search-engine-option" data-engine="bing"><span>Bing</span></label>
         <label class="search-engine-option" data-engine="github"><span>Github</span></label>
     </div>` : '';
 
@@ -483,8 +482,6 @@ export async function onRequest(context) {
     if (desktopCardTitleStyle) customCardCss += `@media (min-width: 768px) { .site-title, .site-card.style-3 .site-title { ${desktopCardTitleStyle} } }`;
     if (mobileCardTitleStyle) customCardCss += `@media (max-width: 767px) { .site-title, .site-card.style-3 .site-title { ${mobileCardTitleStyle} } }`;
   }
-  const searchEngineColor = sanitizeStyleColor(S.home_search_engine_color);
-  if (searchEngineColor) customCardCss += `body { --search-engine-text-color: ${searchEngineColor} !important; }`;
   if (desktopCardTitleColor) customCardCss += `@media (min-width: 768px) { body { --desktop-card-title-color: ${desktopCardTitleColor}; } }`;
   if (mobileCardTitleColor) customCardCss += `@media (max-width: 767px) { body { --mobile-card-title-color: ${mobileCardTitleColor}; } }`;
   if (desktopCardDescStyle || mobileCardDescStyle) {
@@ -506,6 +503,7 @@ export async function onRequest(context) {
     cardStyle: S.layout_card_style,
     cardAnimation: S.layout_card_animation,
     rememberLastCategory: S.home_remember_last_category,
+    respectReducedMotion: S.home_respect_reduced_motion === true,
     // 当前 SSR 已渲染的分类（用于前端 Auto-restore 判断是否可跳过重绘）
     ssrCatalogId: catalogExists ? requestedCatalogId : 'all',
   }).replace(/</g, '\\u003c');
@@ -518,6 +516,7 @@ export async function onRequest(context) {
     S.layout_card_style === 'style3' ? 'desktop-page-style3' : '',
     S.mobile_layout_card_style === 'style3' ? 'mobile-page-style3' : '',
     `category-pos-${categoryPosition}`,
+    S.home_respect_reduced_motion === true ? 'respect-reduced-motion' : '',
   ].filter(Boolean).join(' ');
   html = html.replace(
     '<body class="bg-secondary-50 font-sans text-gray-800">',

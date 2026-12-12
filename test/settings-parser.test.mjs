@@ -11,6 +11,7 @@ test('parseSettings applies documented defaults', () => {
   assert.equal(settings.home_category_position, 'below_search');
   assert.equal(settings.home_category_flow, 'single_line');
   assert.equal(settings.layout_card_animation, 'radial');
+  assert.equal(settings.home_respect_reduced_motion, false);
   assert.equal(settings.layout_hide_desc, false);
   assert.equal(settings.layout_bg_blur_intensity, '0');
   assert.equal(settings.mobile_layout_grid_cols, '3');
@@ -35,6 +36,7 @@ test('parseSettings converts stored boolean strings consistently', () => {
     { key: 'home_hide_admin', value: 'true' },
     { key: 'layout_grid_cols', value: '6' },
     { key: 'layout_card_animation', value: 'flipIn' },
+    { key: 'home_respect_reduced_motion', value: 'true' },
     { key: 'mobile_layout_show_icon_frame', value: 'false' },
     { key: 'layout_show_icon_frame', value: 'false' },
   ]);
@@ -44,6 +46,7 @@ test('parseSettings converts stored boolean strings consistently', () => {
   assert.equal(settings.home_hide_admin, true);
   assert.equal(settings.layout_grid_cols, '6');
   assert.equal(settings.layout_card_animation, 'flipIn');
+  assert.equal(settings.home_respect_reduced_motion, true);
   assert.equal(settings.mobile_layout_show_icon_frame, false);
   assert.equal(settings.layout_show_icon_frame, false);
 });
@@ -91,6 +94,7 @@ test('getSettingsKeys matches parseable setting fields', () => {
   assert.ok(keys.includes('home_default_category'));
   assert.ok(keys.includes('home_footer_text'));
   assert.ok(keys.includes('layout_card_animation'));
+  assert.ok(keys.includes('home_respect_reduced_motion'));
   assert.ok(keys.includes('card_desc_color'));
   assert.equal(new Set(keys).size, keys.length);
 });

@@ -211,19 +211,15 @@
       const sitesGrid = document.getElementById('sitesGrid');
       if (!sitesGrid) return;
 
-      sitesGrid.style.transition = 'opacity 0.15s ease-out';
-      sitesGrid.style.opacity = '0';
+      // 书签区独立滚动：切换分类先回到顶部，入场动画在可视区内播放
+      const scrollSection = document.querySelector('#app-scroll > .main-content > section');
+      if (scrollSection) scrollSection.scrollTop = 0;
 
       try {
         if (!window.IORI_SITES || !cardController) {
           window.location.href = href;
           return;
         }
-
-        await new Promise(resolve => setTimeout(resolve, 50));
-
-        sitesGrid.style.transition = 'none';
-        sitesGrid.style.opacity = '1';
 
         const filteredSites = cardController.getSitesForCatalog(catalogId);
         cardController.setActiveCatalogId(catalogId);

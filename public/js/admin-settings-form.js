@@ -62,9 +62,8 @@
       homeFooterTextInput: document.getElementById('homeFooterText'),
       homeDefaultCategorySelect: document.getElementById('homeDefaultCategory'),
       homeRememberLastCategorySwitch: document.getElementById('homeRememberLastCategorySwitch'),
+      homeRespectReducedMotionSwitch: document.getElementById('homeRespectReducedMotionSwitch'),
       searchEngineSwitch: document.getElementById('searchEngineSwitch'),
-      homeSearchEngineColorInput: document.getElementById('homeSearchEngineColor'),
-      homeSearchEngineColorPicker: document.getElementById('homeSearchEngineColorPicker'),
       cardRadiusInput: document.getElementById('cardRadius'),
       cardRadiusValue: document.getElementById('cardRadiusValue'),
       cardTitleFontInput: document.getElementById('cardTitleFont'),
@@ -258,8 +257,8 @@
     currentSettings.home_footer_text = refs.homeFooterTextInput?.value.trim() || '';
     currentSettings.home_default_category = refs.homeDefaultCategorySelect?.value || '';
     currentSettings.home_remember_last_category = !!refs.homeRememberLastCategorySwitch?.checked;
+    currentSettings.home_respect_reduced_motion = refs.homeRespectReducedMotionSwitch ? !!refs.homeRespectReducedMotionSwitch.checked : false;
     currentSettings.home_search_engine_enabled = !!refs.searchEngineSwitch?.checked;
-    currentSettings.home_search_engine_color = refs.homeSearchEngineColorInput?.value.trim() || '';
     currentSettings.layout_custom_wallpaper = refs.customWallpaperInput?.value.trim() || '';
     currentSettings.layout_bg_blur_intensity = refs.bgBlurIntensityRange?.value || '0';
     currentSettings.bing_country = refs.bingCountrySelect?.value || '';
@@ -294,7 +293,8 @@
 
     currentSettings.layout_background_transparency = refs.backgroundTransparencyRange?.value ?? '0';
     currentSettings.layout_card_style = document.querySelector('#desktopCardSettingsPanel .card-style-btn.active')?.dataset.style || 'style1';
-    currentSettings.layout_card_animation = refs.cardAnimationSelect?.value || 'radial';
+    // 未手动改过动画选项时保留已保存值，避免下拉默认值覆盖保存的动画
+    currentSettings.layout_card_animation = refs.cardAnimationSelect?.dataset.dirty ? (refs.cardAnimationSelect.value || 'radial') : (currentSettings.layout_card_animation || refs.cardAnimationSelect?.value || 'radial');
     currentSettings.layout_card_border_radius = refs.cardRadiusInput?.value || '12';
     currentSettings.card_title_font = refs.cardTitleFontInput?.value.trim() || '';
     currentSettings.card_title_size = refs.cardTitleSizeInput?.value.trim() || '';
@@ -314,7 +314,7 @@
       }
     }
     currentSettings.mobile_layout_card_style = document.querySelector('#mobileCardSettingsPanel .card-style-btn.active')?.dataset.style || 'style2';
-    currentSettings.mobile_layout_card_animation = refs.mobileCardAnimationSelect?.value || 'radial';
+    currentSettings.mobile_layout_card_animation = refs.mobileCardAnimationSelect?.dataset.dirty ? (refs.mobileCardAnimationSelect.value || 'radial') : (currentSettings.mobile_layout_card_animation || refs.mobileCardAnimationSelect?.value || 'radial');
     currentSettings.mobile_layout_card_border_radius = refs.mobileCardRadiusInput?.value || '12';
     currentSettings.mobile_card_title_font = refs.mobileCardTitleFontInput?.value.trim() || '';
     currentSettings.mobile_card_title_size = refs.mobileCardTitleSizeInput?.value.trim() || '';
@@ -423,8 +423,8 @@
     setValue(refs.homeFooterTextInput, currentSettings.home_footer_text || '');
     setValue(refs.homeDefaultCategorySelect, currentSettings.home_default_category || '');
     setChecked(refs.homeRememberLastCategorySwitch, currentSettings.home_remember_last_category);
+    setChecked(refs.homeRespectReducedMotionSwitch, currentSettings.home_respect_reduced_motion === true);
     setChecked(refs.searchEngineSwitch, currentSettings.home_search_engine_enabled);
-    setColorInputs(refs.homeSearchEngineColorInput, refs.homeSearchEngineColorPicker, currentSettings.home_search_engine_color || '');
     setValue(refs.customWallpaperInput, currentSettings.layout_custom_wallpaper || '');
     if (refs.customWallpaperInput && !String(currentSettings.layout_custom_wallpaper || '').trim()) {
       const style = currentSettings.layout_card_style || 'style1';
@@ -464,10 +464,6 @@
     setColorInputs(refs.mobileCardTitleColorInput, refs.mobileCardTitleColorPicker, currentSettings.mobile_card_title_color || '');
     setValue(refs.mobileCardDescFontInput, currentSettings.mobile_card_desc_font || '');
     setValue(refs.mobileCardDescSizeInput, currentSettings.mobile_card_desc_size || '11');
-    document.querySelectorAll('input[type="range"][id$="Size"]').forEach((input) => {
-      const label = document.getElementById(`${input.id}Value`);
-      if (label) label.textContent = input.value;
-    });
     setColorInputs(refs.mobileCardDescColorInput, refs.mobileCardDescColorPicker, currentSettings.mobile_card_desc_color || '');
 
     [

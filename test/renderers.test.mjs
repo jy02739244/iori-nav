@@ -387,31 +387,33 @@ test('bookmark title settings explain and drive external search colors only', ()
 
   assert.match(html, /书签标题样式[\s\S]*?颜色同时用于外部搜索文字/);
   assert.match(html, /手机书签标题样式[\s\S]*?颜色同时用于手机外部搜索文字/);
-  assert.match(previewSource, /option\.style\.setProperty\('color', settings\.searchEngineColor \|\| settings\.cardTitleColor, 'important'\)/);
+  assert.match(previewSource, /option\.style\.setProperty\('color', settings\.cardTitleColor, 'important'\)/);
   assert.match(previewSource, /searchEngines\.querySelectorAll\('\.search-engine-option'\)/);
   // 选中项不写标题色，交给 CSS 强调蓝
   assert.match(previewSource, /classList\.contains\('active'\)[\s\S]*?removeProperty\('color'\)/);
   assert.doesNotMatch(previewSource, /searchEngines\.style\.(?:fontFamily|fontSize)/);
 });
 
-test('home and admin preview use a sticky footer layout', () => {
+test('home fixes the header and scrolls only the bookmark section', () => {
   const homeCss = readFileSync('public/css/style.css', 'utf8');
   const previewShellCss = readFileSync('public/css/admin-preview-shell.css', 'utf8');
   const previewCardCss = readFileSync('public/css/admin-preview-cards.css', 'utf8');
 
-  assert.match(homeCss, /#app-scroll > \.main-content \{[\s\S]*?display: flex;[\s\S]*?min-height: 100%;/);
-  assert.match(homeCss, /#app-scroll > \.main-content > section \{[\s\S]*?width: 100%;[\s\S]*?flex-shrink: 0;/);
+  assert.match(homeCss, /#app-scroll \{\s*overflow: hidden !important;/);
+  assert.match(homeCss, /#app-scroll > \.main-content \{[\s\S]*?display: flex;[\s\S]*?height: 100%;[\s\S]*?min-height: 0;/);
+  assert.match(homeCss, /#app-scroll > \.main-content > section \{[\s\S]*?flex: 1;[\s\S]*?overflow-y: auto;[\s\S]*?scrollbar-width: none;/);
+  assert.match(homeCss, /#app-scroll > \.main-content > section::-webkit-scrollbar \{\s*display: none;/);
   assert.match(homeCss, /#app-scroll > \.main-content > footer \{[\s\S]*?margin-top: auto;/);
   assert.match(previewShellCss, /\.live-preview-page \{[\s\S]*?display: flex;[\s\S]*?flex-direction: column;/);
   assert.match(previewCardCss, /\.live-preview-footer \{[\s\S]*?margin-top: auto;/);
 });
 
-test('home search supports bing and validates stored engine', () => {
+test('home search keeps the original engine behavior', () => {
   const source = readFileSync('public/js/home-search.js', 'utf8');
 
-  assert.match(source, /case 'bing': placeholder = '必应搜索\.\.\.'; break;/);
-  assert.match(source, /case 'bing': url = `https:\/\/www\.bing\.com\/search\?q=/);
-  assert.match(source, /\['local', 'google', 'baidu', 'bing', 'github'\]\.includes\(currentSearchEngine\)/);
+  assert.match(source, /currentSearchEngine === 'bing'/);
+  assert.match(source, /currentSearchEngine = 'github'/);
+  assert.doesNotMatch(source, /www\.bing\.com\/search/);
 });
 
 test('custom wallpaper input resists browser and password-manager autofill', () => {

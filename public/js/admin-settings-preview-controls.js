@@ -301,7 +301,6 @@
       refs.homeFooterTextInput,
       refs.hideAdminSwitch,
       refs.searchEngineSwitch,
-      refs.homeSearchEngineColorInput,
       refs.hideTitleSwitch,
       refs.homeTitleFontInput,
       refs.homeTitleSizeInput,
@@ -470,6 +469,7 @@
       option.addEventListener('click', () => {
         if (!refs.cardAnimationSelect) return;
         refs.cardAnimationSelect.value = option.dataset.animation || 'radial';
+        refs.cardAnimationSelect.dataset.dirty = '1';
         shared.getCurrentSettings().layout_card_animation = refs.cardAnimationSelect.value;
         animation.syncAnimationOptions('desktop');
         render.triggerPreviewAnimationForDevice('desktop');
@@ -479,6 +479,7 @@
       option.addEventListener('click', () => {
         if (!refs.mobileCardAnimationSelect) return;
         refs.mobileCardAnimationSelect.value = option.dataset.animation || 'radial';
+        refs.mobileCardAnimationSelect.dataset.dirty = '1';
         shared.getCurrentSettings().mobile_layout_card_animation = refs.mobileCardAnimationSelect.value;
         animation.syncAnimationOptions('mobile');
         render.triggerPreviewAnimationForDevice('mobile');
@@ -486,11 +487,13 @@
     });
 
     refs.cardAnimationSelect?.addEventListener('change', () => {
+      refs.cardAnimationSelect.dataset.dirty = '1';
       shared.getCurrentSettings().layout_card_animation = refs.cardAnimationSelect.value || 'radial';
       animation.syncAnimationOptions('desktop');
       render.triggerPreviewAnimationForDevice('desktop');
     });
     refs.mobileCardAnimationSelect?.addEventListener('change', () => {
+      refs.mobileCardAnimationSelect.dataset.dirty = '1';
       shared.getCurrentSettings().mobile_layout_card_animation = refs.mobileCardAnimationSelect.value || 'radial';
       animation.syncAnimationOptions('mobile');
       render.triggerPreviewAnimationForDevice('mobile');
@@ -533,18 +536,10 @@
       input?.addEventListener('change', () => render.schedulePreviewRenderForDevice('mobile'));
     });
 
-    document.querySelectorAll('input[type="range"][id$="Size"]').forEach((input) => {
-      const label = document.getElementById(`${input.id}Value`);
-      if (!label) return;
-      const update = () => { label.textContent = input.value; };
-      input.addEventListener('input', update);
-      update();
-    });
     setupColorPicker(refs.homeTitleColorInput, refs.homeTitleColorPicker);
     setupColorPicker(refs.homeSubtitleColorInput, refs.homeSubtitleColorPicker);
     setupColorPicker(refs.homeStatsColorInput, refs.homeStatsColorPicker);
     setupColorPicker(refs.homeHitokotoColorInput, refs.homeHitokotoColorPicker);
-    setupColorPicker(refs.homeSearchEngineColorInput, refs.homeSearchEngineColorPicker);
     setupColorPicker(refs.cardTitleColorInput, refs.cardTitleColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.cardDescColorInput, refs.cardDescColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.mobileCardTitleColorInput, refs.mobileCardTitleColorPicker, () => render.schedulePreviewRenderForDevice('mobile'));
