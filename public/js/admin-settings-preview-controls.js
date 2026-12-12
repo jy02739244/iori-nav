@@ -322,6 +322,7 @@
       refs.homeHitokotoCustomInput,
       refs.hideAdminSwitch,
       refs.searchEngineSwitch,
+      refs.homeSearchEngineColorInput,
       refs.hideTitleSwitch,
       refs.homeTitleFontInput,
       refs.homeTitleSizeInput,
@@ -564,6 +565,7 @@
     setupColorPicker(refs.homeStatsColorInput, refs.homeStatsColorPicker);
     setupColorPicker(refs.homeHitokotoColorInput, refs.homeHitokotoColorPicker);
     setupColorPicker(refs.homeClockColorInput, refs.homeClockColorPicker);
+    setupColorPicker(refs.homeSearchEngineColorInput, refs.homeSearchEngineColorPicker);
     setupColorPicker(refs.cardTitleColorInput, refs.cardTitleColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.cardDescColorInput, refs.cardDescColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.mobileCardTitleColorInput, refs.mobileCardTitleColorPicker, () => render.schedulePreviewRenderForDevice('mobile'));

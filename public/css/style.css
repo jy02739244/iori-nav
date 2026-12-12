@@ -251,8 +251,9 @@ header {
 /* 左上角 Logo：有图片链接显示图片，没有则显示站点名称文字 */
 .home-logo {
   position: fixed;
-  top: 1rem;
-  left: 1rem;
+  top: 1.25rem;
+  /* 与正文容器（max-w-7xl + px-6）左边缘对齐，不贴视口边 */
+  left: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem));
   z-index: 50;
   display: inline-flex;
   align-items: center;
@@ -262,7 +263,7 @@ header {
 
 /* 左侧分类布局时左上角有侧边栏开关，Logo 右移避开 */
 .home-logo-offset {
-  left: 4.5rem;
+  left: max(4.5rem, calc((100vw - 80rem) / 2 + 1.5rem));
 }
 
 @media (max-width: 549px) {
@@ -1069,7 +1070,7 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   line-height: 1.25rem !important;
   color: var(--search-engine-text-color, #111827) !important;
   opacity: 1 !important;
-  text-shadow: none !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35) !important;
   cursor: pointer;
 }
 
