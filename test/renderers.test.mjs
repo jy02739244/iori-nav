@@ -375,7 +375,7 @@ test('bookmark title settings explain and drive external search colors only', ()
 
   assert.match(html, /书签标题样式[\s\S]*?颜色同时用于外部搜索文字/);
   assert.match(html, /手机书签标题样式[\s\S]*?颜色同时用于手机外部搜索文字/);
-  assert.match(previewSource, /option\.style\.setProperty\('color', settings\.cardTitleColor, 'important'\)/);
+  assert.match(previewSource, /option\.style\.setProperty\('color', settings\.searchEngineColor \|\| settings\.cardTitleColor, 'important'\)/);
   assert.match(previewSource, /searchEngines\.querySelectorAll\('\.search-engine-option'\)/);
   // 选中项不写标题色，交给 CSS 强调蓝
   assert.match(previewSource, /classList\.contains\('active'\)[\s\S]*?removeProperty\('color'\)/);
