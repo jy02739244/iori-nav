@@ -368,6 +368,65 @@
     });
   }
 
+
+  // 书签区整页翻页：滚轮一格翻一屏（行对齐），到头循环；头部固定不动
+  function initCardPaging() {
+    const section = document.querySelector('#app-scroll > .main-content > section');
+    const grid = document.getElementById('sitesGrid');
+    if (!section || !grid) return;
+    section.style.scrollbarWidth = 'none';
+    const dots = document.createElement('div');
+    dots.className = 'home-page-dots';
+    document.body.appendChild(dots);
+    let lastFlip = 0;
+    function metrics() {
+      const card = grid.firstElementChild;
+      if (!card) return null;
+      const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+      const rowH = card.offsetHeight + gap;
+      const rows = Math.max(1, Math.floor((section.clientHeight - 32) / rowH));
+      const pageH = rows * rowH;
+      const maxScroll = section.scrollHeight - section.clientHeight;
+      const pages = Math.max(1, Math.ceil(maxScroll / pageH) + (maxScroll > 0 ? 1 : 0));
+      return { pageH, maxScroll, pages };
+    }
+    function currentPage(m) {
+      return Math.min(m.pages - 1, Math.round(section.scrollTop / m.pageH));
+    }
+    function renderDots() {
+      const m = metrics();
+      if (!m || m.pages < 2) { dots.innerHTML = ''; return; }
+      const cur = currentPage(m);
+      dots.innerHTML = Array.from({ length: m.pages }, (_, i) =>
+        `<button type="button" data-page="${i}" class="${i === cur ? 'active' : ''}" aria-label="第 ${i + 1} 页"></button>`).join('');
+    }
+    function goTo(page) {
+      const m = metrics();
+      if (!m) return;
+      const target = page < 0 ? m.pages - 1 : page >= m.pages ? 0 : page;
+      section.scrollTo({ top: Math.min(target * m.pageH, m.maxScroll), behavior: 'smooth' });
+      setTimeout(renderDots, 350);
+    }
+    section.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) < 4) return;
+      const m = metrics();
+      if (!m || m.pages < 2) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - lastFlip < 350) return;
+      lastFlip = now;
+      goTo(currentPage(m) + (e.deltaY > 0 ? 1 : -1));
+    }, { passive: false });
+    dots.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-page]');
+      if (btn) goTo(Number(btn.dataset.page));
+    });
+    section.addEventListener('scroll', () => requestAnimationFrame(renderDots), { passive: true });
+    new MutationObserver(renderDots).observe(grid, { childList: true });
+    window.addEventListener('resize', renderDots);
+    renderDots();
+  }
+
   Home.initCommonUi = function () {
     const sidebarController = initSidebar();
     Home.closeSidebarMenu = sidebarController.closeSidebarMenu;
@@ -379,6 +438,7 @@
     initHitokoto();
     initScreensaver();
     initAnnouncement();
+    initCardPaging();
     initThemeToggle();
   };
 })();

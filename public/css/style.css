@@ -2329,3 +2329,31 @@ html.dark { --card-background-rgb: 31, 41, 55; }
   background: #2563eb;
   color: #ffffff;
 }
+
+/* 书签翻页圆点指示器 */
+.home-page-dots {
+  position: fixed;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 40;
+}
+.home-page-dots button {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  border: none;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.home-page-dots button.active {
+  height: 1.5rem;
+  background: #fff;
+}
+#app-scroll > .main-content > section::-webkit-scrollbar { display: none; }
