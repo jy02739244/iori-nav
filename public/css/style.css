@@ -1040,7 +1040,7 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   line-height: 1.25rem !important;
   color: var(--search-engine-text-color, #111827) !important;
   opacity: 1 !important;
-  text-shadow: none !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35) !important;
   cursor: pointer;
 }
 

@@ -301,6 +301,7 @@
       refs.homeFooterTextInput,
       refs.hideAdminSwitch,
       refs.searchEngineSwitch,
+      refs.homeSearchEngineColorInput,
       refs.hideTitleSwitch,
       refs.homeTitleFontInput,
       refs.homeTitleSizeInput,
@@ -532,10 +533,18 @@
       input?.addEventListener('change', () => render.schedulePreviewRenderForDevice('mobile'));
     });
 
+    document.querySelectorAll('input[type="range"][id$="Size"]').forEach((input) => {
+      const label = document.getElementById(`${input.id}Value`);
+      if (!label) return;
+      const update = () => { label.textContent = input.value; };
+      input.addEventListener('input', update);
+      update();
+    });
     setupColorPicker(refs.homeTitleColorInput, refs.homeTitleColorPicker);
     setupColorPicker(refs.homeSubtitleColorInput, refs.homeSubtitleColorPicker);
     setupColorPicker(refs.homeStatsColorInput, refs.homeStatsColorPicker);
     setupColorPicker(refs.homeHitokotoColorInput, refs.homeHitokotoColorPicker);
+    setupColorPicker(refs.homeSearchEngineColorInput, refs.homeSearchEngineColorPicker);
     setupColorPicker(refs.cardTitleColorInput, refs.cardTitleColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.cardDescColorInput, refs.cardDescColorPicker, () => render.schedulePreviewRenderForDevice('desktop'));
     setupColorPicker(refs.mobileCardTitleColorInput, refs.mobileCardTitleColorPicker, () => render.schedulePreviewRenderForDevice('mobile'));
