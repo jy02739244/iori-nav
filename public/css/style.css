@@ -54,7 +54,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 #app-scroll > .main-content > header,
@@ -2343,3 +2343,5 @@ html.dark { --card-background-rgb: 31, 41, 55; }
   #app-scroll > .main-content > section { padding-top: 0; }
   #app-scroll > .main-content > section > div { padding-top: 0; }
 }
+
+#app-scroll > .main-content > section::-webkit-scrollbar { display: none; }
