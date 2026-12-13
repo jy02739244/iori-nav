@@ -51,6 +51,8 @@
 }
 
 .card-layout-option {
+  /* 把隐藏 radio 锚定在对应标签里，避免聚焦时滚动外层弹窗。 */
+  position: relative;
   display: inline-flex;
   cursor: pointer;
 }
