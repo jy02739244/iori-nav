@@ -11,7 +11,6 @@
     'home_hide_stats',
     'home_hide_hitokoto',
     'home_hide_admin',
-    'home_search_engine_enabled',
     'home_remember_last_category',
     'layout_enable_frosted_glass',
     'mobile_layout_hide_desc',
@@ -119,7 +118,8 @@
       home_hitokoto_size: '',
       home_hitokoto_color: '',
       home_hide_admin: false,
-      home_search_engine_enabled: false,
+      home_search_engine_enabled: true,
+      home_search_engine_layout: 'horizontal',
       home_default_category: '',
       home_remember_last_category: false,
       home_title_font: '',
@@ -196,6 +196,12 @@
     targetSettings.has_api_key = !!serverSettings.has_api_key;
     if (serverSettings.apiKey) targetSettings.apiKey = serverSettings.apiKey;
     targetSettings.has_webdav_password = !!serverSettings.has_webdav_password;
+
+    // 旧站点可能只存了开关，重新加载时不能沿用上次保存失败的表单值。
+    targetSettings.home_search_engine_enabled = serverSettings.home_search_engine_enabled === undefined
+      || parseBool(serverSettings.home_search_engine_enabled);
+    targetSettings.home_search_engine_layout = serverSettings.home_search_engine_layout === 'dropdown'
+      ? 'dropdown' : 'horizontal';
 
     BOOLEAN_FIELDS.forEach(field => {
       if (serverSettings[field] !== undefined) {

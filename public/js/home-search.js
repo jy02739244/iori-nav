@@ -1,6 +1,13 @@
 (function () {
   const Home = window.IoriHome = window.IoriHome || {};
   const HTML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
+  const SEARCH_ENGINES = {
+    local: { placeholder: '搜索书签...' },
+    google: { placeholder: 'Google 搜索...', url: 'https://www.google.com/search?q=' },
+    baidu: { placeholder: '百度搜索...', url: 'https://www.baidu.com/s?wd=' },
+    bing: { placeholder: '必应搜索...', url: 'https://www.bing.com/search?q=' },
+    github: { placeholder: 'Github 搜索...', url: 'https://github.com/search?q=' },
+  };
 
   function decodeHtmlEntities(value) {
     return String(value ?? '').replace(/&(amp|lt|gt|quot|#39);/g, (_, entity) => HTML_ENTITIES[entity]);
@@ -8,8 +15,9 @@
 
   Home.initSearch = function () {
     const sitesGrid = document.getElementById('sitesGrid');
-    const searchInputs = document.querySelectorAll('.search-input-target');
-    const engineOptions = document.querySelectorAll('.search-engine-option');
+    const input = document.querySelector('.search-input-target');
+    if (!input) return;
+    const picker = document.querySelector('.search-engine-picker');
     let searchCardCache = null;
     let searchDebounceTimer = null;
     let currentSearchEngine = 'local';
@@ -37,15 +45,6 @@
       return searchCardCache;
     }
 
-    function getCurrentLocalSearchKeyword() {
-      if (currentSearchEngine !== 'local') return '';
-      for (const input of searchInputs) {
-        const keyword = input.value.trim();
-        if (keyword) return keyword;
-      }
-      return '';
-    }
-
     function applyLocalSearchFilter(keyword) {
       const normalizedKeyword = String(keyword || '').toLowerCase().trim();
       const cached = getSearchCardCache();
@@ -62,31 +61,114 @@
     }
 
     function reapplyLocalSearchFilter() {
-      applyLocalSearchFilter(getCurrentLocalSearchKeyword());
+      applyLocalSearchFilter(currentSearchEngine === 'local' ? input.value : '');
     }
 
-    function updateSearchEngineUI(engine) {
-      engineOptions.forEach(opt => {
-        if (opt.dataset.engine === engine) {
-          opt.classList.add('active');
-        } else {
-          opt.classList.remove('active');
-        }
-      });
+    function initEnginePicker() {
+      const toggle = picker.querySelector('.search-engine-toggle');
+      const options = Array.from(picker.querySelectorAll('.search-engine-option'));
+      const isExpanded = () => toggle.getAttribute('aria-expanded') === 'true';
+      const closePicker = () => toggle?.setAttribute('aria-expanded', 'false');
 
-      let placeholder = '搜索书签...';
-      switch (engine) {
-        case 'google': placeholder = 'Google 搜索...'; break;
-        case 'baidu': placeholder = '百度搜索...'; break;
-        case 'github': placeholder = 'Github 搜索...'; break;
+      function selectEngine(option) {
+        currentSearchEngine = option.dataset.engine;
+        for (const item of options) {
+          item.classList.toggle('active', item === option);
+          item.setAttribute('aria-pressed', String(item === option));
+        }
+        if (toggle) {
+          toggle.querySelector('.search-engine-icon use').setAttribute('href', `#engine-${currentSearchEngine}`);
+          toggle.setAttribute('aria-label', `切换搜索引擎，当前为${option.textContent.trim()}`);
+        }
+        input.placeholder = SEARCH_ENGINES[currentSearchEngine].placeholder;
+        input.setAttribute('aria-label', input.placeholder.replace('...', ''));
       }
 
-      searchInputs.forEach(input => {
-        input.placeholder = placeholder;
-        if (engine === 'local' && input.value.trim()) {
-          input.dispatchEvent(new Event('input'));
+      const savedEngine = localStorage.getItem('search_engine');
+      selectEngine(options.find(option => option.dataset.engine === savedEngine) || options[0]);
+
+      options.forEach(option => {
+        option.addEventListener('click', () => {
+          closePicker();
+          const wasLocal = currentSearchEngine === 'local';
+          selectEngine(option);
+          localStorage.setItem('search_engine', currentSearchEngine);
+          // 切走时撤销站内筛选及待执行的防抖，切回时复用输入框里的关键词。
+          clearTimeout(searchDebounceTimer);
+          if (currentSearchEngine === 'local' || (wasLocal && searchCardCache)) {
+            reapplyLocalSearchFilter();
+          }
+          input.focus();
+        });
+      });
+
+      if (!toggle) return;
+      const menu = picker.querySelector('.search-engine-wrapper');
+      const topAction = document.getElementById('themeToggleBtn');
+      const viewport = window.visualViewport;
+
+      function positionMenu() {
+        if (!isExpanded()) return;
+        const rect = toggle.getBoundingClientRect();
+        const viewportTop = viewport?.offsetTop ?? 0;
+        const bottom = viewportTop + (viewport?.height ?? window.innerHeight);
+        // 向上展开时避开固定的主题、后台和侧栏按钮。
+        const top = Math.max(viewportTop, topAction?.getBoundingClientRect().bottom ?? 0);
+        const style = getComputedStyle(menu);
+        const gap = parseFloat(style.marginTop);
+        const above = rect.top - top - 2 * gap;
+        const below = bottom - rect.bottom - 2 * gap;
+        const minHeight = options[0].getBoundingClientRect().height
+          + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const isFloating = Math.max(above, below) < minHeight;
+        const opensUp = !isFloating && below < menu.scrollHeight && above > below;
+        picker.classList.toggle('opens-up', opensUp);
+        picker.classList.toggle('is-floating', isFloating);
+
+        // 两侧都放不下一整项时，浮在搜索框上，优先留足一项的高度。
+        if (isFloating) {
+          const height = Math.min(bottom - viewportTop, Math.max(minHeight, bottom - top - 2 * gap));
+          const y = Math.max(viewportTop, Math.min(top + gap, bottom - height));
+          menu.style.top = `${y - rect.top - gap}px`;
+          menu.style.maxHeight = `${height}px`;
+        } else {
+          menu.style.top = '';
+          menu.style.maxHeight = `${opensUp ? above : below}px`;
+        }
+      }
+
+      toggle.addEventListener('click', () => {
+        toggle.setAttribute('aria-expanded', String(!isExpanded()));
+        positionMenu();
+      });
+      document.getElementById('app-scroll')?.addEventListener('scroll', positionMenu);
+      window.addEventListener('resize', positionMenu);
+      viewport?.addEventListener('resize', positionMenu);
+      viewport?.addEventListener('scroll', positionMenu);
+
+      function closeIfOutside(event) {
+        if (isExpanded() && !picker.contains(event.target)) closePicker();
+      }
+      document.addEventListener('click', closeIfOutside);
+      document.addEventListener('focusin', closeIfOutside);
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && isExpanded()) {
+          closePicker();
+          toggle.focus();
         }
       });
+      window.matchMedia('(min-width: 768px)').addEventListener('change', closePicker);
+    }
+
+    function submitSearch() {
+      const query = input.value.trim();
+      const { url } = SEARCH_ENGINES[currentSearchEngine];
+      if (url && query) {
+        window.open(url + encodeURIComponent(query), '_blank', 'noopener');
+      } else {
+        input.focus();
+        if (!url) reapplyLocalSearchFilter();
+      }
     }
 
     function updateHeading(keyword, activeCatalog, count) {
@@ -122,57 +204,24 @@
     Home.reapplyLocalSearchFilter = reapplyLocalSearchFilter;
     Home.updateHeading = updateHeading;
 
-    if (engineOptions.length > 0) {
-      currentSearchEngine = localStorage.getItem('search_engine') || 'local';
-      if (currentSearchEngine === 'bing') {
-        currentSearchEngine = 'github';
-        localStorage.setItem('search_engine', currentSearchEngine);
-      }
-      updateSearchEngineUI(currentSearchEngine);
+    if (picker) {
+      initEnginePicker();
+      document.querySelector('.home-search-submit').addEventListener('click', submitSearch);
     } else {
       localStorage.removeItem('search_engine');
     }
 
-    engineOptions.forEach(option => {
-      option.addEventListener('click', () => {
-        currentSearchEngine = option.dataset.engine;
-        localStorage.setItem('search_engine', currentSearchEngine);
-        updateSearchEngineUI(currentSearchEngine);
-
-        searchInputs.forEach(input => input.focus());
-      });
+    input.addEventListener('input', () => {
+      if (currentSearchEngine !== 'local') return;
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(reapplyLocalSearchFilter, 200);
     });
 
-    searchInputs.forEach(input => {
-      input.addEventListener('input', function () {
-        if (currentSearchEngine !== 'local') return;
-
-        const value = this.value;
-        searchInputs.forEach(otherInput => {
-          if (otherInput !== this) otherInput.value = value;
-        });
-
-        clearTimeout(searchDebounceTimer);
-        searchDebounceTimer = setTimeout(() => {
-          applyLocalSearchFilter(value);
-        }, 200);
-      });
-
-      input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && currentSearchEngine !== 'local') {
-          e.preventDefault();
-          const query = this.value.trim();
-          if (query) {
-            let url = '';
-            switch (currentSearchEngine) {
-              case 'google': url = `https://www.google.com/search?q=${encodeURIComponent(query)}`; break;
-              case 'baidu': url = `https://www.baidu.com/s?wd=${encodeURIComponent(query)}`; break;
-              case 'github': url = `https://github.com/search?q=${encodeURIComponent(query)}`; break;
-            }
-            if (url) window.open(url, '_blank');
-          }
-        }
-      });
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing && currentSearchEngine !== 'local') {
+        event.preventDefault();
+        submitSearch();
+      }
     });
 
     updateHeading();

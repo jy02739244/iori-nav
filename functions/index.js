@@ -4,6 +4,7 @@ import { FONT_MAP } from './constants';
 import { escapeHTML, sanitizeUrl, normalizeSortOrder, getStyleStr, sanitizeStyleColor } from './lib/utils';
 import { getSettingsKeys, parseSettings } from './lib/settings-parser';
 import { renderHorizontalMenu, renderVerticalMenu } from './lib/menu-renderer';
+import { renderSearchBox } from './lib/search-renderer';
 import { renderSiteCards, renderEmptyState } from './lib/card-renderer';
 import { buildCardHydrationState } from './lib/card-model';
 import { ensureSchemaReady } from './lib/schema-migration';
@@ -210,7 +211,7 @@ export async function onRequest(context) {
 
   // === 8. 计算主题样式 ===
   const themeClasses = getThemeClasses(isCustomWallpaper);
-  const { headerClass, containerClass, titleColorClass, subTextColorClass, searchInputClass, searchIconClass } = themeClasses;
+  const { headerClass, containerClass, titleColorClass, subTextColorClass } = themeClasses;
 
   // === 9. 生成菜单 HTML ===
   const allLinkActive = !catalogExists;
@@ -268,14 +269,8 @@ export async function onRequest(context) {
   const statsRowPyClass = shouldRenderStatsRow ? 'my-8' : 'hidden';
   const statsRowHiddenClass = shouldRenderStatsRow ? '' : 'hidden';
 
-  // === 13. 搜索引擎选项 ===
-  const searchEngineOptions = S.home_search_engine_enabled ? `
-    <div class="flex justify-center items-center gap-3 mb-4 text-sm select-none search-engine-wrapper">
-        <label class="search-engine-option active" data-engine="local"><span>站内</span></label>
-        <label class="search-engine-option" data-engine="google"><span>Google</span></label>
-        <label class="search-engine-option" data-engine="baidu"><span>Baidu</span></label>
-        <label class="search-engine-option" data-engine="github"><span>Github</span></label>
-    </div>` : '';
+  // === 13. 搜索框 ===
+  const searchBox = renderSearchBox(S, themeClasses);
 
   // === 14. Header HTML ===
   const safeSiteName = escapeHTML(siteName);
@@ -312,31 +307,14 @@ export async function onRequest(context) {
         </div>
       </div>`;
 
-  const verticalHeaderContent = `
-    <div class="max-w-4xl mx-auto text-center relative z-10 ${themeClass} py-8">
-      <div class="home-title-block mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
-      <div class="home-search-shell relative max-w-xl mx-auto">
-        ${searchEngineOptions}
-        <div class="home-search-field relative">
-          <input type="search" placeholder="搜索书签..." class="search-input-target w-full pl-12 pr-4 py-3.5 rounded-2xl transition-all shadow-lg outline-none focus:outline-none focus:ring-2 ${searchInputClass}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="搜索书签" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
-          <svg xmlns="http://www.w3.org/2000/svg" class="home-search-icon h-6 w-6 absolute left-4 top-3.5 ${searchIconClass}" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-        </div>
-      </div>
-    </div>`;
-
-  const horizontalHeaderContent = `
-    <div class="max-w-5xl mx-auto text-center relative z-10 ${themeClass}">
-      ${categoryPosition === 'top' ? `<div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div>` : ''}
+  // 仅分类行随 550px 断点显隐，搜索框始终只有一份，旋转屏幕时保留输入和选中的引擎。
+  const headerContent = `
+    <div class="${isHorizontalCategoryLayout ? 'home-horizontal-header max-w-5xl' : 'max-w-4xl py-8'} mx-auto text-center relative z-10 ${themeClass}">
+      ${categoryPosition === 'top' ? `<div class="hidden min-[550px]:block"><div class="category-nav-top-wrap">${horizontalCategoryNavHtml}</div></div>` : ''}
       <div class="home-title-block max-w-4xl mx-auto mb-8">${horizontalTitleHtml}${horizontalSubtitleHtml}</div>
-      ${categoryPosition === 'above_search' ? `<div class="mb-8">${horizontalCategoryNavHtml}</div>` : ''}
-      <div class="home-search-shell relative max-w-xl mx-auto ${categoryPosition === 'below_search' ? 'mb-8' : ''}">
-        ${searchEngineOptions}
-        <div class="home-search-field relative">
-          <input id="headerSearchInput" type="search" placeholder="搜索书签..." class="search-input-target w-full pl-12 pr-4 py-3.5 rounded-2xl transition-all shadow-lg outline-none focus:outline-none focus:ring-2 ${searchInputClass}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" aria-label="搜索书签" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
-          <svg xmlns="http://www.w3.org/2000/svg" class="home-search-icon h-6 w-6 absolute left-4 top-3.5 ${searchIconClass}" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-        </div>
-      </div>
-      ${categoryPosition === 'below_search' ? horizontalCategoryNavHtml : ''}
+      ${categoryPosition === 'above_search' ? `<div class="hidden min-[550px]:block mb-8">${horizontalCategoryNavHtml}</div>` : ''}
+      ${searchBox}
+      ${categoryPosition === 'below_search' ? `<div class="hidden min-[550px]:block mt-8">${horizontalCategoryNavHtml}</div>` : ''}
     </div>`;
 
   // === 15. 布局控制 ===
@@ -351,8 +329,6 @@ export async function onRequest(context) {
       <svg id="themeIconMoon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden dark:block"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
     </button>`;
 
-  let headerContent = verticalHeaderContent;
-
   if (isHorizontalCategoryLayout) {
     sidebarClass = 'min-[550px]:hidden';
     mainClass = '';
@@ -365,10 +341,6 @@ export async function onRequest(context) {
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M7 18a5 5 0 0 1 10 0"/></svg>
         </a>`;
     }
-
-    headerContent = `
-      <div class="min-[550px]:hidden">${verticalHeaderContent}</div>
-      <div class="hidden min-[550px]:block">${horizontalHeaderContent}</div>`;
   }
 
   const topRightActionsHtml = `<div class="fixed top-4 right-4 z-50 flex items-center gap-3">${themeIconHtml}${adminIconHtml}</div>`;
@@ -515,6 +487,7 @@ export async function onRequest(context) {
     S.layout_card_style === 'style3' ? 'desktop-page-style3' : '',
     S.mobile_layout_card_style === 'style3' ? 'mobile-page-style3' : '',
     `category-pos-${categoryPosition}`,
+    submissionEnabled ? 'has-public-submission' : '',
   ].filter(Boolean).join(' ');
   html = html.replace(
     '<body class="bg-secondary-50 font-sans text-gray-800">',

@@ -300,7 +300,6 @@
       refs.homeSiteDescriptionInput,
       refs.homeFooterTextInput,
       refs.hideAdminSwitch,
-      refs.searchEngineSwitch,
       refs.hideTitleSwitch,
       refs.homeTitleFontInput,
       refs.homeTitleSizeInput,
@@ -367,6 +366,7 @@
     });
 
     [
+      refs.searchEngineModeRadios,
       refs.categoryPositionRadios,
       refs.categoryFlowRadios,
     ].forEach(radios => {

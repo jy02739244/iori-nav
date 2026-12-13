@@ -109,6 +109,39 @@ function loadAdminSettingsDefaults() {
   return loadAdminSettingsModule().createDefaultSettings();
 }
 
+test('admin and SSR agree on search defaults and legacy switches', () => {
+  const defaults = loadAdminSettingsModule();
+  for (const [value, enabled] of [[undefined, true], ['false', false], ['true', true], ['0', false], ['1', true]]) {
+    const saved = value === undefined ? {} : { home_search_engine_enabled: value };
+    // 模拟后台上次保存失败，重新加载时仍复用包含未保存值的对象。
+    const admin = defaults.applyServerSettings(saved, {
+      ...defaults.createDefaultSettings(),
+      home_search_engine_enabled: !enabled,
+      home_search_engine_layout: 'dropdown',
+    });
+    const home = parseSettings(Object.entries(saved).map(([key, value]) => ({ key, value })));
+    for (const settings of [admin, home]) {
+      assert.equal(settings.home_search_engine_enabled, enabled);
+      assert.equal(settings.home_search_engine_layout, 'horizontal');
+    }
+  }
+});
+
+test('search layout persists through settings API and rejects unsupported layouts', async () => {
+  const defaults = loadAdminSettingsModule();
+  const env = { NAV_DB: createDb(), NAV_AUTH: createKv({ session_token: '1' }) };
+  const url = 'https://example.com/api/settings';
+  const headers = { Cookie: 'admin_session=token', 'Content-Type': 'application/json' };
+  for (const layout of ['dropdown', 'horizontal', 'invalid']) {
+    const body = JSON.stringify({ home_search_engine_layout: layout });
+    const saved = await onRequestPost({ request: new Request(url, { method: 'POST', headers, body }), env });
+    assert.equal(saved.status, layout === 'invalid' ? 400 : 200);
+    const response = await onRequestGet({ request: new Request(url, { headers }), env });
+    const settings = defaults.applyServerSettings((await response.json()).data);
+    assert.equal(settings.home_search_engine_layout, layout === 'invalid' ? 'horizontal' : layout);
+  }
+});
+
 test('applyServerSettings lets a cleared WebDAV value overwrite a stale in-memory one', async () => {
   // webdav_dir 留空的语义是「备份放根目录」，是有效值而不是「回退默认」。
   // 放进 TRUTHY_STRING_FIELDS 会让服务端的空值被内存旧值顶掉：界面显示旧目录，

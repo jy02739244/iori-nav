@@ -31,7 +31,9 @@ export const SETTINGS_SCHEMA = {
     home_site_name: { default: '', type: 'string' },
     home_site_description: { default: '', type: 'string' },
     home_footer_text: { default: '', type: 'string' },
-    home_search_engine_enabled: { default: false, type: 'bool' },
+    // 保留旧开关，已明确关闭的站点升级后仍只搜索站内。
+    home_search_engine_enabled: { default: true, type: 'boolOrOne' },
+    home_search_engine_layout: { default: 'horizontal', type: 'string' },
     home_default_category: { default: '', type: 'string' },
     home_remember_last_category: { default: false, type: 'bool' },
     home_category_position: { default: 'below_search', type: 'string' },
@@ -206,6 +208,10 @@ export function normalizeSettingValueForStorage(key, value) {
 
     if (key === 'layout_menu_layout' && !['horizontal', 'vertical'].includes(text)) {
         return { ok: false, message: 'Invalid layout_menu_layout' };
+    }
+
+    if (key === 'home_search_engine_layout' && !['horizontal', 'dropdown'].includes(text)) {
+        return { ok: false, message: 'Invalid home_search_engine_layout' };
     }
 
     if (key === 'home_category_position' && text === 'above_description') {

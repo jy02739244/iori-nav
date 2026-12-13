@@ -1,76 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
-import { onRequest } from '../functions/index.js';
-
-const templateHtml = readFileSync(resolve('public/index.html'), 'utf8');
-
-function createStatement(sql, settingsRows) {
-  return {
-    bind() {
-      return createStatement(sql, settingsRows);
-    },
-    async all() {
-      if (sql.includes('FROM category')) {
-        return {
-          results: [
-            { id: 1, catelog: '工具', sort_order: 1, parent_id: 0 },
-          ],
-        };
-      }
-
-      if (sql.includes('FROM settings')) {
-        return { results: settingsRows };
-      }
-
-      if (sql.includes('FROM sites')) {
-        return {
-          results: [
-            { id: 1, name: 'Example', url: 'https://example.com', logo: '', desc: 'Example site', catelog_id: 1, catelog_name: '工具' },
-          ],
-        };
-      }
-
-      return { results: [] };
-    },
-  };
-}
-
-async function renderHome(settingsRows = [], envOverrides = {}, requestUrl = 'https://example.com/?render-test=1') {
-  const response = await onRequest({
-    request: new Request(requestUrl),
-    env: {
-      ASSETS: {
-        async fetch() {
-          return new Response(templateHtml);
-        },
-      },
-      NAV_AUTH: {
-        async get() {
-          return null;
-        },
-        async put() {},
-        async delete() {},
-      },
-      NAV_DB: {
-        prepare(sql) {
-          return createStatement(sql, settingsRows);
-        },
-      },
-      SITE_NAME: 'Unit Site',
-      SITE_DESCRIPTION: 'Unit Description',
-      FOOTER_TEXT: 'Unit Footer',
-      ENABLE_PUBLIC_SUBMISSION: 'false',
-      ...envOverrides,
-    },
-    waitUntil() {},
-  });
-
-  assert.equal(response.status, 200);
-  return response.text();
-}
+import { renderHome } from './helpers/render-home.mjs';
 
 test('home renders floating submission button only when public submission is enabled', async () => {
   const disabledHtml = await renderHome();
@@ -251,26 +182,33 @@ test('style three with category on top marks body class for compact top nav', as
   assert.match(html, /desktop-page-style3/);
 });
 
-test('style three keeps the standard search engine set and order', async () => {
+test('external search defaults to horizontal tabs and only includes icons for the dropdown', async () => {
+  const defaultHtml = await renderHome();
+  assert.match(defaultHtml, /class="search-engine-picker search-tabs"/);
+  assert.doesNotMatch(defaultHtml, /search-engine-toggle|id="engine-google"/);
+  assert.equal(defaultHtml.match(/data-engine="/g).length, 5);
+
+  for (const position of ['left', 'below_search']) {
+    const html = await renderHome([
+      { key: 'layout_card_style', value: 'style3' },
+      { key: 'home_category_position', value: position },
+      { key: 'home_search_engine_layout', value: 'dropdown' },
+    ]);
+    assert.equal(html.match(/class="search-input-target /g).length, 1);
+    assert.equal(html.match(/class="search-engine-toggle"/g).length, 1);
+    assert.deepEqual(Array.from(html.matchAll(/data-engine="(\w+)"><span>([^<]+)<\/span>/g), m => m.slice(1)), [
+      ['local', '站内'], ['google', 'Google'], ['baidu', 'Baidu'], ['bing', 'Bing'], ['github', 'Github'],
+    ]);
+  }
+});
+
+test('disabled external search keeps only the bookmark field', async () => {
   const html = await renderHome([
-    { key: 'layout_card_style', value: 'style3' },
-    { key: 'home_search_engine_enabled', value: 'true' },
+    { key: 'home_search_engine_enabled', value: 'false' },
+    { key: 'home_search_engine_layout', value: 'dropdown' },
   ]);
-
-  const localIndex = html.indexOf('data-engine="local"');
-  const googleIndex = html.indexOf('data-engine="google"');
-  const baiduIndex = html.indexOf('data-engine="baidu"');
-  const githubIndex = html.indexOf('data-engine="github"');
-
-  assert.ok(localIndex > -1);
-  assert.ok(localIndex < googleIndex);
-  assert.ok(googleIndex < baiduIndex);
-  assert.ok(baiduIndex < githubIndex);
-  assert.match(html, /data-engine="local"><span>站内<\/span>/);
-  assert.match(html, /data-engine="google"><span>Google<\/span>/);
-  assert.match(html, /data-engine="baidu"><span>Baidu<\/span>/);
-  assert.match(html, /data-engine="github"><span>Github<\/span>/);
-  assert.doesNotMatch(html, /data-engine="bing"/);
+  assert.match(html, /class="search-input-target /);
+  assert.doesNotMatch(html, /search-engine-picker|data-engine=|home-search-submit/);
 });
 
 test('external search inherits desktop and mobile bookmark title colors', async () => {

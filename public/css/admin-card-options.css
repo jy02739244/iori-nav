@@ -328,6 +328,21 @@
 }
 
 @media (max-width: 640px) {
+  .search-mode-options {
+    width: 100%;
+  }
+
+  .search-mode-options .card-layout-option {
+    flex: 1 1 4rem;
+  }
+
+  .search-mode-options .card-segment-option {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding-inline: 0.2rem;
+  }
+
   .card-option-panel {
     display: flex;
     width: 100%;

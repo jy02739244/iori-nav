@@ -341,7 +341,10 @@
   background-color: transparent !important;
   font-size: 0.8rem !important;
   font-weight: 400 !important;
-  padding: 0.2rem 0.7rem 0.35rem !important;
+  flex: none;
+  min-width: 2.75rem;
+  white-space: nowrap;
+  padding: 0.2rem clamp(0.125rem, 10% - 1.4rem, 0.7rem) 0.35rem !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -385,8 +388,17 @@
 }
 
 .home-live-preview .live-search-engines {
-  gap: 0.35rem 0.5rem !important;
-  margin-bottom: 0.45rem !important;
+  width: min(100%, 36rem);
+  gap: 0.25rem clamp(0px, 6% - 0.9rem, 0.5rem);
+  margin-bottom: 0.45rem;
+}
+
+.home-live-preview.uses-card-style-3 .live-search-engines {
+  width: min(92%, 30rem);
+}
+
+.home-live-preview[data-device="mobile"] .search-engine-option {
+  min-height: 2.75rem;
 }
 
 .home-live-preview .search-engine-option span {
@@ -467,7 +479,7 @@
 .home-live-preview.uses-card-style-3:not([data-device="mobile"]) .search-input-target,
 .home-live-preview.uses-card-style-3.has-wallpaper:not([data-device="mobile"]) .search-input-target {
   height: 3.1rem !important;
-  padding: 0.45rem 3.1rem 0.45rem 1.15rem !important;
+  padding: 0.45rem var(--search-submit-width, 3.1rem) 0.45rem var(--search-input-left, 1.15rem) !important;
   border: 0 !important;
   border-radius: 20px !important;
   background: rgba(179, 183, 184, 0.23) !important;
@@ -486,13 +498,13 @@
 .home-live-preview.uses-card-style-3:not([data-device="mobile"]) .live-search-icon,
 .home-live-preview.uses-card-style-3.has-wallpaper:not([data-device="mobile"]) .live-search-icon {
   top: 50%;
-  right: 1rem;
+  right: var(--search-icon-right, 1rem);
   left: auto;
   color: rgba(255, 255, 255, 0.94) !important;
   transform: translateY(-50%);
 }
 
-/* 手机预览风格三：搜索/外部搜索引擎与桌面一致 */
+/* 手机预览风格三 */
 .home-live-preview.uses-card-style-3[data-device="mobile"] .live-search-box {
   width: min(92%, 30rem);
 }
@@ -500,7 +512,7 @@
 .home-live-preview.uses-card-style-3[data-device="mobile"] .search-input-target,
 .home-live-preview.uses-card-style-3.has-wallpaper[data-device="mobile"] .search-input-target {
   height: 2.9rem !important;
-  padding: 0.45rem 2.85rem 0.45rem 1rem !important;
+  padding: 0.45rem var(--search-submit-width, 2.85rem) 0.45rem var(--search-input-left, 1rem) !important;
   border: 0 !important;
   border-radius: 20px !important;
   background: rgba(179, 183, 184, 0.23) !important;
@@ -519,9 +531,60 @@
 .home-live-preview.uses-card-style-3[data-device="mobile"] .live-search-icon,
 .home-live-preview.uses-card-style-3.has-wallpaper[data-device="mobile"] .live-search-icon {
   top: 50%;
-  right: 0.9rem;
+  right: var(--search-icon-right, 0.9rem);
   left: auto;
   color: rgba(255, 255, 255, 0.94) !important;
+  transform: translateY(-50%);
+}
+
+.live-search-picker {
+  display: none;
+}
+
+.has-search-dropdown .live-search-box {
+  --search-toggle-width: clamp(52px, 4rem, 64px);
+  --search-input-left: calc(var(--search-toggle-width) + min(0.75rem, 12px));
+  --search-submit-width: clamp(44px, 2.85rem, 48px);
+  --search-icon-size: min(1.2rem, 22px);
+  --search-icon-right: calc((var(--search-submit-width) - var(--search-icon-size)) / 2);
+}
+
+.has-search-dropdown .live-search-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(0.3rem, 6px);
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: var(--search-toggle-width);
+  color: #475569;
+}
+
+.has-search-dropdown.uses-card-style-3 .live-search-picker {
+  color: #f1f5f9;
+}
+
+.has-search-dropdown .live-search-picker::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  height: 45%;
+  border-right: 1px solid currentColor;
+  opacity: 0.25;
+}
+
+.home-live-preview.has-search-dropdown .search-input-target {
+  padding-left: var(--search-input-left) !important;
+  padding-right: var(--search-submit-width) !important;
+}
+
+.home-live-preview.has-search-dropdown .live-search-icon {
+  top: 50%;
+  right: var(--search-icon-right);
+  left: auto;
+  width: var(--search-icon-size);
+  height: var(--search-icon-size);
   transform: translateY(-50%);
 }
 

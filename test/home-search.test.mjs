@@ -41,10 +41,9 @@ function createSearchHarness(sites) {
 
   const document = {
     getElementById(id) { return id === 'sitesGrid' ? sitesGrid : null; },
-    querySelectorAll(selector) {
-      return selector === '.search-input-target' ? [input] : [];
+    querySelector(selector) {
+      return selector === '.search-input-target' ? input : null;
     },
-    querySelector() { return null; },
   };
 
   const storage = new Map();

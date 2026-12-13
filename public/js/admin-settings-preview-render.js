@@ -53,7 +53,7 @@
       hideStats: !!refs.hideStatsSwitch?.checked,
       hideHitokoto: !!refs.hideHitokotoSwitch?.checked,
       hideAdmin: !!refs.hideAdminSwitch?.checked,
-      searchEngines: !!refs.searchEngineSwitch?.checked,
+      searchEngineMode: shared.getRadioValue(refs.searchEngineModeRadios, 'horizontal'),
       categoryPosition: shared.normalizeCategoryPosition(
         shared.getRadioValue(refs.categoryPositionRadios, current.home_category_position || 'below_search'),
         current.layout_menu_layout
@@ -261,6 +261,7 @@
 
     root.classList.toggle('is-horizontal', isHorizontal);
     root.classList.toggle('has-wallpaper', !!settings.wallpaper);
+    root.classList.toggle('has-search-dropdown', settings.searchEngineMode === 'dropdown');
     root.classList.toggle('category-top', settings.categoryPosition === 'top');
     root.classList.toggle('category-above-search', settings.categoryPosition === 'above_search');
     root.classList.toggle('category-below-search', settings.categoryPosition === 'below_search');
@@ -301,7 +302,7 @@
     }
 
     if (searchEngines) {
-      searchEngines.style.display = settings.searchEngines ? 'flex' : 'none';
+      searchEngines.style.display = settings.searchEngineMode === 'horizontal' ? 'flex' : 'none';
       searchEngines.querySelectorAll('.search-engine-option').forEach(option => {
         // 选中态用 CSS 强调色，勿被书签标题色覆盖
         if (option.classList.contains('active')) {

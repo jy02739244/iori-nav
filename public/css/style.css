@@ -9,6 +9,12 @@
   display: none;
 }
 
+@media (width < 550px) {
+  .home-horizontal-header {
+    padding-block: 2rem;
+  }
+}
+
 /* 粘性页脚：内容不足一屏时推到底部，内容较多时自然跟随文档流 */
 #app-scroll > .main-content {
   display: flex;
@@ -164,6 +170,11 @@ html.dark body.custom-wallpaper .sidebar {
 }
 
 /* 3. 卡片基础与悬停样式 */
+#sitesGrid {
+  /* 悬停卡片只在网格内置顶，不能覆盖页头展开的搜索菜单。 */
+  isolation: isolate;
+}
+
 .site-card {
   transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1),
               box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1),
@@ -934,74 +945,24 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   }
 }
 
-/* 搜索引擎切换选项 - 胶囊按钮样式 */
+/* 横向标签和下拉菜单在桌面与手机上使用相同的结构。 */
+.home-search-submit {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3rem; /* 与输入框的 pl-12 对齐，避免遮挡首字符 */
+  border-radius: 1rem;
+}
+
+.search-engine-picker {
+  user-select: none;
+}
+
 .search-engine-option {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0.25rem 0.75rem; /* 稍微比分类按钮小一点 */
-  border-radius: 9999px;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
-  border: 1px solid transparent;
-  
-  /* Default Inactive (Light Mode - Dark Header) */
-  background-color: rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(4px);
-  border-bottom: 1px solid transparent; /* Reset old style */
 }
 
-.search-engine-option:hover {
-  background-color: rgba(255, 255, 255, 0.25);
-  color: white;
-  opacity: 1;
-}
-
-.search-engine-option.active {
-  background-color: white;
-  color: #1d4ed8; /* Dark Blue */
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.1);
-  font-weight: 600;
-  border-bottom-color: transparent; /* Reset old style */
-}
-
-/* Custom Wallpaper Mode */
-.custom-wallpaper .search-engine-option {
-  background-color: rgba(255, 255, 255, 0.7);
-  color: #374151;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-}
-.custom-wallpaper .search-engine-option:hover {
-  background-color: white;
-  color: #2563eb;
-}
-.custom-wallpaper .search-engine-option.active {
-  background-color: #2563eb;
-  color: white;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-}
-
-/* Dark Mode */
-.dark .search-engine-option {
-  background-color: rgba(255, 255, 255, 0.05);
-  color: #9ca3af;
-  border: 1px solid transparent;
-}
-.dark .search-engine-option:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #e5e7eb;
-}
-.dark .search-engine-option.active {
-  background-color: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.4);
-}
-
-/* 外部搜索：统一使用纯文字 + 蓝色下划线，文字颜色跟随对应设备的书签标题设置 */
 @media (min-width: 768px) {
   body:not(.desktop-page-style3) {
     --search-engine-text-color: var(--desktop-card-title-color, #111827);
@@ -1010,41 +971,82 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   body.desktop-page-style3 {
     --search-engine-text-color: var(--desktop-card-title-color, rgba(255, 255, 255, 0.92));
   }
+
+  .dark body:not(.desktop-page-style3) {
+    --search-engine-text-color: var(--desktop-card-title-color, #f1f5f9);
+  }
+
+  .dark body,
+  body.desktop-page-style3 {
+    --search-menu-background: #1e293b;
+    --search-toggle-color: #f1f5f9;
+  }
+
+  body.desktop-page-style3 .home-search-field {
+    --search-submit-width: 3.1rem;
+  }
+
+  body.desktop-page-style3 .home-search-submit {
+    width: var(--search-submit-width);
+    right: 0;
+    left: auto;
+  }
 }
 
-@media (max-width: 767px) {
+/* 搜索框在首行时按实际字号避开右上角的固定按钮，覆盖放大文字的平板。 */
+.category-pos-below_search .home-horizontal-header:has(> .home-title-block:empty) {
+  padding-top: clamp(0px, 48rem - 100vw, 2rem);
+}
+
+@media (width < 768px) {
+  .search-tabs .search-engine-option {
+    min-height: 2.75rem;
+  }
+
+  body.mobile-page-style3 .home-search-submit {
+    width: var(--search-submit-width);
+    right: 0;
+    left: auto;
+  }
+
   body:not(.mobile-page-style3) {
     --search-engine-text-color: var(--mobile-card-title-color, #111827);
   }
 
+  .dark body,
   body.mobile-page-style3 {
-    --search-engine-text-color: var(--mobile-card-title-color, rgba(255, 255, 255, 0.92));
+    --search-engine-text-color: var(--mobile-card-title-color, #f1f5f9);
+    --search-menu-background: #1e293b;
+    --search-toggle-color: #f1f5f9;
   }
 }
 
-.search-engine-option {
-  position: relative !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 0.2rem 0.7rem 0.35rem !important;
-  border: none !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  font-size: 0.8rem !important;
-  font-weight: 400 !important;
-  line-height: 1.25rem !important;
-  color: var(--search-engine-text-color, #111827) !important;
-  opacity: 1 !important;
-  text-shadow: none !important;
-  cursor: pointer;
+.home-search-field {
+  --search-submit-width: 2.85rem;
 }
 
-.search-engine-option::after {
+.search-tabs .search-engine-wrapper {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  /* 按搜索框实际宽度收紧间距，仍放不下时按完整标签换行。 */
+  gap: 0.25rem clamp(0px, 6% - 0.9rem, 0.5rem);
+  margin-bottom: 0.45rem;
+}
+
+.search-tabs .search-engine-option {
+  position: relative;
+  flex: none;
+  justify-content: center;
+  min-width: 2.75rem;
+  white-space: nowrap;
+  padding: 0.2rem clamp(0.125rem, 10% - 1.4rem, 0.7rem) 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.25rem;
+  color: var(--search-engine-text-color, #111827);
+}
+
+.search-tabs .search-engine-option::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -1057,47 +1059,204 @@ body.custom-wallpaper .site-card.style-3 .site-title {
   transition: width 0.25s ease;
 }
 
-body .search-engine-option:hover {
-  color: var(--search-engine-text-color, #111827) !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  font-weight: 400 !important;
-  text-shadow: none !important;
-}
-
-body .search-engine-option.active {
-  color: #399dff !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  font-weight: 500 !important;
-  text-shadow: none !important;
-}
-
-.search-engine-option:hover::after {
+.search-tabs .search-engine-option:not(.active):hover::after {
   width: 45%;
   background: rgba(57, 157, 255, 0.65);
 }
 
-.search-engine-option.active::after {
+.search-tabs .search-engine-option.active {
+  color: #399dff;
+  font-weight: 500;
+}
+
+.search-tabs .search-engine-option.active::after {
   width: 60%;
-  background: #399dff;
 }
 
-.search-engine-wrapper {
-  display: flex !important;
-  justify-content: center !important;
-  align-items: center !important;
-  flex-wrap: wrap !important;
-  gap: 0.35rem 0.5rem !important;
-  margin-bottom: 0.45rem !important;
+.home-search-shell {
+  --search-toggle-width: clamp(52px, 4rem, 64px);
 }
 
-.search-engine-option span {
-  color: inherit !important;
+/* 与投稿按钮的显示断点一致。短横屏放大字号时，给顶部操作区和搜索框留出空间。 */
+@media (min-width: 550px) {
+  body.has-public-submission {
+    --floating-action-inset: min(2rem, 32px);
+    --floating-action-size: clamp(44px, 3rem, 48px);
+    --floating-action-gap: min(1rem, 5%, 16px);
+    /* 顶部操作区占 3.5rem。优先缩小底部留白，保留上下各 8px 的间隔。 */
+    --floating-action-bottom: clamp(8px, 100% - 3.5rem - 2 * var(--floating-action-size) - var(--floating-action-gap) - 8px, var(--floating-action-inset));
+    --search-header-padding: 1.5rem; /* px-6 */
+  }
+
+  .has-public-submission :is(#addSiteBtnFloating, #backToTop) {
+    right: var(--floating-action-inset);
+    width: var(--floating-action-size);
+    height: var(--floating-action-size);
+    padding: calc(var(--floating-action-size) / 4);
+  }
+
+  .has-public-submission :is(#addSiteBtnFloating, #backToTop) svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .has-public-submission #backToTop {
+    bottom: var(--floating-action-bottom);
+  }
+
+  .has-public-submission #addSiteBtnFloating {
+    bottom: calc(var(--floating-action-bottom) + var(--floating-action-size) + var(--floating-action-gap));
+  }
+
+  body.has-public-submission header .home-search-shell {
+    /* 按钮加 0.5rem 间隔，扣除 header 已有的内边距，两侧对称留白。 */
+    --search-gutter: max(0px, var(--floating-action-inset) + var(--floating-action-size) + 0.5rem - var(--search-header-padding));
+    width: calc(100% - 2 * var(--search-gutter));
+  }
+}
+
+@media (min-width: 768px) {
+  body.has-public-submission {
+    --search-header-padding: 2.5rem; /* md:px-10 */
+  }
+}
+
+/* 横屏或大字号下，超出视口的投稿表单在弹窗内滚动。 */
+#addSiteModal > .max-w-md {
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.search-dropdown {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--search-toggle-color, #475569);
+}
+
+.search-engine-toggle {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(0.3rem, 6px);
+  width: var(--search-toggle-width);
+  height: 100%;
+  border-radius: 1rem;
+}
+
+.search-engine-toggle::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  height: 45%;
+  border-right: 1px solid currentColor;
+  opacity: 0.25;
+}
+
+.search-engine-icon {
+  width: min(1.25rem, 24px);
+  height: min(1.25rem, 24px);
+}
+
+.search-engine-arrow {
+  width: min(0.875rem, 16px);
+  height: min(0.875rem, 16px);
+  transition: transform 0.2s ease;
+}
+
+.search-engine-toggle[aria-expanded="true"] .search-engine-arrow {
+  transform: rotate(180deg);
+}
+
+/* 按钮和输入框共用尺寸，放大文字时仍给输入区和原生清除按钮留空间。 */
+body .search-dropdown + .home-search-field {
+  --search-input-left: calc(var(--search-toggle-width) + min(0.75rem, 12px));
+  --search-submit-width: clamp(44px, 2.85rem, 48px);
+}
+
+.search-dropdown + .home-search-field .search-input-target {
+  padding-left: var(--search-input-left);
+  padding-right: var(--search-submit-width);
+}
+
+.search-dropdown + .home-search-field .home-search-submit {
+  width: var(--search-submit-width);
+  right: 0;
+  left: auto;
+}
+
+.search-dropdown + .home-search-field .home-search-submit .home-search-icon {
+  left: auto;
+  right: 50% !important;
+  top: 50%;
+  width: min(1.2rem, 22px);
+  height: min(1.2rem, 22px);
+  transform: translate(50%, -50%);
+}
+
+.search-dropdown .search-engine-wrapper {
+  position: absolute;
+  /* 仅展开的列表盖过分类子菜单和「更多」菜单，收起时按钮保留原层级。 */
+  z-index: 120;
+  pointer-events: auto;
+  top: 100%;
+  margin-block: 0.5rem;
+  left: 0;
+  width: min(10rem, 100%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: min(0.35rem, 6px);
+  border-radius: 1rem;
+  box-shadow: 0 8px 28px rgb(15 23 42 / 18%), 0 0 0 1px rgb(15 23 42 / 6%);
+  color: var(--search-engine-text-color);
+  /* 自定义标题色可能与主题相反。支持时按文字选底色，旧浏览器沿用主题。 */
+  background: var(--search-menu-background, #fff);
+  background: color-mix(in srgb, contrast-color(currentColor) 88%, #b3c6de);
+}
+
+.search-dropdown.opens-up .search-engine-wrapper {
+  top: auto;
+  bottom: 100%;
+}
+
+.search-dropdown.is-floating .search-engine-wrapper {
+  right: 0;
+  margin-inline: auto;
+}
+
+.search-engine-toggle[aria-expanded="false"] + .search-engine-wrapper {
+  display: none;
+}
+
+.search-dropdown .search-engine-option {
+  gap: min(0.75rem, 12px);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 min(0.75rem, 12px);
+  font-size: 0.925rem;
+  border-radius: 0.7rem;
+}
+
+.search-dropdown .search-engine-option .search-engine-icon {
+  order: -1;
+}
+
+.search-dropdown .search-engine-option:is(:hover, :focus-visible, .active) {
+  background-color: rgb(59 130 246 / 12%);
+}
+
+.search-dropdown .search-engine-option.active::after {
+  content: '';
+  margin-left: auto;
+  width: 0.4rem;
+  height: 0.75rem;
+  border: solid #399dff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 /* 风格三页面：对齐 Nav-Item 的搜索、分类导航与背景层次 */
@@ -1123,8 +1282,7 @@ body .search-engine-option.active {
   /* 风格三 + 分类顶部的细节在下方完整 nav 规则中统一处理 */
 
   body.desktop-page-style3 .home-search-shell {
-    width: 92%;
-    max-width: 32rem;
+    max-width: min(92%, 32rem);
   }
 
   /* 搜索框：深色毛玻璃 + 白字 + 右侧图标（与后台风格三预览一致） */
@@ -1132,7 +1290,7 @@ body .search-engine-option.active {
   body.desktop-page-style3.custom-wallpaper .search-input-target,
   html.dark body.desktop-page-style3 .search-input-target {
     height: 3.1rem !important;
-    padding: 0.45rem 3.1rem 0.45rem 1.15rem !important;
+    padding: 0.45rem var(--search-submit-width) 0.45rem var(--search-input-left, 1.15rem) !important;
     border: 0 !important;
     border-radius: 20px !important;
     background: rgba(179, 183, 184, 0.23) !important;
@@ -1376,7 +1534,7 @@ body .search-engine-option.active {
   }
 }
 
-/* 手机风格三：搜索/外部搜索引擎与桌面风格三对齐 */
+/* 手机风格三：搜索框保留毛玻璃样式 */
 @media (max-width: 767px) {
   body.mobile-page-style3.custom-wallpaper #fixed-background {
     background-color: #090b14;
@@ -1399,15 +1557,14 @@ body .search-engine-option.active {
   /* 手机风格三 + 顶部细节见下方完整规则 */
 
   body.mobile-page-style3 .home-search-shell {
-    width: 92%;
-    max-width: 32rem;
+    max-width: min(92%, 32rem);
   }
 
   body.mobile-page-style3 .search-input-target,
   body.mobile-page-style3.custom-wallpaper .search-input-target,
   html.dark body.mobile-page-style3 .search-input-target {
     height: 2.9rem !important;
-    padding: 0.45rem 2.85rem 0.45rem 1rem !important;
+    padding: 0.45rem var(--search-submit-width) 0.45rem var(--search-input-left, 1rem) !important;
     border: 0 !important;
     border-radius: 20px !important;
     background: rgba(179, 183, 184, 0.23) !important;

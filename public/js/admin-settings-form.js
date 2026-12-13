@@ -62,7 +62,7 @@
       homeFooterTextInput: document.getElementById('homeFooterText'),
       homeDefaultCategorySelect: document.getElementById('homeDefaultCategory'),
       homeRememberLastCategorySwitch: document.getElementById('homeRememberLastCategorySwitch'),
-      searchEngineSwitch: document.getElementById('searchEngineSwitch'),
+      searchEngineModeRadios: document.getElementsByName('searchEngineMode'),
       cardRadiusInput: document.getElementById('cardRadius'),
       cardRadiusValue: document.getElementById('cardRadiusValue'),
       cardTitleFontInput: document.getElementById('cardTitleFont'),
@@ -143,6 +143,11 @@
         radio.checked = true;
       }
     }
+  }
+
+  function getSearchEngineMode() {
+    if (!currentSettings.home_search_engine_enabled) return 'off';
+    return currentSettings.home_search_engine_layout === 'dropdown' ? 'dropdown' : 'horizontal';
   }
 
   function isWorkersAiModel(model) {
@@ -256,7 +261,12 @@
     currentSettings.home_footer_text = refs.homeFooterTextInput?.value.trim() || '';
     currentSettings.home_default_category = refs.homeDefaultCategorySelect?.value || '';
     currentSettings.home_remember_last_category = !!refs.homeRememberLastCategorySwitch?.checked;
-    currentSettings.home_search_engine_enabled = !!refs.searchEngineSwitch?.checked;
+    for (const radio of refs.searchEngineModeRadios) {
+      if (!radio.checked) continue;
+      currentSettings.home_search_engine_enabled = radio.value !== 'off';
+      if (currentSettings.home_search_engine_enabled) currentSettings.home_search_engine_layout = radio.value;
+      break;
+    }
     currentSettings.layout_custom_wallpaper = refs.customWallpaperInput?.value.trim() || '';
     currentSettings.layout_bg_blur_intensity = refs.bgBlurIntensityRange?.value || '0';
     currentSettings.bing_country = refs.bingCountrySelect?.value || '';
@@ -420,7 +430,7 @@
     setValue(refs.homeFooterTextInput, currentSettings.home_footer_text || '');
     setValue(refs.homeDefaultCategorySelect, currentSettings.home_default_category || '');
     setChecked(refs.homeRememberLastCategorySwitch, currentSettings.home_remember_last_category);
-    setChecked(refs.searchEngineSwitch, currentSettings.home_search_engine_enabled);
+    setRadioValue(refs.searchEngineModeRadios, getSearchEngineMode());
     setValue(refs.customWallpaperInput, currentSettings.layout_custom_wallpaper || '');
     if (refs.customWallpaperInput && !String(currentSettings.layout_custom_wallpaper || '').trim()) {
       const style = currentSettings.layout_card_style || 'style1';

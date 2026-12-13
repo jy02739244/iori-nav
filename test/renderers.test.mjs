@@ -370,11 +370,10 @@ test('external search inherits bookmark title colors but keeps selected state bl
   assert.match(homeCss, /body:not\(\.desktop-page-style3\)\s*\{[^}]*--search-engine-text-color:\s*var\(--desktop-card-title-color, #111827\)/);
   assert.match(homeCss, /body\.desktop-page-style3\s*\{[^}]*--search-engine-text-color:\s*var\(--desktop-card-title-color, rgba\(255, 255, 255, 0\.92\)\)/);
   assert.match(homeCss, /body:not\(\.mobile-page-style3\)\s*\{[^}]*--search-engine-text-color:\s*var\(--mobile-card-title-color, #111827\)/);
-  assert.match(homeCss, /\.search-engine-option\s*\{[^}]*color:\s*var\(--search-engine-text-color, #111827\)\s*!important/);
-  assert.match(homeCss, /\.search-engine-option\s*\{[^}]*border-radius:\s*0\s*!important;[^}]*background:\s*transparent\s*!important/);
+  assert.match(homeCss, /\.search-engine-option\s*\{[^}]*color:\s*var\(--search-engine-text-color, #111827\)/);
   assert.match(homeCss, /\.search-engine-option::after\s*\{[^}]*background:\s*#399dff/);
   // 默认态跟标题色，选中态固定强调蓝
-  assert.match(homeCss, /body \.search-engine-option\.active\s*\{[^}]*color:\s*#399dff\s*!important;[^}]*background:\s*transparent\s*!important/);
+  assert.match(homeCss, /\.search-engine-option\.active\s*\{[^}]*color:\s*#399dff/);
   assert.match(previewCss, /\.home-live-preview:not\(\.uses-card-style-3\) \.search-engine-option\s*\{[^}]*color:\s*#111827\s*!important/);
   assert.match(previewCss, /\.home-live-preview\.uses-card-style-3 \.search-engine-option\s*\{[^}]*color:\s*rgba\(255, 255, 255, 0\.92\)\s*!important/);
   assert.match(previewCss, /\.home-live-preview \.search-engine-option,[\s\S]*?border-radius:\s*0\s*!important;[\s\S]*?background:\s*transparent\s*!important/);
@@ -406,12 +405,10 @@ test('home and admin preview use a sticky footer layout', () => {
   assert.match(previewCardCss, /\.live-preview-footer \{[\s\S]*?margin-top: auto;/);
 });
 
-test('home search keeps the original engine behavior', () => {
-  const source = readFileSync('public/js/home-search.js', 'utf8');
-
-  assert.match(source, /currentSearchEngine === 'bing'/);
-  assert.match(source, /currentSearchEngine = 'github'/);
-  assert.doesNotMatch(source, /www\.bing\.com\/search/);
+test('admin preview includes Bing and the mobile search icon', () => {
+  const html = readFileSync('public/admin/index.html', 'utf8');
+  assert.match(html, /data-engine="bing"><span>Bing<\/span>/);
+  assert.match(html, /class="live-search-picker"/);
 });
 
 test('custom wallpaper input resists browser and password-manager autofill', () => {
