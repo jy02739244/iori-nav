@@ -35,7 +35,7 @@ export function buildSyncFolderStatements(db, actions) {
         .bind(folder.key, prefix.length, prefix, chromeId));
       statements.push(db.prepare(`UPDATE sites SET catelog_id = ${categoryIdSql},
         catelog_name = (SELECT catelog FROM category WHERE id = ${categoryIdSql}),
-        is_private = MAX(is_private, (SELECT is_private FROM category WHERE id = ${categoryIdSql})),
+        is_private = MAX(COALESCE(is_private, 0), COALESCE((SELECT is_private FROM category WHERE id = ${categoryIdSql}), 0)),
         update_time = CURRENT_TIMESTAMP
         WHERE substr(sync_key, 1, ?) = ? AND json_extract(sync_data, '$.parentId') = ?
           AND catelog_id = (SELECT category_id FROM bookmark_sync_folders WHERE sync_key = ?)
@@ -48,7 +48,7 @@ export function buildSyncFolderStatements(db, actions) {
         .bind(folder.key, ...refValues(folder.target), folder.data, ...refValues(folder.parentSource)));
     } else if (folder.kind === 'update') {
       statements.push(db.prepare(`UPDATE category SET catelog = ?, parent_id = ${categoryIdSql},
-        sort_order = CASE WHEN ? THEN ? ELSE sort_order END, is_private = MAX(is_private, ?),
+        sort_order = CASE WHEN ? THEN ? ELSE sort_order END, is_private = MAX(COALESCE(is_private, 0), ?),
         update_time = CURRENT_TIMESTAMP WHERE id = ?`)
         .bind(folder.name, ...refValues(folder.parent), Number(folder.indexChanged), folder.index,
           Number(folder.isPrivate), folder.localId));
@@ -59,15 +59,15 @@ export function buildSyncFolderStatements(db, actions) {
       const target = refValues(folder.target);
       statements.push(db.prepare(`UPDATE sites SET catelog_id = ${categoryIdSql},
         catelog_name = (SELECT catelog FROM category WHERE id = ${categoryIdSql}),
-        is_private = MAX(is_private, (SELECT is_private FROM category WHERE id = ?),
-          (SELECT is_private FROM category WHERE id = ${categoryIdSql})),
+        is_private = MAX(COALESCE(is_private, 0), COALESCE((SELECT is_private FROM category WHERE id = ?), 0),
+          COALESCE((SELECT is_private FROM category WHERE id = ${categoryIdSql}), 0)),
         update_time = CURRENT_TIMESTAMP WHERE catelog_id = ?`)
         .bind(...target, ...target, folder.fromId, ...target, folder.fromId));
       statements.push(db.prepare(`UPDATE pending_sites SET catelog_id = ${categoryIdSql},
         catelog_name = (SELECT catelog FROM category WHERE id = ${categoryIdSql}) WHERE catelog_id = ?`)
         .bind(...target, ...target, folder.fromId));
       statements.push(db.prepare(`UPDATE category SET parent_id = ${categoryIdSql},
-        is_private = MAX(is_private, (SELECT is_private FROM category WHERE id = ${categoryIdSql})),
+        is_private = MAX(COALESCE(is_private, 0), COALESCE((SELECT is_private FROM category WHERE id = ${categoryIdSql}), 0)),
         update_time = CURRENT_TIMESTAMP WHERE parent_id = ?`).bind(...target, ...target, folder.fromId));
       const descendants = `WITH RECURSIVE descendants(id) AS (
         SELECT id FROM category WHERE id = ${categoryIdSql} AND is_private = 1

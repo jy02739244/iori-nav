@@ -1,12 +1,12 @@
 // functions/lib/bookmark-export.js
 // 书签导出数据查询：供手动导出与 WebDAV 备份共用
 
-import { normalizeUrlForStorage } from './utils';
+import { normalizeUrlKey } from './utils';
+import { normalizeStoredBookmarkUrl } from './site-url';
 import {
     normalizeBookmarkDesc,
     normalizeBookmarkLogo,
     normalizeBookmarkName,
-    normalizeBookmarkUrl,
     normalizeCategoryName,
     validateImportSizes,
 } from './validators';
@@ -96,7 +96,7 @@ export function validateBookmarkExportForImport(data) {
         const site = data.sites[index] || {};
         const label = bookmarkErrorLabel(site, index);
         const name = normalizeBookmarkName(site.name);
-        const url = normalizeBookmarkUrl(site.url);
+        const url = normalizeStoredBookmarkUrl(site.url, 'URL 必须使用 http 或 https');
         const logo = normalizeBookmarkLogo(site.logo);
         const desc = normalizeBookmarkDesc(site.desc, { nullIfEmpty: true });
 
@@ -104,10 +104,7 @@ export function validateBookmarkExportForImport(data) {
             if (!result.ok) return { ok: false, message: `${label}: ${result.message}` };
         }
 
-        const normalizedUrl = normalizeUrlForStorage(url.value);
-        if (!normalizedUrl) {
-            return { ok: false, message: `${label}: URL 必须使用 http 或 https` };
-        }
+        const dedupKey = normalizeUrlKey(url.value);
 
         const siteCategoryId = idKey(site.catelog_id);
         if (siteCategoryId !== '0' && !categoryIds.has(siteCategoryId)) {
@@ -115,7 +112,6 @@ export function validateBookmarkExportForImport(data) {
         }
 
         // 与导入器的去重规则保持一致，否则恢复时会静默少一条。
-        const dedupKey = normalizedUrl.endsWith('/') ? normalizedUrl.slice(0, -1) : normalizedUrl;
         const existing = normalizedUrls.get(dedupKey);
         if (existing) {
             return { ok: false, message: `${label} 的 URL 与第 ${existing.index + 1} 个书签「${existing.name}」重复` };

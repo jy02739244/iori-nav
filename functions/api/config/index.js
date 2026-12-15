@@ -1,7 +1,8 @@
 // functions/api/config/index.js
 import { isAdminAuthenticated, errorResponse, jsonResponse, normalizeSortOrder, markHomeCacheDirty } from '../../_middleware';
-import { escapeLikePattern, buildFaviconUrl, getUrlMatchCandidates, normalizeUrlForStorage, parsePagination } from '../../lib/utils';
-import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName, normalizeBookmarkUrl } from '../../lib/validators';
+import { escapeLikePattern, buildFaviconUrl, normalizeUrlKey, parsePagination } from '../../lib/utils';
+import { findSitesByUrlKeys, isSiteUrlConflict, normalizeStoredBookmarkUrl } from '../../lib/site-url';
+import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName } from '../../lib/validators';
 
 const MAX_CONFIG_SEARCH_KEYWORD_LENGTH = 100;
 const MAX_PUBLIC_PAGE_SIZE = 200;
@@ -84,7 +85,7 @@ export async function onRequestPost(context) {
     const nameResult = normalizeBookmarkName(name);
     if (!nameResult.ok) return errorResponse(nameResult.message, 400);
 
-    const urlResult = normalizeBookmarkUrl(url);
+    const urlResult = normalizeStoredBookmarkUrl(url);
     if (!urlResult.ok) return errorResponse(urlResult.message, 400);
 
     const logoResult = normalizeBookmarkLogo(logo, { nullIfEmpty: true });
@@ -94,8 +95,7 @@ export async function onRequestPost(context) {
     if (!descResult.ok) return errorResponse(descResult.message, 400);
 
     const sanitizedName = nameResult.value;
-    const rawUrl = urlResult.value;
-    const sanitizedUrl = normalizeUrlForStorage(rawUrl);
+    const sanitizedUrl = urlResult.value;
     let sanitizedLogo = logoResult.value;
     const sanitizedDesc = descResult.value;
     const sortOrderValue = normalizeSortOrder(sort_order);
@@ -105,38 +105,30 @@ export async function onRequestPost(context) {
       return errorResponse('Catelog is required', 400);
     }
 
-    if (!sanitizedUrl) {
-      return errorResponse('URL must be a valid http or https URL', 400);
-    }
 
-    // Check if URL already exists
-    const urlCandidates = getUrlMatchCandidates(rawUrl);
-    const placeholders = urlCandidates.map(() => '?').join(',');
-    const existingSite = await env.NAV_DB.prepare(`SELECT id FROM sites WHERE url IN (${placeholders})`).bind(...urlCandidates).first();
-    if (existingSite) {
-        return errorResponse('该 URL 已存在，请勿重复添加', 409);
+    const urlKey = normalizeUrlKey(sanitizedUrl);
+    const matches = await findSitesByUrlKeys(env.NAV_DB, [urlKey]);
+    if (matches.has(urlKey)) {
+      return errorResponse('该 URL 已存在，请勿重复添加', 409);
     }
 
     sanitizedLogo = buildFaviconUrl(sanitizedUrl, sanitizedLogo, iconAPI);
-    // Find the category ID from the category name
-    const categoryResult = await env.NAV_DB.prepare('SELECT catelog, is_private FROM category WHERE id = ?').bind(catelogId).first();
+    const categoryResult = await env.NAV_DB.prepare('SELECT id FROM category WHERE id = ?').bind(catelogId).first();
 
     if (!categoryResult) {
       return errorResponse(`Category not found.`, 400);
     }
     
-    // If category is private, force site to be private
-    let finalIsPrivate = isPrivateValue;
-    if (categoryResult.is_private === 1) {
-        finalIsPrivate = 1;
-    }
-
     const insert = await env.NAV_DB.prepare(`
-      INSERT INTO sites (name, url, logo, desc, catelog_id, catelog_name, sort_order, is_private)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(sanitizedName, sanitizedUrl, sanitizedLogo, sanitizedDesc, catelogId, categoryResult.catelog, sortOrderValue, finalIsPrivate).run();
+      INSERT INTO sites (name, url, logo, desc, catelog_id, catelog_name, sort_order, is_private, url_key)
+      SELECT ?, ?, ?, ?, id, catelog, ?, MAX(?, COALESCE(is_private, 0)), ?
+      FROM category WHERE id = ?
+    `).bind(sanitizedName, sanitizedUrl, sanitizedLogo, sanitizedDesc, sortOrderValue,
+      isPrivateValue, urlKey, catelogId).run();
+    if (insert.meta?.changes === 0) return errorResponse('Category not found or changed.', 409);
 
-    await markHomeCacheDirty(env, finalIsPrivate ? 'private' : 'all');
+    // 分类可能在预检后改变隐私状态；用全量标记避免按过期状态漏刷公开首页缓存。
+    await markHomeCacheDirty(env, 'all');
 
     return jsonResponse({
       code: 201,
@@ -144,6 +136,7 @@ export async function onRequestPost(context) {
       insert
     }, 201);
   } catch (e) {
+    if (isSiteUrlConflict(e)) return errorResponse('该 URL 已存在，请勿重复添加', 409);
     return errorResponse(`Failed to create config: ${e.message}`, 500);
   }
 }

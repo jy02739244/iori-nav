@@ -1,6 +1,7 @@
 // functions/api/categories/[id].js
 import { isAdminAuthenticated, errorResponse, jsonResponse, normalizeSortOrder, markHomeCacheDirty } from '../../_middleware';
 import { normalizeCategoryName } from '../../lib/validators';
+import { isPrivateParentConflict } from '../../lib/category-write';
 import { buildPrivateDescendantStatements } from '../../lib/privacy-guard';
 import { CATEGORY_CYCLE_GUARD_ERROR } from '../../lib/schema-migration';
 
@@ -64,27 +65,32 @@ export async function onRequestPut(context) {
     }
 
     if (body && body.reset) {
-      // 1. Check for sub-categories
-      const hasChildren = await env.NAV_DB.prepare('SELECT id FROM category WHERE parent_id = ? LIMIT 1')
-        .bind(categoryId)
-        .first();
-        
-      if (hasChildren) {
+      const dependencies = await env.NAV_DB.prepare(`
+        SELECT EXISTS (SELECT 1 FROM category WHERE parent_id = ?) AS children,
+               EXISTS (SELECT 1 FROM sites WHERE catelog_id = ?) AS sites,
+               EXISTS (SELECT 1 FROM pending_sites WHERE catelog_id = ?) AS pending
+      `).bind(categoryId, categoryId, categoryId).first();
+
+      if (dependencies.pending) {
+        return errorResponse('无法删除：该分类有待审核投稿，请先审核、驳回或在审核时改选分类', 409);
+      }
+      if (dependencies.children) {
         return errorResponse('无法删除：该分类包含子分类，请先删除或移动子分类', 400);
       }
-
-      // 2. Check for associated sites (bookmarks)
-      const hasSites = await env.NAV_DB.prepare('SELECT id FROM sites WHERE catelog_id = ? LIMIT 1')
-        .bind(categoryId)
-        .first();
-        
-      if (hasSites) {
+      if (dependencies.sites) {
         return errorResponse('无法删除：该分类包含书签，请先删除或移动书签', 400);
       }
 
-      await env.NAV_DB.prepare('DELETE FROM category WHERE id = ?')
-        .bind(categoryId)
-        .run();
+      // 预检只提供具体提示。删除语句还需防止预检后有新投稿、审核通过或新增子分类。
+      const deleted = await env.NAV_DB.prepare(`
+        DELETE FROM category WHERE id = ?
+          AND NOT EXISTS (SELECT 1 FROM category child WHERE child.parent_id = category.id)
+          AND NOT EXISTS (SELECT 1 FROM sites WHERE catelog_id = category.id)
+          AND NOT EXISTS (SELECT 1 FROM pending_sites WHERE catelog_id = category.id)
+      `).bind(categoryId).run();
+      if (deleted.meta?.changes === 0) {
+        return errorResponse('分类或关联内容已变化，请刷新后重试', 409);
+      }
 
       await markHomeCacheDirty(env, 'all');
       
@@ -134,19 +140,23 @@ export async function onRequestPut(context) {
     sort_order = normalizeSortOrder(sort_order);
     const isPrivate = parentCategory?.is_private === 1 ? 1 : (body.is_private ? 1 : 0);
 
+    // batch 内零行更新不会触发回滚。改名和私密传播也必须以父级仍在为条件。
     const batchStmts = [
-      env.NAV_DB.prepare('UPDATE category SET catelog = ?, sort_order = ?, parent_id = ?, is_private = ? WHERE id = ?')
-        .bind(catelog, sort_order, parentId, isPrivate, categoryId),
-      env.NAV_DB.prepare('UPDATE sites SET catelog_name = ? WHERE catelog_id = ?')
-        .bind(catelog, categoryId),
+      env.NAV_DB.prepare(`UPDATE category SET catelog = ?, sort_order = ?, parent_id = ?, is_private = ?
+        WHERE id = ? AND (? = 0 OR EXISTS (SELECT 1 FROM category WHERE id = ?))`)
+        .bind(catelog, sort_order, parentId, isPrivate, categoryId, parentId, parentId),
+      env.NAV_DB.prepare(`UPDATE sites SET catelog_name = ? WHERE catelog_id = ?
+        AND EXISTS (SELECT 1 FROM category WHERE id = sites.catelog_id AND parent_id = ?)`)
+        .bind(catelog, categoryId, parentId),
     ];
 
     // A private category makes the whole subtree private so public navigation cannot expose descendants.
     if (isPrivate === 1) {
-      batchStmts.push(...buildPrivateDescendantStatements(env.NAV_DB, categoryId));
+      batchStmts.push(...buildPrivateDescendantStatements(env.NAV_DB, categoryId, parentId));
     }
 
-    await env.NAV_DB.batch(batchStmts);
+    const results = await env.NAV_DB.batch(batchStmts);
+    if (results?.[0].meta?.changes === 0) return errorResponse('分类或父分类已变化，请刷新后重试', 409);
 
     await markHomeCacheDirty(env, 'all');
 
@@ -161,7 +171,8 @@ export async function onRequestPut(context) {
     if (isCycleGuardError(e)) {
       return errorResponse('不允许创建循环引用的分类层级', 400);
     }
-    // 非环守卫错误保留原始信息：既回给调用方，也留一条服务端日志。
+    if (isPrivateParentConflict(e)) return errorResponse('父分类已转为私密，请刷新后重试', 409);
+    // 其他错误保留原始信息：既回给调用方，也留一条服务端日志。
     console.error('Failed to process category request:', e);
     return errorResponse(`Failed to process category request: ${e.message}`, 500);
   }

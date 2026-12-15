@@ -1,4 +1,4 @@
-import { buildFaviconUrl } from './utils';
+import { buildFaviconUrl, normalizeUrlKey } from './utils';
 import { buildSyncFolderStatements } from './bookmark-sync-folder-store';
 import { buildSyncReadScope } from './bookmark-sync-read-scope';
 
@@ -35,6 +35,13 @@ export async function readBookmarkSyncPlanData(db, client, snapshot) {
   return { ...data, sites: sites.results || [], siteMappings: siteMappings.results || [], pendingSites: pendingSites.results || [], readScope };
 }
 
+// 两种同步都按最终写入的 JSON 大小分块，包含派生的图标和 URL 键。
+export function syncSitePayload({ urlGroup, ...site }, iconApi) {
+  if (site.action === 'add') site.logo = buildFaviconUrl(site.url, null, iconApi);
+  if (site.action === 'add' || site.urlChanged) site.urlKey = normalizeUrlKey(site.url);
+  return site;
+}
+
 export function buildBookmarkSyncStatements(db, plan, confirmedIds, iconApi) {
   const statements = [];
   // 分页提交并返回剩余操作，重试通过唯一 sync_key 保持幂等；兼容 D1 免费版查询上限。
@@ -43,23 +50,22 @@ export function buildBookmarkSyncStatements(db, plan, confirmedIds, iconApi) {
   if (plan.categoryActions.length > folders.length) return { statements, hasMore: true };
 
   const sites = [];
-  let payloadBytes = 0;
-  for (const site of plan.siteActions.slice(0, 200)) {
+  let payloadBytes = 2;
+  for (const action of plan.siteActions.slice(0, 200)) {
+    const site = syncSitePayload(action, iconApi);
     // D1 单个绑定值上限为 2MB，长网址也必须按字节分块。
-    const bytes = new TextEncoder().encode(JSON.stringify(site)).byteLength;
+    const bytes = new TextEncoder().encode(JSON.stringify(site)).byteLength + 1;
     if (payloadBytes + bytes > 1500000) break;
     payloadBytes += bytes;
     sites.push(site);
   }
-  const additions = sites.filter(site => site.action === 'add').map(site => ({
-    ...site, logo: buildFaviconUrl(site.url, null, iconApi),
-  }));
+  const additions = sites.filter(site => site.action === 'add');
   if (additions.length) {
     statements.push(db.prepare(`
-      INSERT INTO sites (name, url, logo, desc, catelog_id, catelog_name, sort_order, is_private, sync_key, sync_data)
+      INSERT INTO sites (name, url, logo, desc, catelog_id, catelog_name, sort_order, is_private, sync_key, sync_data, url_key)
       SELECT json_extract(j.value, '$.name'), json_extract(j.value, '$.url'), json_extract(j.value, '$.logo'), NULL,
         c.id, c.catelog, json_extract(j.value, '$.index'), 1,
-        json_extract(j.value, '$.key'), json_extract(j.value, '$.data')
+        json_extract(j.value, '$.key'), json_extract(j.value, '$.data'), json_extract(j.value, '$.urlKey')
       FROM json_each(?) j JOIN bookmark_sync_folders f ON f.sync_key = json_extract(j.value, '$.parentKey')
         JOIN category c ON c.id = f.category_id
       WHERE NOT EXISTS (SELECT 1 FROM sites s WHERE s.url IN
@@ -73,10 +79,12 @@ export function buildBookmarkSyncStatements(db, plan, confirmedIds, iconApi) {
       UPDATE sites SET
         name = CASE WHEN json_extract(j.value, '$.nameChanged') THEN json_extract(j.value, '$.name') ELSE sites.name END,
         url = CASE WHEN json_extract(j.value, '$.urlChanged') THEN json_extract(j.value, '$.url') ELSE sites.url END,
+        url_key = CASE WHEN json_extract(j.value, '$.urlChanged') THEN json_extract(j.value, '$.urlKey') ELSE sites.url_key END,
         catelog_id = CASE WHEN json_extract(j.value, '$.parentChanged') THEN c.id ELSE sites.catelog_id END,
         catelog_name = CASE WHEN json_extract(j.value, '$.parentChanged') THEN c.catelog ELSE sites.catelog_name END,
         sort_order = CASE WHEN json_extract(j.value, '$.indexChanged') THEN json_extract(j.value, '$.index') ELSE sites.sort_order END,
-        is_private = CASE WHEN json_extract(j.value, '$.parentChanged') THEN MAX(sites.is_private, c.is_private) ELSE sites.is_private END,
+        is_private = CASE WHEN json_extract(j.value, '$.parentChanged')
+          THEN MAX(COALESCE(sites.is_private, 0), COALESCE(c.is_private, 0)) ELSE sites.is_private END,
         sync_data = json_extract(j.value, '$.data'), update_time = CURRENT_TIMESTAMP
       FROM json_each(?) j JOIN bookmark_sync_folders f ON f.sync_key = json_extract(j.value, '$.parentKey')
         JOIN category c ON c.id = f.category_id

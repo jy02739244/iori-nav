@@ -1,7 +1,8 @@
 // functions/api/config/[id].js
 import { isAdminAuthenticated, errorResponse, jsonResponse, normalizeSortOrder, markHomeCacheDirty } from '../../_middleware';
-import { buildFaviconUrl, getUrlMatchCandidates, normalizeUrlForStorage } from '../../lib/utils';
-import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName, normalizeBookmarkUrl } from '../../lib/validators';
+import { buildFaviconUrl, normalizeUrlKey } from '../../lib/utils';
+import { findSitesByUrlKeys, isSiteUrlConflict, normalizeStoredBookmarkUrl } from '../../lib/site-url';
+import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName } from '../../lib/validators';
 
 
 export async function onRequestGet(context) {
@@ -34,7 +35,7 @@ export async function onRequestPut(context) {
   }
   
   try {
-    const existing = await env.NAV_DB.prepare('SELECT id, is_private FROM sites WHERE id = ?').bind(id).first();
+    const existing = await env.NAV_DB.prepare('SELECT url, is_private FROM sites WHERE id = ?').bind(id).first();
     if (!existing) {
       return errorResponse('config not found', 404);
     }
@@ -45,7 +46,7 @@ export async function onRequestPut(context) {
     const nameResult = normalizeBookmarkName(name);
     if (!nameResult.ok) return errorResponse(nameResult.message, 400);
 
-    const urlResult = normalizeBookmarkUrl(url);
+    const urlResult = normalizeStoredBookmarkUrl(url);
     if (!urlResult.ok) return errorResponse(urlResult.message, 400);
 
     const logoResult = normalizeBookmarkLogo(logo, { nullIfEmpty: true });
@@ -55,8 +56,7 @@ export async function onRequestPut(context) {
     if (!descResult.ok) return errorResponse(descResult.message, 400);
 
     const sanitizedName = nameResult.value;
-    const rawUrl = urlResult.value;
-    const sanitizedUrl = normalizeUrlForStorage(rawUrl);
+    const sanitizedUrl = urlResult.value;
     let sanitizedLogo = logoResult.value;
     const sanitizedDesc = descResult.value;
     const sortOrderValue = normalizeSortOrder(sort_order);
@@ -65,28 +65,24 @@ export async function onRequestPut(context) {
     if (!catelog_id) {
       return errorResponse('Catelog is required', 400);
     }
-    if (!sanitizedUrl) {
-      return errorResponse('URL must be a valid http or https URL', 400);
-    }
 
-    const urlCandidates = getUrlMatchCandidates(rawUrl);
-    const placeholders = urlCandidates.map(() => '?').join(',');
-    const duplicate = await env.NAV_DB.prepare(`SELECT id FROM sites WHERE url IN (${placeholders}) AND id != ?`)
-      .bind(...urlCandidates, id)
-      .first();
-    if (duplicate) {
-      return errorResponse('该 URL 已存在，请勿重复添加', 409);
+    // 原样提交时保留历史原文和键（包括 NULL）。显式修正默认端口、空格等也要落库。
+    const isUrlChanged = url !== existing.url && sanitizedUrl !== existing.url;
+    const urlKey = isUrlChanged ? normalizeUrlKey(sanitizedUrl) : null;
+    if (isUrlChanged) {
+      const matches = await findSitesByUrlKeys(env.NAV_DB, [urlKey], id);
+      if (matches.has(urlKey)) {
+        return errorResponse('该 URL 已存在，请勿重复添加', 409);
+      }
     }
 
     const iconAPI = env.ICON_API || 'https://faviconsnap.com/api/favicon?url=';
     sanitizedLogo = buildFaviconUrl(sanitizedUrl, sanitizedLogo, iconAPI);
 
-    // Fetch category name
-    const categoryResult = await env.NAV_DB.prepare('SELECT catelog, is_private FROM category WHERE id = ?').bind(catelog_id).first();
+    const categoryResult = await env.NAV_DB.prepare('SELECT is_private FROM category WHERE id = ?').bind(catelog_id).first();
     if (!categoryResult) {
       return errorResponse('Category not found.', 400);
     }
-    const catelogName = categoryResult.catelog;
 
     // If category is private, force site to be private
     let finalIsPrivate = isPrivateValue;
@@ -96,9 +92,13 @@ export async function onRequestPut(context) {
 
     const update = await env.NAV_DB.prepare(`
       UPDATE sites
-      SET name = ?, url = ?, logo = ?, desc = ?, catelog_id = ?, catelog_name = ?, sort_order = ?, is_private = ?, update_time = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).bind(sanitizedName, sanitizedUrl, sanitizedLogo, sanitizedDesc, catelog_id, catelogName, sortOrderValue, finalIsPrivate, id).run();
+      SET name = ?, logo = ?, desc = ?, catelog_id = c.id, catelog_name = c.catelog, sort_order = ?,
+        is_private = MAX(?, COALESCE(c.is_private, 0)),
+        ${isUrlChanged ? 'url = ?, url_key = ?,' : ''} update_time = CURRENT_TIMESTAMP
+      FROM category c WHERE sites.id = ? AND sites.url = ? AND c.id = ?
+    `).bind(sanitizedName, sanitizedLogo, sanitizedDesc,
+      sortOrderValue, finalIsPrivate, ...(isUrlChanged ? [sanitizedUrl, urlKey] : []), id, existing.url, catelog_id).run();
+    if (update.meta?.changes === 0) return errorResponse('书签已变化，请刷新后重试', 409);
 
     const dirtyScope = (existing.is_private === 1 && finalIsPrivate === 1) ? 'private' : 'all';
     await markHomeCacheDirty(env, dirtyScope);
@@ -109,6 +109,7 @@ export async function onRequestPut(context) {
       update
     });
   } catch (e) {
+    if (isSiteUrlConflict(e)) return errorResponse('该 URL 已存在，请勿重复添加', 409);
     return errorResponse(`Failed to update config: ${e.message}`, 500);
   }
 }

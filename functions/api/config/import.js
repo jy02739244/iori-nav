@@ -1,17 +1,18 @@
 // functions/api/config/import.js
 import { isAdminAuthenticated, errorResponse, jsonResponse, normalizeSortOrder, markHomeCacheDirty } from '../../_middleware';
-import { getUrlMatchCandidates, normalizeUrlForStorage } from '../../lib/utils';
+import { buildFaviconUrl, normalizeUrlKey } from '../../lib/utils';
+import { findSitesByUrlKeys, isSiteUrlConflict, normalizeStoredBookmarkUrl } from '../../lib/site-url';
 import {
     normalizeBookmarkDesc,
     normalizeBookmarkLogo,
     normalizeBookmarkName,
-    normalizeBookmarkUrl,
     normalizeCategoryName,
     IMPORT_BODY_MAX_BYTES,
     IMPORT_BODY_MAX_MB,
     validateImportSizes,
 } from '../../lib/validators';
 import { buildPrivateDescendantStatements } from '../../lib/privacy-guard';
+import { insertImportCategories, isPrivateParentConflict } from '../../lib/category-write';
 
 function getImportIdKey(value) {
     return String(value ?? '');
@@ -23,6 +24,38 @@ function getImportParentIdKey(value) {
 }
 
 const ROOT_IMPORT_CATEGORY_NAME = '默认';
+
+// 每个键只保留第一条可导入的记录，避免无效行或后续重复行影响覆盖目标。
+function prepareImportSites(sites, categoryIds) {
+    const prepared = new Map();
+    for (const site of sites) {
+        const name = normalizeBookmarkName(site?.name);
+        if (!name.ok) continue;
+        const url = normalizeStoredBookmarkUrl(site.url);
+        const logo = normalizeBookmarkLogo(site.logo);
+        const desc = normalizeBookmarkDesc(site.desc, { nullIfEmpty: true });
+        if (!url.ok || !logo.ok || !desc.ok) continue;
+
+        let categoryKey;
+        if (categoryIds) {
+            categoryKey = getImportIdKey(site.catelog_id);
+            if (site.catelog_id == null || !categoryIds.has(categoryKey)) continue;
+        } else {
+            const category = normalizeCategoryName(site.catelog || 'Default');
+            if (!category.ok) continue;
+            categoryKey = category.value;
+        }
+
+        const key = normalizeUrlKey(url.value);
+        if (!key || prepared.has(key)) continue;
+        prepared.set(key, {
+            categoryKey, rawUrl: site.url, url: url.value,
+            name: name.value, logo: logo.value, desc: desc.value,
+            sort_order: site.sort_order, is_private: site.is_private,
+        });
+    }
+    return prepared;
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -46,30 +79,19 @@ export async function onRequestPost(context) {
       return errorResponse(`请求体过大，最大允许 ${IMPORT_BODY_MAX_MB}MB`, 413);
     }
 
-    const jsonData = await request.json();
+    const payload = await request.json();
     let categoriesToImport = [];
     let sitesToImport = [];
     let isNewFormat = false;
     // 获取 override 参数，默认 false
-    const override = !!jsonData.override;
-
-    // Detect import format
-    // Handle the wrapper payload if it exists (due to frontend change passing { ...data, override })
-    let payload = jsonData;
-    if (jsonData.category && jsonData.sites && (jsonData.override !== undefined || Object.keys(jsonData).length > 2)) {
-         // It's the new payload wrapper
-         payload = jsonData;
-    } else if (jsonData.category && jsonData.sites) {
-        // Direct export format
-        payload = jsonData;
-    }
+    const override = !!payload?.override;
 
     if (payload && typeof payload === 'object' && Array.isArray(payload.category) && Array.isArray(payload.sites)) {
       categoriesToImport = payload.category;
       sitesToImport = payload.sites;
       isNewFormat = true;
-    } else if (Array.isArray(jsonData)) { // Legacy format support (raw array)
-      sitesToImport = jsonData;
+    } else if (Array.isArray(payload)) { // Legacy format support (raw array)
+      sitesToImport = payload;
     } else {
       return errorResponse('Invalid JSON format. Expected { "category": [...], "sites": [...] } or an array of sites.', 400);
     }
@@ -84,40 +106,39 @@ export async function onRequestPost(context) {
     }
 
     const db = env.NAV_DB;
-    // Cloudflare D1 限制单条语句变量数为 100。
-    // 在导入过程中的 SELECT ... WHERE IN (...) 查询中，
-    // 将分块大小设为 50 以确保绝对安全且不影响效率。
-    const BATCH_SIZE = 50;
-
-    // --- Category Processing ---
-    const oldCatIdToNewCatIdMap = new Map(); // Maps JSON ID -> DB ID
-    const privateCategoryIdsToPropagate = new Set();
+    // 每条写入语句独立绑定参数，按批控制 D1 往返次数。
+    const BATCH_SIZE = 1000;
+    const categoriesByKey = new Map();
     const normalizedImportCategoryNames = new Map();
-    let categoryNameToIdMap = new Map(); // For legacy format mapping
-    
-    // 1. Fetch all existing categories from DB
-    const { results: existingDbCategoriesRaw } = await db.prepare('SELECT id, catelog, parent_id, is_private FROM category').all();
-    const existingDbCategories = existingDbCategoriesRaw || [];
-    
-    // Helper to find existing category by name and parent_id
-    const findExistingCategory = (name, parentId) => {
-        const normalizedParentId = (parentId === null || parentId === undefined) ? 0 : parseInt(parentId, 10);
-        return existingDbCategories.find(c => {
-            const dbParentId = (c.parent_id === null || c.parent_id === undefined) ? 0 : parseInt(c.parent_id, 10);
-            return c.catelog === name && dbParentId === normalizedParentId;
-        });
-    };
+    const { results: existingCategories } = await db.prepare('SELECT id, catelog, parent_id, is_private FROM category').all();
+
+    const importCategoryIds = new Set(['0']);
+    for (const cat of categoriesToImport) {
+        const categoryNameResult = normalizeCategoryName(cat?.catelog);
+        if (!categoryNameResult.ok) {
+            return errorResponse(`导入失败：${categoryNameResult.message}`, 400);
+        }
+        normalizedImportCategoryNames.set(cat, categoryNameResult.value);
+        importCategoryIds.add(getImportIdKey(cat.id));
+    }
+
+    // 在创建分类或传播私密标记前排除歧义，避免导入失败时留下部分修改。
+    const preparedSites = prepareImportSites(sitesToImport, isNewFormat ? importCategoryIds : null);
+    const matches = await findSitesByUrlKeys(db, preparedSites.keys());
+    for (const [key, candidates] of matches) {
+        if (!override) {
+            preparedSites.delete(key);
+            continue;
+        }
+        const site = preparedSites.get(key);
+        const targets = candidates.length === 1 ? candidates : candidates.filter(row => row.url === site.rawUrl);
+        if (targets.length !== 1) {
+            return errorResponse(`网址 ${site.rawUrl} 对应多条历史书签，请先清理重复书签再覆盖导入`, 409);
+        }
+        site.existing = targets[0];
+    }
 
     if (isNewFormat) {
-        // Validate all categories first
-        for (const cat of categoriesToImport) {
-            const categoryNameResult = normalizeCategoryName(cat.catelog);
-            if (!categoryNameResult.ok) {
-                return errorResponse(`导入失败：${categoryNameResult.message}`, 400);
-            }
-            normalizedImportCategoryNames.set(cat, categoryNameResult.value);
-        }
-
         // Sort categories to ensure parents are processed before children (Topological Sort)
         let sortedCats = [];
         let remaining = [...categoriesToImport];
@@ -146,221 +167,80 @@ export async function onRequestPost(context) {
             sortedCats.push(...ready);
             remaining = notReady;
         }
-        categoriesToImport = sortedCats;
-
-        for (const cat of categoriesToImport) {
-            const catName = normalizedImportCategoryNames.get(cat);
-            const jsonParentIdKey = getImportParentIdKey(cat.parent_id);
-            const importedIsPrivate = cat.is_private ? 1 : 0; // Import privacy setting
-            
-            let dbParentId = 0;
-            if (jsonParentIdKey !== '0') {
-                if (oldCatIdToNewCatIdMap.has(jsonParentIdKey)) {
-                    dbParentId = oldCatIdToNewCatIdMap.get(jsonParentIdKey);
-                } else {
-                    dbParentId = 0;
-                }
-            }
-
-            const parentCategory = dbParentId
-                ? existingDbCategories.find(c => String(c.id) === String(dbParentId))
-                : null;
-            const isPrivate = parentCategory?.is_private === 1 ? 1 : importedIsPrivate;
-            const existing = findExistingCategory(catName, dbParentId);
-            
-            if (existing) {
-                if (isPrivate === 1 && existing.is_private !== 1) {
-                    existing.is_private = 1;
-                    privateCategoryIdsToPropagate.add(existing.id);
-                }
-                oldCatIdToNewCatIdMap.set(getImportIdKey(cat.id), existing.id);
-            } else {
-                const sortOrder = normalizeSortOrder(cat.sort_order);
-                dbMayHaveChanged = true;
-                const result = await db.prepare('INSERT INTO category (catelog, sort_order, parent_id, is_private) VALUES (?, ?, ?, ?)')
-                                       .bind(catName, sortOrder, dbParentId, isPrivate)
-                                       .run();
-                let newId = result.meta.last_row_id;
-                
-                const newCatObj = { id: newId, catelog: catName, parent_id: dbParentId, is_private: isPrivate };
-                existingDbCategories.push(newCatObj);
-                
-                oldCatIdToNewCatIdMap.set(getImportIdKey(cat.id), newId);
-            }
+        const privateCategoryIds = new Set();
+        const newCategories = [];
+        const batchKey = `import:${crypto.randomUUID()}:`;
+        const siblings = new Map();
+        const siblingKey = (parent, name) => `${parent || 0}\0${name}`;
+        for (const category of existingCategories) {
+            const key = siblingKey(category.parent_id, category.catelog);
+            if (!siblings.has(key)) siblings.set(key, category);
         }
-
-        if (privateCategoryIdsToPropagate.size > 0) {
-            const privateStatements = [];
-            privateCategoryIdsToPropagate.forEach(categoryId => {
-                privateStatements.push(...buildPrivateDescendantStatements(db, categoryId));
-            });
+        // 先合并同级同名分类。引用同一对象，写入成功后所有来源 ID 都能得到真实的分类 ID。
+        if ([...preparedSites.values()].some(site => site.categoryKey === '0')) {
+            const root = { id: 0 };
+            normalizedImportCategoryNames.set(root, ROOT_IMPORT_CATEGORY_NAME);
+            sortedCats.push(root);
+        }
+        for (const cat of sortedCats) {
+            const name = normalizedImportCategoryNames.get(cat);
+            const parentKey = getImportParentIdKey(cat.parent_id);
+            const parent = parentKey === '0' ? null : categoriesByKey.get(parentKey);
+            const parentId = parent?.id ?? 0;
+            const key = siblingKey(parentId, name);
+            const isPrivate = parent?.is_private === 1 || cat.is_private ? 1 : 0;
+            let target = siblings.get(key);
+            if (!target) {
+                target = { id: batchKey + newCategories.length, catelog: name, parent_id: parentId,
+                    sort_order: normalizeSortOrder(cat.sort_order), is_private: isPrivate };
+                siblings.set(key, target);
+                newCategories.push(target);
+            } else if (isPrivate && !target.is_private) {
+                target.is_private = 1;
+                privateCategoryIds.add(target);
+            }
+            categoriesByKey.set(getImportIdKey(cat.id), target);
+        }
+        if (newCategories.length) {
             dbMayHaveChanged = true;
-            await db.batch(privateStatements);
+            if (!await insertImportCategories(db, newCategories)) {
+                return errorResponse('导入期间父分类已变化，部分内容可能已导入，请刷新后重试', 409);
+            }
         }
-
-        const hasRootSites = sitesToImport.some(site => getImportIdKey(site.catelog_id) === '0');
-        if (hasRootSites) {
-            const rootCategoryNameResult = normalizeCategoryName(ROOT_IMPORT_CATEGORY_NAME);
-            if (!rootCategoryNameResult.ok) {
-                return errorResponse(`导入失败：${rootCategoryNameResult.message}`, 400);
-            }
-
-            const rootCategoryName = rootCategoryNameResult.value;
-            const existingRootCategory = findExistingCategory(rootCategoryName, 0);
-
-            if (existingRootCategory) {
-                oldCatIdToNewCatIdMap.set('0', existingRootCategory.id);
-            } else {
-                dbMayHaveChanged = true;
-                const result = await db.prepare('INSERT INTO category (catelog, sort_order, parent_id, is_private) VALUES (?, ?, ?, ?)')
-                    .bind(rootCategoryName, 9999, 0, 0)
-                    .run();
-                const newRootCategoryId = result.meta.last_row_id;
-                existingDbCategories.push({
-                    id: newRootCategoryId,
-                    catelog: rootCategoryName,
-                    parent_id: 0,
-                    is_private: 0,
-                });
-                oldCatIdToNewCatIdMap.set('0', newRootCategoryId);
-            }
+        if (privateCategoryIds.size) {
+            dbMayHaveChanged = true;
+            await db.batch([...privateCategoryIds].flatMap(category => buildPrivateDescendantStatements(db, category.id)));
         }
     } else {
-        if (existingDbCategories) {
-             existingDbCategories.forEach(c => categoryNameToIdMap.set(c.catelog, c.id));
-        }
-        const defaultCategory = 'Default';
-        const categoryNames = [...new Set(sitesToImport.map(item => {
-            const categoryNameResult = normalizeCategoryName(item.catelog || defaultCategory);
-            return categoryNameResult.ok ? categoryNameResult.value : '';
-        }))].filter(name => name);
-        const newCategoryNames = categoryNames.filter(name => !categoryNameToIdMap.has(name));
-
-        if (newCategoryNames.length > 0) {
-            // Legacy import doesn't have is_private info, defaults to 0
-            const insertStmts = newCategoryNames.map(name => db.prepare('INSERT INTO category (catelog, is_private) VALUES (?, 0)').bind(name));
+        for (const category of existingCategories) categoriesByKey.set(category.catelog, category);
+        const names = [...new Set([...preparedSites.values()].map(site => site.categoryKey))]
+            .filter(name => !categoriesByKey.has(name));
+        for (let i = 0; i < names.length; i += BATCH_SIZE) {
+            const chunk = names.slice(i, i + BATCH_SIZE);
             dbMayHaveChanged = true;
-            await db.batch(insertStmts);
-            
-            for (let i = 0; i < newCategoryNames.length; i += BATCH_SIZE) {
-                const chunk = newCategoryNames.slice(i, i + BATCH_SIZE);
-                const placeholders = chunk.map(() => '?').join(',');
-                const { results: newCategories } = await db.prepare(`SELECT id, catelog, is_private FROM category WHERE catelog IN (${placeholders})`).bind(...chunk).all();
-                if (newCategories) {
-                    newCategories.forEach(c => {
-                        categoryNameToIdMap.set(c.catelog, c.id);
-                        existingDbCategories.push(c); // Update local cache
-                    });
-                }
-            }
+            const results = await db.batch(chunk.map(name =>
+                db.prepare('INSERT INTO category (catelog, is_private) VALUES (?, 0)').bind(name)));
+            chunk.forEach((name, index) => categoriesByKey.set(name, { id: results[index].meta.last_row_id, is_private: 0 }));
         }
     }
 
     // --- Site Processing ---
-    const siteUrls = [...new Set(sitesToImport.flatMap(item => {
-        const urlResult = normalizeBookmarkUrl(item.url);
-        return urlResult.ok ? getUrlMatchCandidates(urlResult.value) : [];
-    }))];
-    const existingSiteUrlMap = new Map();
-    if (siteUrls.length > 0) {
-        for (let i = 0; i < siteUrls.length; i += BATCH_SIZE) {
-            const chunk = siteUrls.slice(i, i + BATCH_SIZE);
-            const placeholders = chunk.map(() => '?').join(',');
-            const { results: existingSites } = await db.prepare(`SELECT url FROM sites WHERE url IN (${placeholders})`).bind(...chunk).all();
-            if (existingSites) {
-                existingSites.forEach(site => {
-                    const dbUrl = (site.url || '').trim();
-                    if (dbUrl) existingSiteUrlMap.set(dbUrl, dbUrl);
-                    getUrlMatchCandidates(dbUrl).forEach(candidate => existingSiteUrlMap.set(candidate, dbUrl));
-                });
-            }
-        }
-    }
-
     const batchStmts = [];
     let itemsAdded = 0;
     let itemsUpdated = 0;
-    let itemsSkipped = 0;
+    let itemsSkipped = sitesToImport.length - preparedSites.size;
     const iconAPI = env.ICON_API || 'https://faviconsnap.com/api/favicon?url=';
-    const processedUrls = new Set();
 
-    for (const site of sitesToImport) {
-        const nameResult = normalizeBookmarkName(site.name);
-        const urlResult = normalizeBookmarkUrl(site.url);
-        const logoResult = normalizeBookmarkLogo(site.logo);
-        const descResult = normalizeBookmarkDesc(site.desc, { nullIfEmpty: true });
-
-        if (!nameResult.ok || !urlResult.ok || !logoResult.ok || !descResult.ok) {
+    for (const [dedupKey, site] of preparedSites) {
+        const { existing, url: sanitizedUrl, name: sanitizedName, desc: sanitizedDesc } = site;
+        const category = categoriesByKey.get(site.categoryKey);
+        if (!category) {
             itemsSkipped++;
             continue;
         }
+        const newCatId = category.id;
+        const sanitizedLogo = buildFaviconUrl(sanitizedUrl, site.logo, iconAPI);
 
-        const rawUrl = urlResult.value;
-        const sanitizedUrl = normalizeUrlForStorage(rawUrl);
-        const dedupKey = sanitizedUrl.endsWith('/') ? sanitizedUrl.slice(0, -1) : sanitizedUrl;
-        const sanitizedName = nameResult.value;
-
-        if (!sanitizedUrl) {
-            itemsSkipped++;
-            continue;
-        }
-        if (processedUrls.has(dedupKey)) {
-            itemsSkipped++;
-            continue;
-        }
-        if (isNewFormat && (site.catelog_id === undefined || site.catelog_id === null)) {
-            itemsSkipped++;
-            continue;
-        }
-
-        const existingDbUrl = getUrlMatchCandidates(rawUrl)
-            .map(candidate => existingSiteUrlMap.get(candidate))
-            .find(Boolean) || null;
-        const exists = Boolean(existingDbUrl);
-        if (exists && !override) {
-            itemsSkipped++;
-            continue;
-        }
-
-        let newCatId;
-        let catNameForDb; 
-        let catIsPrivate = 0;
-
-        if (isNewFormat) {
-            newCatId = oldCatIdToNewCatIdMap.get(getImportIdKey(site.catelog_id));
-            const catObj = existingDbCategories.find(c => String(c.id) === String(newCatId));
-            if (catObj) {
-                catNameForDb = catObj.catelog;
-                catIsPrivate = catObj.is_private || 0;
-            }
-        } else {
-            const catNameResult = normalizeCategoryName(site.catelog || 'Default');
-            if (!catNameResult.ok) {
-                itemsSkipped++;
-                continue;
-            }
-            const catName = catNameResult.value;
-            newCatId = categoryNameToIdMap.get(catName);
-            catNameForDb = catName;
-            const catObj = existingDbCategories.find(c => c.id === newCatId);
-             if (catObj) {
-                catIsPrivate = catObj.is_private || 0;
-            }
-        }
-
-        if (!newCatId) {
-            itemsSkipped++;
-            continue;
-        }
-
-        let sanitizedLogo = logoResult.value;
-        if ((!sanitizedLogo || sanitizedLogo.startsWith('data:image')) && sanitizedUrl.startsWith('http')) {
-            const domain = sanitizedUrl.replace(/^https?:\/\//, '').split('/')[0];
-            sanitizedLogo = `${iconAPI}${domain}`;
-        }
-        if (!sanitizedLogo) sanitizedLogo = null;
-
-        const sanitizedDesc = descResult.value;
         const sortOrderValue = normalizeSortOrder(site.sort_order);
         // 覆盖更新时，若导入数据未提供排序值，则保留已有书签的排序值
         const sortOrderUpdate = (site.sort_order === undefined || site.sort_order === null)
@@ -370,24 +250,28 @@ export async function onRequestPost(context) {
         // Handle Privacy Logic
         let finalIsPrivate = site.is_private ? 1 : 0;
         // Force private if category is private
-        if (catIsPrivate === 1) {
+        if (category.is_private === 1) {
             finalIsPrivate = 1;
         }
 
-        if (exists && override) {
-            processedUrls.add(dedupKey);
+        if (existing) {
             // Update
             batchStmts.push(
-                db.prepare('UPDATE sites SET name=?, logo=?, desc=?, catelog_id=?, catelog_name=?, sort_order=COALESCE(?, sort_order), is_private=?, update_time=CURRENT_TIMESTAMP WHERE url=?')
-                  .bind(sanitizedName, sanitizedLogo, sanitizedDesc, newCatId, catNameForDb, sortOrderUpdate, finalIsPrivate, existingDbUrl)
+                db.prepare(`UPDATE sites SET name=?, logo=?, desc=?, catelog_id=c.id,
+                  catelog_name=c.catelog, sort_order=COALESCE(?, sites.sort_order),
+                  is_private=MAX(?, COALESCE(c.is_private, 0)), update_time=CURRENT_TIMESTAMP
+                  FROM category c WHERE sites.id=? AND sites.url=? AND c.id=?`)
+                  .bind(sanitizedName, sanitizedLogo, sanitizedDesc,
+                    sortOrderUpdate, finalIsPrivate, existing.id, existing.url, newCatId)
             );
             itemsUpdated++;
         } else {
-            processedUrls.add(dedupKey);
             // Insert
             batchStmts.push(
-                db.prepare('INSERT INTO sites (name, url, logo, desc, catelog_id, catelog_name, sort_order, is_private) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-                  .bind(sanitizedName, sanitizedUrl, sanitizedLogo, sanitizedDesc, newCatId, catNameForDb, sortOrderValue, finalIsPrivate)
+                db.prepare(`INSERT INTO sites (name, url, logo, desc, catelog_id, catelog_name, sort_order, is_private, url_key)
+                  SELECT ?, ?, ?, ?, id, catelog, ?, MAX(?, COALESCE(is_private, 0)), ? FROM category WHERE id = ?`)
+                  .bind(sanitizedName, sanitizedUrl, sanitizedLogo, sanitizedDesc, sortOrderValue,
+                    finalIsPrivate, dedupKey, newCatId)
             );
             itemsAdded++;
         }
@@ -398,7 +282,11 @@ export async function onRequestPost(context) {
         dbMayHaveChanged = true;
         for (let i = 0; i < batchStmts.length; i += BATCH_SIZE) {
             const chunk = batchStmts.slice(i, i + BATCH_SIZE);
-            await db.batch(chunk);
+            const results = await db.batch(chunk);
+            // 每条语句应写入一条书签。目标被删除、改址或替换时，覆盖条件会匹配零行。
+            if (results?.some(result => result.meta?.changes === 0)) {
+                return errorResponse('导入期间目标书签已变化，部分内容可能已导入，请刷新后重试', 409);
+            }
         }
     }
 
@@ -413,6 +301,8 @@ export async function onRequestPost(context) {
     }, 201);
 
   } catch (error) {
+    if (isPrivateParentConflict(error)) return errorResponse('导入期间父分类已转为私密，部分内容可能已导入，请刷新后重试', 409);
+    if (isSiteUrlConflict(error)) return errorResponse('导入期间有相同 URL 写入，请刷新后重试', 409);
     return errorResponse(`Failed to import config: ${error.message}`, 500);
   } finally {
     // 成功、抛错、早返回三种出口共用这一次打标：

@@ -3,11 +3,12 @@ import { IMPORT_BODY_MAX_BYTES, INPUT_LIMITS } from '../../lib/validators';
 import { digestSyncValue, getBookmarkSyncClient } from '../../lib/bookmark-sync-auth';
 import { normalizeSyncSnapshot, buildBookmarkSyncPlan, publicSyncPlan, syncError, syncFolderScopeId, restoreSyncProjectRoots } from '../../lib/bookmark-sync-model';
 import { readBookmarkSyncPlanData, buildBookmarkSyncStatements, syncPlanReadStatements, syncPlanDataFromResults } from '../../lib/bookmark-sync-store';
-import { buildSyncProjectState, readBootstrapCategories } from '../../lib/bookmark-sync-project';
+import { buildSyncProjectState, checkLegacyUrlMatching, readBootstrapCategories } from '../../lib/bookmark-sync-project';
 import { buildTwoWaySyncPlan } from '../../lib/bookmark-sync-two-way';
 import { buildTwoWaySyncStatements } from '../../lib/bookmark-sync-two-way-store';
 import { buildSyncWriteGuards, buildSyncScopeLimitGuard, SYNC_DELETE_GUARD_ERROR, SYNC_SCOPE_LIMIT_ERROR } from '../../lib/bookmark-sync-delete-guard';
 import { preserveInitialSyncRoots } from '../../lib/bookmark-sync-folder-store';
+import { isSiteUrlConflict } from '../../lib/site-url';
 
 const DELETE_GUARD_ERROR_PATTERN = new RegExp(`(?:^|:\\s*)${SYNC_DELETE_GUARD_ERROR}(?=:|\\s|$)`);
 
@@ -81,9 +82,13 @@ export async function onRequestPost({ request, env, data = {} }) {
     if (projectVersion === null) throw syncError('无法读取站点数据版本，请稍后重试', 503);
     const planData = await readBookmarkSyncPlanData(env.NAV_DB, isTwoWay ? client : undefined, snapshot);
     const project = isTwoWay ? await buildSyncProjectState(client, snapshot, planData) : null;
-    if (body.mode === 'project') return jsonResponse({ code: 200, data: { ...project, projectVersion } });
+    if (body.mode === 'project') {
+      if (body.stableUrlMatchingSupported !== true) checkLegacyUrlMatching(body.snapshot, project, planData.siteUrls);
+      return jsonResponse({ code: 200, data: { ...project, projectVersion } });
+    }
     if (isTwoWay && body.projectDigest !== project.digest) throw syncError('项目书签已变化，请重新预览', 409);
-    const plan = isTwoWay ? buildTwoWaySyncPlan(client, snapshot, planData, body.ignoreIds, newBookmarksPrivate, body.downloaded)
+    const plan = isTwoWay ? buildTwoWaySyncPlan(client, snapshot, planData, body.ignoreIds, newBookmarksPrivate, body.downloaded,
+      body.mode === 'preview' ? body.updatingFolderIds : undefined, body.matchUpdates)
       : buildBookmarkSyncPlan(client, snapshot, planData.categories, planData.sites, planData.mappings);
     if (body.mode === 'preview') return jsonResponse({ code: 200, data: {
       ...publicSyncPlan(plan, client.revision, digest),
@@ -133,7 +138,7 @@ export async function onRequestPost({ request, env, data = {} }) {
     if (message.includes(SYNC_SCOPE_LIMIT_ERROR)) {
       return errorResponse(`合并后的同步范围不能超过 ${INPUT_LIMITS.importCategories} 个分类或 ${INPUT_LIMITS.importSites} 条书签，请减少同步范围后重试`, 413);
     }
-    if (DELETE_GUARD_ERROR_PATTERN.test(message)) {
+    if (isSiteUrlConflict(error) || DELETE_GUARD_ERROR_PATTERN.test(message)) {
       return errorResponse('项目书签、分类或同步关联已变化，请重新预览', 409);
     }
     if (!error.status) console.error('Bookmark sync failed:', error);

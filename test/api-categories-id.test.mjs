@@ -2,6 +2,68 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { onRequestPut } from '../functions/api/categories/[id].js';
+import { onRequestPost as submit } from '../functions/api/config/submit.js';
+import { onRequestDelete as reject } from '../functions/api/pending/[id].js';
+import { fixture } from './helpers/bookmark-sync-fixture.mjs';
+
+function deleteCategory(env) {
+  const request = new Request('https://nav.example/api/categories/1', {
+    method: 'PUT', headers: { Cookie: 'admin_session=admin' }, body: JSON.stringify({ reset: true }),
+  });
+  return onRequestPut({ env, request, params: { id: '1' } });
+}
+
+function submitSite(env) {
+  const request = new Request('https://nav.example/api/config/submit', {
+    method: 'POST', body: JSON.stringify({ name: '投稿', url: 'https://pending.example', catelog_id: 1 }),
+  });
+  return submit({ env, request });
+}
+
+test('待审投稿阻止删除分类，驳回后可删除，已删除或私密分类不能再收到投稿', async t => {
+  const { db, env } = fixture();
+  t.after(() => db.close());
+  env.ENABLE_PUBLIC_SUBMISSION = 'true';
+  db.exec("INSERT INTO category (id, catelog) VALUES (1, '公开')");
+  assert.equal((await submitSite(env)).status, 201);
+  const pending = db.prepare('SELECT * FROM pending_sites').get();
+  assert.equal(pending.catelog_name, '公开');
+  const response = await deleteCategory(env);
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).message, /待审核投稿/);
+  assert.deepEqual(db.prepare('SELECT * FROM pending_sites').get(), pending);
+  assert.equal(db.prepare('SELECT catelog FROM category').get().catelog, '公开');
+  const request = new Request('https://nav.example/api/pending/1', {
+    method: 'DELETE', headers: { Cookie: 'admin_session=admin' },
+  });
+  assert.equal((await reject({ env, request, params: { id: String(pending.id) } })).status, 200);
+  assert.equal((await deleteCategory(env)).status, 200);
+  assert.equal((await submitSite(env)).status, 400);
+  db.exec("INSERT INTO category (id, catelog, is_private) VALUES (1, '私密', 1)");
+  assert.equal((await submitSite(env)).status, 400);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM pending_sites').get().n, 0);
+});
+
+test('分类删除预检后有投稿写入，删除语句仍保留分类和投稿', async t => {
+  const { db, env } = fixture();
+  t.after(() => db.close());
+  env.ENABLE_PUBLIC_SUBMISSION = 'true';
+  db.exec("INSERT INTO category (id, catelog) VALUES (1, '公开')");
+  const prepare = env.NAV_DB.prepare;
+  env.NAV_DB.prepare = sql => {
+    const statement = prepare(sql);
+    if (sql.includes('DELETE FROM category')) {
+      const run = statement.run;
+      statement.run = async () => {
+        assert.equal((await submitSite(env)).status, 201);
+        return run();
+      };
+    }
+    return statement;
+  };
+  assert.equal((await deleteCategory(env)).status, 409);
+  assert.equal(db.prepare('SELECT c.catelog FROM category c JOIN pending_sites p ON c.id = p.catelog_id').get().catelog, '公开');
+});
 
 function createKv(initialEntries = {}) {
   const store = new Map(Object.entries(initialEntries));

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { fixture } from './helpers/bookmark-sync-fixture.mjs';
+import { limitD1Queries } from './helpers/sync-chrome-fixture.mjs';
 import { onRequestPost } from '../functions/api/config/import.js';
 import { getHomeDirtyKey } from '../functions/_middleware.js';
 import { INPUT_LIMITS, IMPORT_BODY_MAX_BYTES, IMPORT_BODY_MAX_MB } from '../functions/lib/validators.js';
@@ -133,8 +135,8 @@ test('import override updates the database URL form that actually exists', async
           if (sql.includes('SELECT id, catelog, parent_id, is_private FROM category')) {
             return { results: [{ id: 1, catelog: 'Default', parent_id: 0, is_private: 0 }] };
           }
-          if (sql.includes('SELECT url FROM sites WHERE url IN')) {
-            return { results: [{ url: 'https://example.com' }] };
+          if (sql.includes('SELECT id, url FROM sites')) {
+            return { results: [{ id: 1, url: 'https://example.com' }] };
           }
           throw new Error(`Unexpected all() SQL: ${sql} ${JSON.stringify(params)}`);
         },
@@ -189,7 +191,8 @@ test('import override updates the database URL form that actually exists', async
   assert.equal(response.status, 201, body.message);
   assert.match(body.message, /更新 1 个/);
   assert.ok(updateCall);
-  assert.equal(updateCall.params.at(-1), 'https://example.com');
+  assert.equal(updateCall.params.at(-2), 'https://example.com');
+  assert.equal(updateCall.params.at(-1), 1);
 });
 
 test('import override without sort_order keeps the existing sort order', async () => {
@@ -201,8 +204,8 @@ test('import override without sort_order keeps the existing sort order', async (
           if (sql.includes('SELECT id, catelog, parent_id, is_private FROM category')) {
             return { results: [{ id: 1, catelog: 'Default', parent_id: 0, is_private: 0 }] };
           }
-          if (sql.includes('SELECT url FROM sites WHERE url IN')) {
-            return { results: [{ url: 'https://example.com' }] };
+          if (sql.includes('SELECT id, url FROM sites')) {
+            return { results: [{ id: 1, url: 'https://example.com' }] };
           }
           throw new Error(`Unexpected all() SQL: ${sql} ${JSON.stringify(params)}`);
         },
@@ -256,53 +259,17 @@ test('import override without sort_order keeps the existing sort order', async (
   assert.equal(response.status, 201, body.message);
   assert.match(body.message, /更新 1 个/);
   assert.ok(updateCall);
-  assert.match(updateCall.sql, /sort_order=COALESCE\(\?, sort_order\)/);
-  assert.equal(updateCall.params[5], null);
+  assert.match(updateCall.sql, /sort_order=COALESCE\(\?, sites\.sort_order\)/);
+  assert.equal(updateCall.params[3], null);
 });
 
-test('import forces public children and sites private under a private parent category', async () => {
-  const runCalls = [];
-  let nextCategoryId = 10;
-  const db = {
-    prepare(sql) {
-      const createStatement = (params = []) => ({
-        async all() {
-          if (sql.includes('SELECT id, catelog, parent_id, is_private FROM category')) {
-            return { results: [] };
-          }
-          if (sql.includes('SELECT url FROM sites WHERE url IN')) {
-            return { results: [] };
-          }
-          throw new Error(`Unexpected all() SQL: ${sql} ${JSON.stringify(params)}`);
-        },
-        async run() {
-          runCalls.push({ sql, params });
-          if (sql.includes('INSERT INTO category')) {
-            return { success: true, meta: { last_row_id: nextCategoryId++ } };
-          }
-          return { success: true, meta: {} };
-        },
-      });
-
-      return {
-        bind(...params) {
-          return createStatement(params);
-        },
-        all: createStatement().all,
-        run: createStatement().run,
-      };
-    },
-    async batch(statements) {
-      for (const statement of statements) {
-        await statement.run();
-      }
-    },
-  };
-
+test('import forces public children and sites private under a private parent category', async t => {
+  const { db, env } = fixture();
+  t.after(() => db.close());
   const request = new Request('https://example.com/api/config/import', {
     method: 'POST',
     headers: {
-      Cookie: 'admin_session=token',
+      Cookie: 'admin_session=admin',
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -319,24 +286,11 @@ test('import forces public children and sites private under a private parent cat
     }),
   });
 
-  const env = {
-    NAV_AUTH: createKv({ session_token: '1' }),
-    NAV_DB: db,
-  };
-
   const response = await onRequestPost({ request, env });
-  const body = await response.json();
-  const categoryInsertCalls = runCalls.filter(call => call.sql.includes('INSERT INTO category'));
-  const siteInsertCall = runCalls.find(call => call.sql.includes('INSERT INTO sites'));
-
-  assert.equal(response.status, 201, body.message);
-  assert.match(body.message, /新增 1 个/);
-  assert.equal(categoryInsertCalls.length, 2);
-  assert.deepEqual(categoryInsertCalls[0].params, ['私人资料', 9999, 0, 1]);
-  assert.deepEqual(categoryInsertCalls[1].params, ['账号面板', 9999, 10, 1]);
-  assert.ok(siteInsertCall);
-  assert.equal(siteInsertCall.params[5], '账号面板');
-  assert.equal(siteInsertCall.params[7], 1);
+  assert.equal(response.status, 201, (await response.json()).message);
+  const categories = db.prepare('SELECT id, catelog, parent_id, is_private, sync_key FROM category ORDER BY id').all();
+  assert.deepEqual(categories.map(Object.values), [[1, '私人资料', 0, 1, null], [2, '账号面板', 1, 1, null]]);
+  assert.deepEqual(Object.values(db.prepare('SELECT catelog_id, is_private FROM sites').get()), [2, 1]);
 });
 
 test('import maps Chrome root bookmarks into a root category', async () => {
@@ -349,7 +303,7 @@ test('import maps Chrome root bookmarks into a root category', async () => {
           if (sql.includes('SELECT id, catelog, parent_id, is_private FROM category')) {
             return { results: [] };
           }
-          if (sql.includes('SELECT url FROM sites WHERE url IN')) {
+          if (sql.includes('SELECT id, url FROM sites')) {
             return { results: [] };
           }
           throw new Error(`Unexpected all() SQL: ${sql} ${JSON.stringify(params)}`);
@@ -407,10 +361,10 @@ test('import maps Chrome root bookmarks into a root category', async () => {
   assert.equal(response.status, 201, body.message);
   assert.match(body.message, /新增 1 个/);
   assert.ok(categoryInsertCall);
-  assert.deepEqual(categoryInsertCall.params, ['默认', 9999, 0, 0]);
+  assert.deepEqual(categoryInsertCall.params, ['默认', 9999, 0, 0, 0, 0]);
   assert.ok(siteInsertCall);
-  assert.equal(siteInsertCall.params[4], 30);
-  assert.equal(siteInsertCall.params[5], '默认');
+  assert.equal(siteInsertCall.params.at(-1), 30);
+  assert.match(siteInsertCall.sql, /SELECT \?, \?, \?, \?, id, catelog/);
 });
 
 test('import skips overlong bookmark rows instead of writing them', async () => {
@@ -423,7 +377,7 @@ test('import skips overlong bookmark rows instead of writing them', async () => 
           if (sql.includes('SELECT id, catelog, parent_id, is_private FROM category')) {
             return { results: [] };
           }
-          if (sql.includes('SELECT url FROM sites WHERE url IN')) {
+          if (sql.includes('SELECT id, url FROM sites')) {
             return { results: [] };
           }
           throw new Error(`Unexpected all() SQL: ${sql} ${JSON.stringify(params)}`);
@@ -493,7 +447,7 @@ test('import deduplicates the same URL with and without trailing slash', async (
           if (sql.includes('SELECT id, catelog, parent_id, is_private FROM category')) {
             return { results: [] };
           }
-          if (sql.includes('SELECT url FROM sites WHERE url IN')) {
+          if (sql.includes('SELECT id, url FROM sites')) {
             return { results: [] };
           }
           throw new Error(`Unexpected all() SQL: ${sql} ${JSON.stringify(params)}`);
@@ -571,7 +525,7 @@ test('import deduplicates non-root URLs with and without trailing slash', async 
           if (sql.includes('SELECT id, catelog, parent_id, is_private FROM category')) {
             return { results: [] };
           }
-          if (sql.includes('SELECT url FROM sites WHERE url IN')) {
+          if (sql.includes('SELECT id, url FROM sites')) {
             return { results: [] };
           }
           throw new Error(`Unexpected all() SQL: ${sql} ${JSON.stringify(params)}`);
@@ -668,7 +622,7 @@ function createDirtyTrackingEnv({ failSiteBatchAfter = Infinity } = {}) {
           sql,
           async all() {
             if (sql.includes('FROM category')) return { results: [] };
-            if (sql.includes('SELECT url FROM sites WHERE url IN')) return { results: [] };
+            if (sql.includes('SELECT id, url FROM sites')) return { results: [] };
             throw new Error(`Unexpected all() SQL: ${sql}`);
           },
           async run() {
@@ -749,7 +703,7 @@ test('import marks the home cache dirty when a site batch fails midway', async (
   // 第 1 批成功、第 2 批抛错：数据库已部分变更，脏标记必须留下
   const { env, events } = createDirtyTrackingEnv({ failSiteBatchAfter: 1 });
 
-  const response = await onRequestPost({ request: buildImportRequest(60), env });
+  const response = await onRequestPost({ request: buildImportRequest(1001), env });
   const body = await response.json();
 
   assert.equal(response.status, 500);
@@ -777,4 +731,51 @@ test('import skips marking the home cache dirty when nothing was written', async
 
   assert.equal(events.some(event => event.startsWith('db:')), false, '不应写库');
   assert.equal(events.some(event => event.startsWith('dirty:')), false, '没写库就不该打标');
+});
+
+test('导入跳过空书签行，空分类行在写入前返回校验错误', async t => {
+  const { db, env } = fixture();
+  t.after(() => db.close());
+  const send = body => onRequestPost({ env, request: new Request('https://example.com/api/config/import', {
+    method: 'POST', headers: { Cookie: 'admin_session=admin', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }) });
+  const category = [{ id: 1, catelog: '工作' }];
+  assert.equal((await send(null)).status, 400);
+  const sites = [null, { name: '有效', url: 'https://example.com/a', catelog_id: 1 }];
+  assert.equal((await send({ category: [...category, null], sites })).status, 400);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM category').get().n, 0);
+  for (const payload of [{ category, sites }, [null, { name: '旧版', url: 'https://example.com/b' }]]) {
+    const response = await send(payload);
+    assert.equal(response.status, 201);
+    assert.match((await response.json()).message, /新增 1 个.*跳过 1 个/);
+  }
+  assert.deepEqual(db.prepare('SELECT name FROM sites ORDER BY id').all().map(item => item.name), ['有效', '旧版']);
+});
+
+test('满额导入与覆盖导入在单次 D1 查询预算内完成，保留父级关系与私密设置', async t => {
+  const { db, env } = fixture();
+  t.after(() => db.close());
+  const queries = limitD1Queries(env.NAV_DB);
+  const category = Array.from({ length: INPUT_LIMITS.importCategories }, (_, i) => ({
+    id: i + 1, catelog: `分类 ${i}`, parent_id: i < 100 ? 0 : (i % 100) + 1, is_private: i === 0,
+  }));
+  const sites = Array.from({ length: INPUT_LIMITS.importSites }, (_, i) => ({
+    name: '书签', url: `https://example.com/${i}`, catelog_id: (i % category.length) + 1,
+  }));
+  for (const override of [false, true]) {
+    queries.reset();
+    if (override) sites.forEach(site => { site.name = '覆盖'; });
+    const request = new Request('https://example.com/api/config/import', {
+      method: 'POST', headers: { Cookie: 'admin_session=admin', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ category, sites, override }),
+    });
+    const response = await onRequestPost({ env, request });
+    assert.equal(response.status, 201, (await response.json()).message);
+    assert.ok(queries.count <= 32, `导入使用 ${queries.count} 次查询，需为迁移和中间件预留额度`);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM category').get().n, category.length);
+    assert.equal(db.prepare('SELECT COUNT(url_key) AS n FROM sites WHERE name = ?').get(sites[0].name).n, sites.length);
+    assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM sites s JOIN category c ON s.catelog_id = c.id
+      JOIN category p ON p.id = c.parent_id WHERE p.catelog = '分类 0' AND s.is_private = 1`).get().n, 95);
+  }
 });

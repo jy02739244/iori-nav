@@ -1,24 +1,6 @@
 import { getSyncProjectScope } from './bookmark-sync-project';
 import { buildSyncFolderPlan } from './bookmark-sync-folders';
-import { getUrlMatchCandidates } from './utils';
-
-function jsonChunks(values) {
-  const chunks = [];
-  let chunk = [];
-  let bytes = 2;
-  for (const value of values) {
-    const size = new TextEncoder().encode(JSON.stringify(value)).byteLength + 1;
-    if (bytes + size > 1500000 && chunk.length) {
-      chunks.push(JSON.stringify(chunk));
-      chunk = [];
-      bytes = 2;
-    }
-    chunk.push(value);
-    bytes += size;
-  }
-  chunks.push(JSON.stringify(chunk));
-  return chunks;
-}
+import { getUrlMatchCandidates, jsonChunks } from './utils';
 
 export function buildSyncReadScope(client, snapshot, data) {
   const prefix = `${client.id}:`;

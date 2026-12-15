@@ -17,12 +17,12 @@
  *    - 生效方式：由 scripts/update-versions.js 计算文件哈希，并在 pre-commit 时自动写回 HTML
  */
 
-// 数据库 Schema 版本 - 修改此值会触发迁移
-// v13：D1 原子限流计数及过期清理索引
-export const SCHEMA_VERSION = 'v13';
+// 数据库 Schema 版本 - 同一批尚未部署的迁移共用一个版本号
+// v14：新增 sites.url_key 和唯一索引，分批回填历史书签的规范化网址键
+export const SCHEMA_VERSION = 'v14';
 
 // 上一个数据库 Schema 版本 - 仅用于首次迁移成功后 best-effort 清理旧迁移标记
-export const PREVIOUS_SCHEMA_VERSION = 'v12';
+export const PREVIOUS_SCHEMA_VERSION = 'v13';
 
 // 首页 HTML 缓存版本 - 修改此值会强制刷新首页缓存
 // v53：站外搜索支持横向标签和下拉菜单，默认横向显示。
@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS sites (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   url TEXT NOT NULL,
+  url_key TEXT,
   logo TEXT,
   desc TEXT,
   catelog_id INTEGER NOT NULL,
@@ -126,6 +127,7 @@ CREATE INDEX IF NOT EXISTS idx_sites_sort_order ON sites(sort_order);
 CREATE INDEX IF NOT EXISTS idx_sites_private_sort ON sites(is_private, sort_order);
 CREATE INDEX IF NOT EXISTS idx_sites_catelog_name ON sites(catelog_name);
 CREATE INDEX IF NOT EXISTS idx_sites_url ON sites(url);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sites_url_key ON sites(url_key);
 CREATE INDEX IF NOT EXISTS idx_pending_sites_catelog_id ON pending_sites(catelog_id);
 `;
 

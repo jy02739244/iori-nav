@@ -36,6 +36,9 @@ test('无效网址不会被视作删除，结构不完整或有环则拒绝整�
   assert.equal(normalized.bookmarks.length, 0);
   assert.equal(normalized.skipped.length, 1);
   assert.ok(normalized.seen.has('link'));
+  for (const invalid of [snapshot([null]), snapshot([], [null])]) {
+    assert.throws(() => normalizeSyncSnapshot(invalid), { status: 400, message: /标识无效/ });
+  }
   assert.throws(() => normalizeSyncSnapshot(snapshot([], [])), /所选文件夹不存在/);
   assert.throws(() => normalizeSyncSnapshot(snapshot([], [
     { id: 'root', name: '根' }, { id: 'a', name: 'A', parentId: 'b' }, { id: 'b', name: 'B', parentId: 'a' },
@@ -126,6 +129,7 @@ test('预览不写入；首次合并创建私密分类，重复及项目已有�
   assert.equal((await apply(env, token, data, [], before)).status, 200);
   assert.equal(db.prepare('SELECT COUNT(*) AS total FROM sites').get().total, 2);
   const added = db.prepare('SELECT * FROM sites WHERE sync_key IS NOT NULL').get();
+  assert.equal(added.url_key, 'https://new.example/path');
   const child = db.prepare("SELECT * FROM category WHERE catelog = '子分类'").get();
   assert.equal(added.catelog_id, child.id);
   assert.equal(added.is_private, 1);
@@ -152,6 +156,7 @@ test('改名、网址、移动、顺序可同步，描述/图标/隐私及未变
   site = db.prepare('SELECT * FROM sites').get();
   assert.equal(site.name, '浏览器新标题');
   assert.equal(site.url, 'https://changed.example');
+  assert.equal(site.url_key, 'https://changed.example');
   assert.equal(site.sort_order, 1);
   assert.equal(site.desc, '保留描述');
   assert.equal(site.logo, 'https://icons.example/icon.png');

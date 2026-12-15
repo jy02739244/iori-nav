@@ -39,6 +39,12 @@ function getUrlAuthority(parsed) {
     return `${parsed.protocol}//${auth}${parsed.host}`;
 }
 
+// URL.search 和 URL.hash 会丢失空的 ?、#，从序列化地址保留完整后缀，与数据库触发器一致。
+function getUrlSuffix(parsed) {
+    const start = parsed.href.search(/[?#]/);
+    return start === -1 ? '' : parsed.href.slice(start);
+}
+
 /**
  * 书签 URL 存储规范化：保留路径语义，仅将根路径 URL 规范为不带结尾斜杠
  */
@@ -49,7 +55,7 @@ export function normalizeUrlForStorage(url) {
     try {
         const parsed = new URL(safeUrl);
         if (parsed.pathname === '/') {
-            return `${getUrlAuthority(parsed)}${parsed.search}${parsed.hash}`;
+            return `${getUrlAuthority(parsed)}${getUrlSuffix(parsed)}`;
         }
         return parsed.href;
     } catch {
@@ -57,9 +63,40 @@ export function normalizeUrlForStorage(url) {
     }
 }
 
-/**
- * 生成 URL 查重候选，兼容根路径历史数据中带/不带结尾斜杠的两种形式
- */
+// 仅折叠路径末尾的斜杠，查询参数、片段里的斜杠属于地址内容。
+function getUrlKeyBase(parsed) {
+    return `${getUrlAuthority(parsed)}${parsed.pathname.replace(/\/+$/, '')}`;
+}
+
+export function normalizeUrlKey(url) {
+    if (typeof url !== 'string') return '';
+    const safeUrl = sanitizeUrl(url);
+    if (!safeUrl) return '';
+    const parsed = new URL(safeUrl);
+    return `${getUrlKeyBase(parsed)}${getUrlSuffix(parsed)}`;
+}
+
+// 按 JSON 的实际字节数分块，为 D1 绑定值留出余量。空列表也保留一个可查询的 []。
+export function jsonChunks(values) {
+  const chunks = [];
+  const encoder = new TextEncoder();
+  let chunk = [];
+  let bytes = 2;
+  for (const value of values) {
+    const size = encoder.encode(JSON.stringify(value)).byteLength + 1;
+    if (bytes + size > 1500000 && chunk.length) {
+      chunks.push(JSON.stringify(chunk));
+      chunk = [];
+      bytes = 2;
+    }
+    chunk.push(value);
+    bytes += size;
+  }
+  chunks.push(JSON.stringify(chunk));
+  return chunks;
+}
+
+/** 生成 URL 查重候选，兼容历史数据和输入原文。 */
 export function getUrlMatchCandidates(url) {
     const rawUrl = String(url ?? '').trim();
     const normalizedUrl = normalizeUrlForStorage(rawUrl);
@@ -70,21 +107,11 @@ export function getUrlMatchCandidates(url) {
     if (safeUrl) candidates.add(safeUrl);
     if (rawUrl) candidates.add(rawUrl);
 
-    try {
-        const parsed = new URL(safeUrl || normalizedUrl);
-        if (parsed.pathname === '/') {
-            const authority = getUrlAuthority(parsed);
-            candidates.add(`${authority}${parsed.search}${parsed.hash}`);
-            candidates.add(`${authority}/${parsed.search}${parsed.hash}`);
-        } else {
-            // 非根路径同样处理末尾斜杠，避免 /path 和 /path/ 被视为不同书签
-            const base = `${getUrlAuthority(parsed)}${parsed.pathname.replace(/\/$/, '')}`;
-            candidates.add(`${base}${parsed.search}${parsed.hash}`);
-            candidates.add(`${base}/${parsed.search}${parsed.hash}`);
-        }
-    } catch {
-        // normalizedUrl 已经过 sanitizeUrl 校验，这里仅做防御
-    }
+    const parsed = new URL(safeUrl);
+    const base = getUrlKeyBase(parsed);
+    const suffix = getUrlSuffix(parsed);
+    candidates.add(`${base}${suffix}`);
+    candidates.add(`${base}/${suffix}`);
 
     return [...candidates].filter(Boolean);
 }

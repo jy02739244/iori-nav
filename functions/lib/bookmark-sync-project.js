@@ -2,7 +2,8 @@ import { digestSyncValue } from './bookmark-sync-auth';
 import { syncError, matchesSyncFolderScope } from './bookmark-sync-model';
 import { IMPORT_BODY_MAX_BYTES, IMPORT_BODY_MAX_MB, INPUT_LIMITS, validateImportCounts, validateImportSizes } from './validators';
 import { hasNestedSyncRoots } from './bookmark-sync-folders';
-import { sanitizeUrl } from './utils';
+import { normalizeUrlKey, sanitizeUrl } from './utils';
+import { matchBookmarkUrls, parseBookmarkUrl } from '../../extension/sync-url-match.js';
 
 export async function readBootstrapCategories(db, categoryIds) {
   const roots = 'SELECT id, catelog, sort_order FROM category WHERE (parent_id IS NULL OR parent_id = 0)';
@@ -90,6 +91,35 @@ export function getSyncProjectScope(client, snapshot, data) {
   return { root, roots, ids };
 }
 
+// 旧扩展会在提交前按浏览器顺序选定并修改副本，必须在返回项目数据前拦截不兼容的合并。
+export function checkLegacyUrlMatching(snapshot, project, allSiteUrls = []) {
+  const bound = new Map(project.bindings.bookmarks.map(item => [item.chromeId, item.projectId]));
+  // 旧扩展会先下载再提交。新建和已绑定书签的改址都可能把超长地址写入浏览器。
+  const linked = new Set(bound.values());
+  const localUrls = new Map(snapshot.bookmarks.filter(item => bound.has(item.id))
+    .map(item => [bound.get(item.id), parseBookmarkUrl(item.url)?.href]));
+  if (project.bookmarks.some(item => {
+    const parsed = parseBookmarkUrl(item.url);
+    if (!parsed?.isTooLong) return false;
+    if (linked.has(item.id)) return localUrls.has(item.id) && localUrls.get(item.id) !== parsed.href;
+    return item.name?.trim() && item.name.trim().length <= INPUT_LIMITS.bookmarkName;
+  })) {
+    throw syncError('请更新浏览器扩展以跳过超长网址的书签，然后重新预览', 409);
+  }
+  const unlinked = snapshot.bookmarks.filter(item => !bound.has(item.id));
+  const scopedUrlKeys = new Set(project.bookmarks.map(item => normalizeUrlKey(item.url)).filter(Boolean));
+  const inScopeIds = new Set(project.bookmarks.map(item => item.id));
+  const outsideUrlKeys = new Set(allSiteUrls.filter(item => !inScopeIds.has(String(item.id)))
+    .map(item => normalizeUrlKey(item.url)).filter(Boolean));
+  const hasOutOfScopeDuplicates = unlinked.some(item => {
+    const key = normalizeUrlKey(item.url);
+    return key && scopedUrlKeys.has(key) && outsideUrlKeys.has(key);
+  });
+  if (hasOutOfScopeDuplicates || matchBookmarkUrls(unlinked, project.bookmarks, linked).requiresStableMatching) {
+    throw syncError('请更新浏览器扩展以支持重复或等价网址的书签匹配，然后重新预览', 409);
+  }
+}
+
 export async function buildSyncProjectState(client, snapshot, data) {
   const { root, roots, ids } = getSyncProjectScope(client, snapshot, data);
   const rootIds = new Set(roots.filter(item => item.category).map(item => item.category.id));
@@ -121,7 +151,8 @@ export async function buildSyncProjectState(client, snapshot, data) {
       chromeId: row.sync_key.slice(prefix.length), projectId: String(row.site_id),
     })).sort((a, b) => a.chromeId.localeCompare(b.chromeId)),
   };
-  const state = { rootId: root ? String(root.id) : null,
+  // 匹配能力参与摘要，避免站点切换版本后继续提交旧规则生成的预览。
+  const state = { stableUrlMatchingSupported: true, matchUpdatesSupported: true, rootId: root ? String(root.id) : null,
     ...(snapshot.folderIds ? { rootIds: Object.fromEntries(roots.map(item => [item.chromeId, item.category ? String(item.category.id) : null])) } : {}),
     folders, bookmarks, bindings };
   return { ...state, digest: await digestSyncValue(JSON.stringify(state)) };

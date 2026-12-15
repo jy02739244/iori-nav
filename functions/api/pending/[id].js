@@ -1,7 +1,8 @@
 // functions/api/pending/[id].js
 import { isAdminAuthenticated, errorResponse, jsonResponse, clearGraphCache, markHomeCacheDirty, normalizeSortOrder } from '../../_middleware';
-import { buildFaviconUrl, getUrlMatchCandidates, normalizeUrlForStorage } from '../../lib/utils';
-import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName, normalizeBookmarkUrl } from '../../lib/validators';
+import { buildFaviconUrl, normalizeUrlKey } from '../../lib/utils';
+import { findSitesByUrlKeys, isSiteUrlConflict, normalizeStoredBookmarkUrl } from '../../lib/site-url';
+import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName } from '../../lib/validators';
 
 export async function onRequestPut(context) {
   const { request, env, params } = context;
@@ -41,7 +42,7 @@ export async function onRequestPut(context) {
     const nameResult = normalizeBookmarkName(getField('name', config.name));
     if (!nameResult.ok) return errorResponse(nameResult.message, 400);
 
-    const urlResult = normalizeBookmarkUrl(getField('url', config.url));
+    const urlResult = normalizeStoredBookmarkUrl(getField('url', config.url));
     if (!urlResult.ok) return errorResponse(urlResult.message, 400);
 
     const logoResult = normalizeBookmarkLogo(getField('logo', config.logo), { nullIfEmpty: true });
@@ -51,8 +52,7 @@ export async function onRequestPut(context) {
     if (!descResult.ok) return errorResponse(descResult.message, 400);
 
     const sanitizedName = nameResult.value;
-    const rawUrl = urlResult.value;
-    const sanitizedUrl = normalizeUrlForStorage(rawUrl);
+    const sanitizedUrl = urlResult.value;
     let sanitizedLogo = logoResult.value;
     const sanitizedDesc = descResult.value;
     const sortOrderValue = hasField('sort_order') ? normalizeSortOrder(updateData.sort_order) : 9999;
@@ -61,16 +61,10 @@ export async function onRequestPut(context) {
     if (!catelogId) {
       return errorResponse('Catelog is required', 400);
     }
-    if (!sanitizedUrl) {
-      return errorResponse('URL must be a valid http or https URL', 400);
-    }
 
-    const urlCandidates = getUrlMatchCandidates(rawUrl);
-    const placeholders = urlCandidates.map(() => '?').join(',');
-    const duplicate = await env.NAV_DB.prepare(`SELECT id FROM sites WHERE url IN (${placeholders})`)
-      .bind(...urlCandidates)
-      .first();
-    if (duplicate) {
+    const urlKey = normalizeUrlKey(sanitizedUrl);
+    const matches = await findSitesByUrlKeys(env.NAV_DB, [urlKey]);
+    if (matches.has(urlKey)) {
       return errorResponse('该 URL 已存在，请勿重复添加', 409);
     }
 
@@ -85,13 +79,18 @@ export async function onRequestPut(context) {
     // 入库与移出待审队列必须同时生效：D1 的 batch 是隐式单事务，失败即全部回滚。
     // 若拆成两次 run()，DELETE 失败会让书签已入库但条目永久卡在待审队列，
     // 且部分变更没有打脏标记，首页缓存会滞留到 TTL 耗尽。
-    await env.NAV_DB.batch([
+    // 两个管理员可能同时处理同一条投稿，入库时还要确认投稿和目标分类都在。
+    const [insert] = await env.NAV_DB.batch([
       env.NAV_DB.prepare(`
-        INSERT INTO sites (name, url, logo, desc, catelog_id, catelog_name, sort_order, is_private)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).bind(sanitizedName, sanitizedUrl, sanitizedLogo, sanitizedDesc, catelogId, category.catelog, sortOrderValue, finalIsPrivate),
-      env.NAV_DB.prepare('DELETE FROM pending_sites WHERE id = ?').bind(id),
+        INSERT INTO sites (name, url, logo, desc, catelog_id, catelog_name, sort_order, is_private, url_key)
+        SELECT ?, ?, ?, ?, id, catelog, ?, MAX(?, COALESCE(is_private, 0)), ?
+        FROM category WHERE id = ? AND EXISTS (SELECT 1 FROM pending_sites WHERE id = ?)
+      `).bind(sanitizedName, sanitizedUrl, sanitizedLogo, sanitizedDesc, sortOrderValue,
+        finalIsPrivate, urlKey, catelogId, id),
+      env.NAV_DB.prepare(`DELETE FROM pending_sites WHERE id = ?
+        AND EXISTS (SELECT 1 FROM category WHERE id = ?)`).bind(id, catelogId),
     ]);
+    if (insert.meta?.changes === 0) return errorResponse('投稿或目标分类已变化，请刷新后重试', 409);
 
     await markHomeCacheDirty(env, finalIsPrivate ? 'private' : 'all');
 
@@ -100,6 +99,7 @@ export async function onRequestPut(context) {
       message: 'Pending config approved successfully'
     });
   } catch (e) {
+    if (isSiteUrlConflict(e)) return errorResponse('该 URL 已存在，请勿重复添加', 409);
     console.error('Error approving pending config:', e);
     return errorResponse(`Failed to approve pending config: ${e.message}`, 500);
   }

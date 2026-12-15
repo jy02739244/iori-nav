@@ -138,3 +138,31 @@ test('旧站点未支持公开模式时停止同步，默认私密仍可使用',
   assert.equal((await previewTwoWay(f.config, f.read, oldRequest)).preview.newBookmarksPrivate, true);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM sites').get().n, 0);
 });
+
+test('历史分类的 NULL 标记不会抵消新书签默认私密或已有书签的私密设置', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  f.db.exec(`INSERT INTO category (id, catelog, is_private) VALUES (1, '我的书签', NULL);
+    INSERT INTO category (catelog, parent_id, is_private) VALUES ('目标', 1, NULL)`);
+  const item = await f.bookmark();
+  await f.sync();
+  assert.equal(f.db.prepare('SELECT is_private FROM sites').get().is_private, 1);
+  const target = [...f.nodes.values()].find(node => node.title === '目标');
+  await chrome.bookmarks.move(item.id, { parentId: target.id });
+  await f.sync();
+  assert.deepEqual(Object.values(f.db.prepare('SELECT catelog_name, is_private FROM sites').get()), ['目标', 1]);
+});
+
+test('历史书签的 NULL 标记不会阻止双向同步移动到私密分类', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  f.db.exec(`INSERT INTO category (id, catelog) VALUES (1, '我的书签');
+    INSERT INTO category (catelog, parent_id, is_private) VALUES ('私密目标', 1, 1);
+    INSERT INTO sites (name, url, catelog_id, is_private) VALUES ('历史', 'https://example.com', 1, NULL)`);
+  const item = await f.bookmark();
+  await f.sync();
+  const target = [...f.nodes.values()].find(node => node.title === '私密目标');
+  await chrome.bookmarks.move(item.id, { parentId: target.id });
+  await f.sync();
+  assert.deepEqual(Object.values(f.db.prepare('SELECT catelog_name, is_private FROM sites').get()), ['私密目标', 1]);
+});

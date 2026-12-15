@@ -1,7 +1,8 @@
 import { getBookmarkFolderIds, readBookmarkSnapshot, snapshotDigest } from './bookmark-tree.js';
 import { copyBrowserLinks } from './sync-merge.js';
+import { isSyncableBookmark } from './sync-url-match.js';
 
-export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, isCurrent) {
+export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, isCurrent, recordMatch) {
   const aliases = new Map();
   const links = copyBrowserLinks(plan.links);
   const rootIds = new Set(getBookmarkFolderIds(config));
@@ -98,13 +99,22 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
       const changes = {};
       if (action.changes.name !== undefined) changes.title = action.changes.name;
       if (action.kind === 'bookmark' && action.changes.url !== undefined) changes.url = action.changes.url;
-      if (Object.keys(changes).length) node = await chrome.bookmarks.update(node.id, changes);
+      if (Object.keys(changes).length) {
+        const updated = await chrome.bookmarks.update(node.id, changes);
+        if (changes.title !== undefined) node.title = updated.title;
+        if (changes.url !== undefined) node.url = updated.url;
+        // 改名与移动是两次独立写入，下一步失败也要能恢复已生效的字段。
+        recordMatch?.(node, parentId, expectedChildren);
+      }
       if (parentId && !rootIds.has(action.id) && node.parentId !== parentId) {
         await checkOrder(node.parentId);
         await checkOrder(parentId);
         const oldParentId = node.parentId;
-        node = await chrome.bookmarks.move(node.id, { parentId });
-        rememberPosition(node, oldParentId);
+        const moved = await chrome.bookmarks.move(node.id, { parentId });
+        rememberPosition(moved, oldParentId);
+        // 移动只改变位置，不能用返回值中的并发改名刷新预期内容。
+        node = { ...node, parentId: moved.parentId, index: moved.index };
+        recordMatch?.(node, parentId, expectedChildren);
       }
       applied = node;
     }
@@ -148,8 +158,7 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
     if (!siblings.has(parentId)) siblings.set(parentId, []);
     siblings.get(parentId).push({ ...item, id: aliases.get(item.id) || item.id, parentId,
       isProtected: ignored.has(item.id) && !completedIds.has(item.id)
-        || !item.name?.trim() || item.name.trim().length > (item.url === undefined ? 80 : 200)
-        || item.url !== undefined && !/^https?:\/\//i.test(item.url),
+        || (item.url === undefined ? !item.name?.trim() || item.name.trim().length > 80 : !isSyncableBookmark(item, '未命名')),
       isChanged: completedIds.has(item.id) });
   }
   // 移动和删除全部完成后再整理完整兄弟列表，包括自身字段未变的书签。
@@ -174,6 +183,7 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
       await checkExpected({ id, expected: item });
       const node = await chrome.bookmarks.move(id, { parentId, ...(index === undefined ? {} : { index }) });
       rememberPosition(node, parentId);
+      recordMatch?.({ ...node, title: item.name, url: item.url }, parentId, expectedChildren);
     }
     let current = children;
     for (let index = 0; index < desired.length; index++) {
@@ -192,5 +202,14 @@ export async function applyChromeChanges(config, plan, confirmedIds, saveLinks, 
     const parentId = aliases.get(id) || id;
     if (expectedChildren.has(parentId)) await checkOrder(parentId);
   }
-  return { links, completed, preservedDeletions };
+  // 用原快照和本轮 API 写入结果还原预期树，计入新增 ID、删除和兄弟项重排。
+  const expected = new Map();
+  for (const item of targets.values()) {
+    const id = aliases.get(item.id) || item.id;
+    expected.set(id, { ...item, id, parentId: aliases.get(item.parentId) || item.parentId });
+  }
+  for (const children of expectedChildren.values()) {
+    children.forEach((id, index) => { expected.get(id).index = index; });
+  }
+  return { links, completed, preservedDeletions, expected };
 }

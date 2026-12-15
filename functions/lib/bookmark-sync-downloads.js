@@ -8,6 +8,8 @@ export function buildDownloadedBindings(prefix, snapshot, data, scopeIds, downlo
   const folders = [];
   const sites = [];
   const seen = new Set();
+  // 已确认的绑定优先于旧下载日志。不同浏览器仍可分别关联同一站点书签。
+  const bound = new Set(data.siteMappings.filter(row => row.sync_key.startsWith(prefix)).map(row => row.site_id));
   for (const item of downloaded) {
     const value = item?.chrome;
     if (!['folders', 'bookmarks'].includes(item?.kind) || !value
@@ -31,6 +33,10 @@ export function buildDownloadedBindings(prefix, snapshot, data, scopeIds, downlo
     if (existingFolder || existingSite) continue;
     const row = (isFolder ? data.categories : data.sites).find(row => String(row.id) === item.projectId);
     if (!row || !scopeIds.has(isFolder ? row.id : row.catelog_id)) continue;
+    if (!isFolder) {
+      if (bound.has(row.id)) continue;
+      bound.add(row.id);
+    }
     const baseline = isFolder ? { id: value.id, name: name.value, parentId: value.parentId, index: value.index }
       : { id: value.id, parentId: value.parentId, name: name.value, url: normalizedUrl, index: value.index };
     if (isFolder) folders.push({ sync_key: key, category_id: row.id, sync_data: JSON.stringify(baseline) });

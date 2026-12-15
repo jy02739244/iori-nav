@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { isSiteUrlConflict } from '../functions/lib/site-url.js';
 
 import {
   buildFaviconUrl,
@@ -8,6 +9,7 @@ import {
   getUrlMatchCandidates,
   getStyleStr,
   normalizeUrlForStorage,
+  normalizeUrlKey,
   parsePagination,
   sanitizeStyleColor,
   sanitizeStyleSize,
@@ -48,6 +50,37 @@ test('bookmark URL normalization keeps only root URLs slashless', () => {
     'https://user:pass@example.com',
     'https://user:pass@example.com/',
   ]);
+});
+
+test('URL 唯一键只合并路径末尾斜杠，保留查询、片段和路径大小写', () => {
+  const key = 'https://example.com/Docs?q=/#top/';
+  assert.equal(normalizeUrlKey(' https://EXAMPLE.com:443/Docs//?q=/#top/ '), key);
+  assert.equal(normalizeUrlKey('https://example.com/Docs/?q=/#top/'), key);
+  assert.equal(normalizeUrlKey('https://example.com/'), normalizeUrlKey('https://example.com'));
+  assert.equal(normalizeUrlKey('https://example.com/?a=1#x'), 'https://example.com?a=1#x');
+  assert.notEqual(normalizeUrlKey('https://example.com/Docs?q=#top/'), key);
+  assert.notEqual(normalizeUrlKey('https://example.com/Docs?q=/#top'), key);
+  assert.notEqual(normalizeUrlKey('https://example.com/docs?q=/#top/'), key);
+  assert.equal(normalizeUrlKey('javascript:alert(1)'), '');
+});
+
+test('URL 规范化保留结尾的空查询和空片段分隔符', () => {
+  for (const suffix of ['?', '#', '?#', '?#top', '?q=/#', '#?']) {
+    const root = 'https://example.com';
+    const path = `${root}/docs`;
+    assert.equal(normalizeUrlForStorage(`${root}/${suffix}`), root + suffix);
+    assert.equal(normalizeUrlKey(`${path}//${suffix}`), path + suffix);
+    assert.deepEqual(getUrlMatchCandidates(path + suffix), [path + suffix, `${path}/${suffix}`]);
+  }
+});
+
+test('仅把 sites.url_key 的 SQLite 和 D1 唯一性错误识别为网址冲突', () => {
+  const conflict = new Error('UNIQUE constraint failed: sites.url_key');
+  assert.ok(isSiteUrlConflict(conflict));
+  assert.ok(isSiteUrlConflict(new Error(`D1_ERROR: ${conflict.message}: SQLITE_CONSTRAINT`)));
+  assert.ok(isSiteUrlConflict(new Error('D1 batch failed', { cause: conflict })));
+  assert.equal(isSiteUrlConflict(new Error('UNIQUE constraint failed: sites.sync_key')), false);
+  assert.equal(isSiteUrlConflict(new Error('no such column: sites.url_key')), false);
 });
 
 test('escapeLikePattern escapes SQLite LIKE wildcard characters', () => {

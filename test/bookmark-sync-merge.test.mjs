@@ -233,3 +233,21 @@ test('公开分类合并到私密分类时，书签和整棵子树保持私密�
   assert.equal((await preview(env, token, data)).updated, 0);
   db.close();
 });
+
+test('合并到历史 NULL 标记的分类时保留来源分类及书签的私密设置', async t => {
+  const { db, env } = fixture();
+  t.after(() => db.close());
+  const { token } = await pair(env);
+  const data = snapshot([{ id: 'link', name: '书签', url: 'https://example.com', parentId: 'child' }], [
+    { id: 'root', name: '我的书签', index: 0 },
+    { id: 'child', name: '私密来源', parentId: 'root', index: 0 },
+    { id: 'nested', name: '私密子级', parentId: 'child', index: 0 },
+  ]);
+  assert.equal((await apply(env, token, data)).status, 200);
+  db.exec(`UPDATE category SET is_private=0 WHERE parent_id=0;
+    INSERT INTO category (catelog, parent_id, is_private) SELECT '历史目标', id, NULL FROM category WHERE parent_id=0`);
+  data.folders[1].name = '历史目标';
+  assert.equal((await apply(env, token, data)).status, 200);
+  assert.deepEqual(Object.values(db.prepare('SELECT catelog_name, is_private FROM sites').get()), ['历史目标', 1]);
+  assert.equal(db.prepare("SELECT is_private FROM category WHERE catelog='私密子级'").get().is_private, 1);
+});

@@ -1,7 +1,7 @@
 import { getUrlMatchCandidates } from './utils';
 
 // 先检查最终归属；被冲突阻止的更新不能替其他书签释放旧网址。
-export function resolveSyncUrlPlan(entries, sites, scopeIds, reservedSiteIds = new Set()) {
+export function resolveSyncUrlPlan(entries, sites, { matches, duplicateIds }) {
   const oldOwners = new Map();
   function occupy(map, url, row) {
     for (const candidate of getUrlMatchCandidates(url)) {
@@ -14,8 +14,10 @@ export function resolveSyncUrlPlan(entries, sites, scopeIds, reservedSiteIds = n
   for (const row of sites) occupy(oldOwners, row.url, row);
   const moves = new Map();
   const rejected = new Set();
-  for (const entry of entries) {
-    if (!entry.row || !entry.action.urlChanged) continue;
+  // 下载文件夹的顺序变化会改变遍历次序。和首次匹配一样，争用同一网址时按 Chrome ID 选择。
+  const changes = entries.filter(entry => entry.row && entry.action.urlChanged);
+  changes.sort((a, b) => a.action.id < b.action.id ? -1 : a.action.id > b.action.id ? 1 : 0);
+  for (const entry of changes) {
     const existing = moves.get(entry.row.id);
     if (existing && existing.action.url !== entry.action.url) rejected.add(entry.action.key);
     else if (!existing) moves.set(entry.row.id, entry);
@@ -67,26 +69,20 @@ export function resolveSyncUrlPlan(entries, sites, scopeIds, reservedSiteIds = n
   }
   const actions = [];
   const skipped = [];
-  const claimedSiteIds = new Set(reservedSiteIds);
-  // 已关联书签优先占用最终网址，新增书签只能关联或使用剩余网址。
+  // 首次关联只在扩展可见的范围内选目标。全站最终归属仍用于阻止重复新增和改址。
   const ordered = [...entries].sort((a, b) => Number(Boolean(b.row)) - Number(Boolean(a.row)));
   for (const { row, action, needsWrite } of ordered) {
-    let owner = row;
-    const duplicates = ownersFor(finalOwners, row && !action.urlChanged ? getUrlMatchCandidates(row.url) : action.candidates);
+    // 已关联的历史重复项只改名称、位置或顺序时，按现有 ID 更新，不争用网址。
+    const duplicates = row && !action.urlChanged ? [] : ownersFor(finalOwners, action.candidates);
+    const owner = row || matches.get(action.id);
     if (row ? rejected.has(action.key) || blocked.has(row.id) || duplicates.some(item => item.id !== row.id)
-      : duplicates.length && (!scopeIds.has(duplicates[0].catelog_id) || typeof duplicates[0].id !== 'number')) {
+      : duplicateIds.has(action.id) || duplicates.length && !owner) {
       skipped.push({ id: action.id, name: action.name, reason: '同一网址已存在，保留已有书签' });
       continue;
     }
-    if (!row && duplicates.length) {
-      owner = duplicates[0];
-      if (claimedSiteIds.has(owner.id)) {
-        skipped.push({ id: action.id, name: action.name, reason: '同一网址已存在，保留已有书签' });
-        continue;
-      }
+    if (!row && owner) {
       actions.push({ key: action.key, localId: owner.id, action: 'link', data: action.data });
     } else if (needsWrite) actions.push(action);
-    if (owner && typeof owner.id === 'number') claimedSiteIds.add(owner.id);
     if (!row && !owner) occupy(finalOwners, action.url, { id: action.key });
     if (owner && moves.has(owner.id) && !blocked.has(owner.id)) join(action.key, moves.get(owner.id).action.key);
     for (const oldOwner of ownersFor(oldOwners, action.candidates)) {

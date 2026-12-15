@@ -7,9 +7,9 @@
 // UNION ALL 会沿着环无限展开，直到查询撞上 D1 的执行限制并报错；
 // UNION 先去重，环上节点只会被访问一次并正常终止。
 // 同一份 CTE 在 schema-migration 的修复语句里也是 UNION，这里保持一致。
-const buildDescendantsCte = () => `
+const buildDescendantsCte = hasExpectedParent => `
     WITH RECURSIVE descendants(id) AS (
-      SELECT id FROM category WHERE id = ?
+      SELECT id FROM category WHERE id = ?${hasExpectedParent ? ' AND parent_id = ?' : ''}
       UNION
       SELECT c.id FROM category c
       INNER JOIN descendants d ON c.parent_id = d.id
@@ -25,10 +25,13 @@ const buildDescendantsCte = () => `
  *
  * @param {D1Database} db
  * @param {number|string} categoryId
+ * @param {number} [expectedParentId] 移动分类时只处理已成功挂到目标父级的子树
  * @returns {D1PreparedStatement[]}
  */
-export function buildPrivateDescendantStatements(db, categoryId) {
-  const descendantsCte = buildDescendantsCte();
+export function buildPrivateDescendantStatements(db, categoryId, expectedParentId) {
+  const hasExpectedParent = expectedParentId !== undefined;
+  const descendantsCte = buildDescendantsCte(hasExpectedParent);
+  const params = hasExpectedParent ? [categoryId, expectedParentId] : [categoryId];
 
   return [
     db.prepare(`
@@ -36,12 +39,12 @@ export function buildPrivateDescendantStatements(db, categoryId) {
       UPDATE category
       SET is_private = 1
       WHERE id IN (SELECT id FROM descendants)
-    `).bind(categoryId),
+    `).bind(...params),
     db.prepare(`
       ${descendantsCte}
       UPDATE sites
       SET is_private = 1
       WHERE catelog_id IN (SELECT id FROM descendants)
-    `).bind(categoryId),
+    `).bind(...params),
   ];
 }

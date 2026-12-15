@@ -1,6 +1,7 @@
 // functions/api/categories/create.js
 import { isAdminAuthenticated, errorResponse, jsonResponse, normalizeSortOrder, markHomeCacheDirty } from '../../_middleware';
 import { normalizeCategoryName } from '../../lib/validators';
+import { insertCategory, isPrivateParentConflict } from '../../lib/category-write';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -43,11 +44,8 @@ export async function onRequestPost(context) {
     const sortOrderValue = normalizeSortOrder(body.sort_order);
     const isPrivate = parentCategory?.is_private === 1 ? 1 : (body.is_private ? 1 : 0);
 
-    // 插入新分类
-    await env.NAV_DB.prepare(`
-      INSERT INTO category (catelog, sort_order, parent_id, is_private)
-      VALUES (?, ?, ?, ?)
-    `).bind(categoryName, sortOrderValue, parentId, isPrivate).run();
+    const result = await insertCategory(env.NAV_DB, categoryName, sortOrderValue, parentId, isPrivate);
+    if (result.meta?.changes === 0) return errorResponse('父分类已变化，请刷新后重试', 409);
 
     await markHomeCacheDirty(env, isPrivate ? 'private' : 'all');
 
@@ -62,6 +60,7 @@ export async function onRequestPost(context) {
       }
     }, 201);
   } catch (e) {
+    if (isPrivateParentConflict(e)) return errorResponse('父分类已转为私密，请刷新后重试', 409);
     return errorResponse(`创建分类失败: ${e.message}`, 500);
   }
 }

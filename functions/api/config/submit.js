@@ -1,9 +1,9 @@
 // functions/api/config/submit.js
 import { isSubmissionEnabled, errorResponse, jsonResponse } from '../../_middleware';
 import { consumeRateLimit, getClientIp, RATE_LIMIT_UNAVAILABLE_MESSAGE } from '../../lib/rate-limit';
-import { normalizeUrlForStorage } from '../../lib/utils';
+import { normalizeStoredBookmarkUrl } from '../../lib/site-url';
 import { verifyTurnstileToken } from '../../lib/turnstile';
-import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName, normalizeBookmarkUrl } from '../../lib/validators';
+import { normalizeBookmarkDesc, normalizeBookmarkLogo, normalizeBookmarkName } from '../../lib/validators';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -32,7 +32,7 @@ export async function onRequestPost(context) {
     const nameResult = normalizeBookmarkName(name);
     if (!nameResult.ok) return errorResponse(nameResult.message, 400);
 
-    const urlResult = normalizeBookmarkUrl(url);
+    const urlResult = normalizeStoredBookmarkUrl(url);
     if (!urlResult.ok) return errorResponse(urlResult.message, 400);
 
     const logoResult = normalizeBookmarkLogo(logo, { nullIfEmpty: true });
@@ -42,28 +42,22 @@ export async function onRequestPost(context) {
     if (!descResult.ok) return errorResponse(descResult.message, 400);
 
     const sanitizedName = nameResult.value;
-    const rawUrl = urlResult.value;
-    const sanitizedUrl = normalizeUrlForStorage(rawUrl);
+    const sanitizedUrl = urlResult.value;
     const sanitizedLogo = logoResult.value;
     const sanitizedDesc = descResult.value;
 
     if (!catelog_id) {
       return errorResponse('Category is required', 400);
     }
-    if (!sanitizedUrl) {
-      return errorResponse('URL must be a valid http or https URL', 400);
-    }
 
-    const categoryResult = await env.NAV_DB.prepare('SELECT catelog, is_private FROM category WHERE id = ?').bind(catelog_id).first();
-    if (!categoryResult || categoryResult.is_private === 1) {
+    // 在同一条语句中验证公开分类并写入，避免刚被删除或设为私密的分类收到投稿。
+    const inserted = await env.NAV_DB.prepare(`
+      INSERT INTO pending_sites (name, url, logo, desc, catelog_id, catelog_name)
+      SELECT ?, ?, ?, ?, id, catelog FROM category WHERE id = ? AND COALESCE(is_private, 0) = 0
+    `).bind(sanitizedName, sanitizedUrl, sanitizedLogo, sanitizedDesc, catelog_id).run();
+    if (inserted.meta?.changes === 0) {
       return errorResponse('Category not found', 400);
     }
-    const catelogName = categoryResult.catelog;
-
-    await env.NAV_DB.prepare(`
-      INSERT INTO pending_sites (name, url, logo, desc, catelog_id, catelog_name)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).bind(sanitizedName, sanitizedUrl, sanitizedLogo, sanitizedDesc, catelog_id, catelogName).run();
 
     return jsonResponse({
       code: 201,

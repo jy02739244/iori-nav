@@ -138,26 +138,29 @@ export async function onRequestPost(context) {
         return errorResponse('分类 ID 是必填项', 400);
       }
 
-      const category = await env.NAV_DB.prepare('SELECT catelog, is_private FROM category WHERE id = ?').bind(categoryId).first();
+      const category = await env.NAV_DB.prepare('SELECT id FROM category WHERE id = ?').bind(categoryId).first();
       if (!category) {
         return errorResponse('找不到分类', 404);
       }
 
-      let baseSql = `UPDATE sites SET catelog_id = ?, catelog_name = ?`;
-      const baseParams = [categoryId, category.catelog];
-
-      if (category.is_private === 1) {
-          baseSql += `, is_private = 1`;
-      }
+      const baseSql = `UPDATE sites SET catelog_id = ?,
+        catelog_name = (SELECT catelog FROM category WHERE id = ?),
+        is_private = MAX(COALESCE(sites.is_private, 0), COALESCE((SELECT is_private FROM category WHERE id = ?), 0))`;
+      const baseParams = [categoryId, categoryId, categoryId];
 
       chunks.forEach(chunk => {
         const placeholders = chunk.map(() => '?').join(',');
         statements.push(
-          env.NAV_DB.prepare(`${baseSql} WHERE id IN (${placeholders})`).bind(...baseParams, ...chunk)
+          env.NAV_DB.prepare(`${baseSql} WHERE id IN (${placeholders}) AND EXISTS (SELECT 1 FROM category WHERE id = ?)`)
+            .bind(...baseParams, ...chunk, categoryId)
         );
       });
 
-      await env.NAV_DB.batch(statements);
+      const results = await env.NAV_DB.batch(statements);
+      if (results.some(result => result.meta?.changes === 0)) {
+        const stillExists = await env.NAV_DB.prepare('SELECT id FROM category WHERE id = ?').bind(categoryId).first();
+        if (!stillExists) return errorResponse('分类已变化，请刷新后重试', 409);
+      }
       await markHomeCacheDirty(env, 'all');
 
       return jsonResponse({

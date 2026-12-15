@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "iori-nav 书签同步",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "支持 Chrome、Edge 等 Chromium 浏览器多个书签文件夹与 iori-nav 双向同步，新增默认私密，可选公开或自动同步删除，冲突由你处理。",
   "minimum_chrome_version": "120",
   "permissions": ["bookmarks", "storage", "unlimitedStorage", "alarms"],

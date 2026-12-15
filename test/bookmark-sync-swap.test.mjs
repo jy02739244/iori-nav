@@ -32,6 +32,7 @@ test('离线互换书签网址保留 ID 和项目元数据，重复同步收敛'
   const a = await f.bookmark('A', 'https://url-swap.example/a');
   const b = await f.bookmark('B', 'https://url-swap.example/b');
   await f.sync();
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM sites WHERE url_key = url').get().n, 2);
   const links = structuredClone(f.storage.twoWayState.links.bookmarks);
   f.db.prepare('UPDATE sites SET desc=?,logo=? WHERE id=?').run('保留描述', 'https://icon.example/a', links[a.id]);
   await chrome.bookmarks.update(a.id, { url: 'https://url-swap.example/tmp' });
@@ -41,6 +42,7 @@ test('离线互换书签网址保留 ID 和项目元数据，重复同步收敛'
     await f.sync();
     assert.equal(f.db.prepare('SELECT url FROM sites WHERE id=?').get(links[a.id]).url, b.url);
     assert.equal(f.db.prepare('SELECT url FROM sites WHERE id=?').get(links[b.id]).url, a.url);
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM sites WHERE url_key = url').get().n, 2);
     assert.deepEqual(f.storage.twoWayState.links.bookmarks, links);
   }
   assert.equal(f.db.prepare('SELECT desc,logo,is_private FROM sites WHERE id=?').get(links[a.id]).desc, '保留描述');
@@ -155,6 +157,7 @@ test('网址轮换跨 200 条及绑定大小限制时整组原子提交，失败
       };
       await assert.rejects(f.sync(), /已变化，请重新预览/);
       assert.deepEqual(f.storage.twoWayState, baseline);
+      assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM sites WHERE url_key = url').get().n, count);
       for (const bookmark of bookmarks) assert.equal(f.db.prepare('SELECT url FROM sites WHERE id=?')
         .get(baseline.links.bookmarks[bookmark.id]).url, bookmark.url);
       await f.sync();
@@ -162,6 +165,7 @@ test('网址轮换跨 200 条及绑定大小限制时整组原子提交，失败
       for (let i = 0; i < count; i++) assert.equal(f.db.prepare('SELECT url FROM sites WHERE id=?')
         .get(baseline.links.bookmarks[bookmarks[i].id]).url, bookmarks[(i + 1) % count].url);
       assert.equal(f.db.prepare('SELECT COUNT(DISTINCT url) AS n FROM sites').get().n, count);
+      assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM sites WHERE url_key = url').get().n, count);
       await f.sync();
       assert.equal((await f.preview()).details.length, 0);
       f.db.close();
@@ -230,4 +234,103 @@ test('真实重复和范围外网址仍被保护，末尾斜杠也算重复', as
   assert.equal(f.db.prepare('SELECT url FROM sites WHERE catelog_id=?').get(outside).url, 'https://outside-duplicate.example/path/');
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM sites').get().n, 4);
   f.db.close();
+});
+
+test('等价网址冲突跳过整条更新时，本机改名仍参与下一轮冲突判断', async t => {
+  for (const hasOtherWrite of [false, true]) await t.test(hasOtherWrite ? '同时提交其他项' : '没有其他写入', async t => {
+    const f = await twoWayFixture();
+    t.after(() => f.db.close());
+    const local = await f.bookmark('原名', 'https://duplicate.example/old');
+    const owner = await f.bookmark('占用', 'https://duplicate.example/taken');
+    await f.sync();
+    const siteId = f.storage.twoWayState.links.bookmarks[local.id];
+    await chrome.bookmarks.update(local.id, { title: '本机改名', url: owner.url + '///' });
+    if (hasOtherWrite) await f.bookmark('其他书签', 'https://other.example/');
+    const result = await f.sync();
+    assert.ok(result.preview.skipped.some(item => item.id === local.id));
+    assert.equal(f.db.prepare('SELECT name FROM sites WHERE id=?').get(siteId).name, '原名');
+    f.db.prepare("UPDATE sites SET name='项目改名' WHERE id=?").run(siteId);
+    const { preview } = await f.sync();
+    assert.deepEqual(preview.conflicts.map(item => item.id), [`bookmarks:${local.id}:name`]);
+    assert.equal(f.nodes.get(local.id).title, '本机改名');
+    await chrome.bookmarks.update(local.id, { url: local.url });
+    await f.sync({ resolutions: { [`bookmarks:${local.id}:name`]: 'chrome' } });
+    assert.equal(f.db.prepare('SELECT name FROM sites WHERE id=?').get(siteId).name, '本机改名');
+    assert.deepEqual((await f.preview()).conflicts, []);
+  });
+});
+
+test('已关联书签争用同一新网址时，重排文件夹不会改变预览选中的书签', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  const a = await f.folder('A');
+  const b = await f.folder('B');
+  const first = await f.bookmark('先建', 'https://example.com/a', a.id);
+  const second = await f.bookmark('后建', 'https://example.com/b', b.id);
+  await f.sync();
+  const links = f.storage.twoWayState.links.bookmarks;
+  const target = 'https://example.com/new';
+  await chrome.bookmarks.update(first.id, { url: target });
+  await chrome.bookmarks.update(second.id, { url: target + '/' });
+  f.db.exec('UPDATE category SET sort_order=1-sort_order WHERE parent_id>0');
+  const before = await f.preview();
+  assert.deepEqual(before.details.filter(item => item.kind === 'bookmark').map(item => item.id), [first.id]);
+  assert.deepEqual(before.skipped.map(item => item.id), [second.id]);
+  const { preview } = await f.sync({ digest: before.chromeDigest, projectDigest: before.projectDigest });
+  assert.deepEqual(f.nodes.get('root').children, [b.id, a.id]);
+  const site = f.db.prepare('SELECT url FROM sites WHERE id=?');
+  assert.equal(site.get(links[first.id]).url, target);
+  assert.equal(site.get(links[second.id]).url, second.url);
+  assert.deepEqual(preview.skipped.map(item => item.id), [second.id]);
+});
+
+test('本机改址被占用时，预览和提交都延后同一书签的站点改名和移动', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  const local = await f.bookmark('原名', 'https://example.com/a');
+  const owner = await f.bookmark('占用', 'https://example.com/b');
+  const folder = await f.folder('目标');
+  await f.sync();
+  const links = f.storage.twoWayState.links;
+  const id = links.bookmarks[local.id];
+  await chrome.bookmarks.update(local.id, { url: owner.url + '/' });
+  f.db.prepare("UPDATE sites SET name='站点改名',catelog_id=? WHERE id=?").run(links.folders[folder.id], id);
+  const before = await f.preview();
+  assert.ok(before.skipped.some(item => item.id === local.id));
+  assert.ok(!before.details.some(item => item.id === local.id));
+  await f.sync();
+  assert.equal(f.nodes.get(local.id).title, local.title);
+  assert.equal(f.nodes.get(local.id).parentId, local.parentId);
+  f.db.prepare("UPDATE sites SET name='站点再次改名' WHERE id=?").run(id);
+  await chrome.bookmarks.update(local.id, { url: local.url });
+  const { preview } = await f.sync();
+  assert.deepEqual(preview.conflicts, []);
+  assert.equal(f.nodes.get(local.id).title, '站点再次改名');
+  assert.equal(f.nodes.get(local.id).parentId, folder.id);
+  await chrome.bookmarks.update(local.id, { title: local.title });
+  await f.sync();
+  assert.equal(f.db.prepare('SELECT name FROM sites WHERE id=?').get(id).name, local.title);
+});
+
+test('已关联书签同时上传和下载时，两个方向都预览合并后的名称和网址', async t => {
+  for (const uploadUrl of [false, true]) await t.test(uploadUrl ? '本机改址' : '本机改名', async t => {
+    const f = await twoWayFixture();
+    t.after(() => f.db.close());
+    const local = await f.bookmark('原名', 'https://example.com/old');
+    await f.sync();
+    const title = '新名称';
+    const url = 'https://example.com/new';
+    await chrome.bookmarks.update(local.id, uploadUrl ? { url } : { title });
+    if (uploadUrl) f.db.prepare('UPDATE sites SET name=?').run(title);
+    else f.db.prepare('UPDATE sites SET url=?').run(url);
+    const before = await f.preview();
+    assert.deepEqual(before.details.map(item => [item.direction, item.name, item.url]),
+      [['project', title, url], ['chrome', title, url]]);
+    assert.equal(before.updated, 2);
+    const { preview } = await f.sync({ digest: before.chromeDigest, projectDigest: before.projectDigest });
+    assert.deepEqual(preview.details, []);
+    assert.deepEqual(Object.values(f.db.prepare('SELECT name,url FROM sites').get()), [title, url]);
+    assert.equal(f.nodes.get(local.id).title, title);
+    assert.equal(f.nodes.get(local.id).url, url);
+  });
 });

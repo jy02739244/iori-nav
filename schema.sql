@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS sites (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   url TEXT NOT NULL,
+  url_key TEXT,
   logo TEXT,
   desc TEXT,
   catelog_id INTEGER NOT NULL,
@@ -20,7 +21,20 @@ CREATE INDEX IF NOT EXISTS idx_sites_sort_order ON sites(sort_order);
 CREATE INDEX IF NOT EXISTS idx_sites_private_sort ON sites(is_private, sort_order);
 CREATE INDEX IF NOT EXISTS idx_sites_catelog_name ON sites(catelog_name);
 CREATE INDEX IF NOT EXISTS idx_sites_url ON sites(url);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sites_url_key ON sites(url_key);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sites_sync_key ON sites(sync_key);
+
+-- 直接改址时释放过期键。仅路径末尾斜杠变化时保留原键，查询参数和片段原样比较。
+DROP TRIGGER IF EXISTS trg_sites_clear_stale_url_key;
+CREATE TRIGGER trg_sites_clear_stale_url_key
+AFTER UPDATE OF url ON sites
+WHEN NEW.url <> OLD.url AND NEW.url_key IS NOT (
+  SELECT rtrim(substr(NEW.url, 1, suffix - 1), '/') || substr(NEW.url, suffix)
+  FROM (SELECT min(instr(NEW.url || '?', '?'), instr(NEW.url || '#', '#')) AS suffix)
+)
+BEGIN
+  UPDATE sites SET url_key = NULL WHERE id = NEW.id;
+END;
 
 -- 待审核网站表
 CREATE TABLE IF NOT EXISTS pending_sites (

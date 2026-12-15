@@ -1,5 +1,6 @@
 import { INPUT_LIMITS, normalizeBookmarkName, normalizeBookmarkUrl, normalizeCategoryName, validateImportSizes } from './validators';
-import { getUrlMatchCandidates, normalizeUrlForStorage } from './utils';
+import { getUrlMatchCandidates } from './utils';
+import { parseBookmarkUrl } from '../../extension/sync-url-match.js';
 import { buildSyncFolderPlan, hasNestedSyncRoots } from './bookmark-sync-folders';
 
 export function syncError(message, status = 400) {
@@ -39,7 +40,7 @@ export function normalizeSyncSnapshot(snapshot) {
   const seen = new Set();
   const folders = new Map();
   for (const folder of snapshot.folders) {
-    const folderKey = id(folder.id);
+    const folderKey = id(folder?.id);
     const name = normalizeCategoryName(folder.name || '未命名文件夹');
     if (!name.ok) throw syncError(name.message);
     if (seen.has(folderKey)) throw syncError('同步数据包含重复标识');
@@ -70,9 +71,11 @@ export function normalizeSyncSnapshot(snapshot) {
   for (const key of folders.keys()) visit(key);
 
   const bookmarks = [];
+  // 首次匹配需要区别根路径带斜杠和不带斜杠的历史记录。原文不写入 sync_data。
+  const originalUrls = new Map();
   const skipped = [];
   for (const bookmark of snapshot.bookmarks) {
-    const bookmarkId = id(bookmark.id);
+    const bookmarkId = id(bookmark?.id);
     if (seen.has(bookmarkId)) throw syncError('同步数据包含重复标识');
     // 无效网址仍算作存在，不能被误判为浏览器删除。
     seen.add(bookmarkId);
@@ -80,18 +83,20 @@ export function normalizeSyncSnapshot(snapshot) {
     if (!folders.has(parentId)) throw syncError('书签引用了不存在的文件夹');
     const name = normalizeBookmarkName(bookmark.name || '未命名');
     const url = normalizeBookmarkUrl(bookmark.url);
-    const normalizedUrl = url.ok ? normalizeUrlForStorage(url.value) : '';
-    if (!name.ok || !url.ok || !normalizedUrl) {
+    const parsed = url.ok ? parseBookmarkUrl(url.value) : null;
+    if (!name.ok || !parsed || parsed.isTooLong) {
       skipped.push({ id: bookmarkId, name: String(bookmark.name || '未命名').slice(0, INPUT_LIMITS.bookmarkName),
-        reason: !name.ok ? name.message : !url.ok ? url.message : '仅支持 http/https 网址' });
+        reason: !name.ok ? name.message : !url.ok ? url.message : !parsed ? '仅支持 http/https 网址'
+          : `浏览器编码后的 URL 不能超过 ${INPUT_LIMITS.bookmarkUrl} 个字符` });
       continue;
     }
-    bookmarks.push({ id: bookmarkId, parentId, name: name.value, url: normalizedUrl,
+    if (url.value !== parsed.normalized) originalUrls.set(bookmarkId, url.value);
+    bookmarks.push({ id: bookmarkId, parentId, name: name.value, url: parsed.normalized,
       index: Number.isInteger(bookmark.index) && bookmark.index >= 0 ? bookmark.index : 0 });
   }
   return { sourceId, folderId, ...(rootIds.size > 1 ? { folderIds: [...rootIds].sort() } : {}),
     ...(projectRoots ? { projectRoots } : {}),
-    folders: orderedFolders, bookmarks, seen, skipped };
+    folders: orderedFolders, bookmarks, originalUrls, seen, skipped };
 }
 
 export function syncFolderScopeId(snapshot) {

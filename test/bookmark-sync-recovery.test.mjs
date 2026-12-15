@@ -11,6 +11,115 @@ async function interruptUpload(f) {
   }, async () => true), /断网/);
 }
 
+test('下载中断时不保存冲突子树中的推断关联，重试也不按旧日志误删本地书签', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  f.config.autoDelete = true;
+  const folder = await f.folder('A');
+  await f.sync();
+  const { root, [folder.id]: category } = f.storage.twoWayState.links.folders;
+  await chrome.bookmarks.update(folder.id, { title: '本地改名' });
+  f.db.prepare("UPDATE category SET catelog='站点改名' WHERE id=?").run(category);
+  const insert = f.db.prepare(`INSERT INTO sites (name,url,catelog_id,is_private,sort_order)
+    VALUES (?,?,?,1,?) RETURNING id`);
+  const site = insert.get('站点', 'https://example.com/a', category, 0);
+  const other = insert.get('正常下载', 'https://example.com/b', root, 1);
+  const local = await f.bookmark('本地书签', 'https://example.com/a/', folder.id);
+  await interruptUpload(f);
+  const journal = f.storage.twoWayState;
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM bookmark_sync_sites').get().n, 0);
+  assert.deepEqual(journal.downloaded.map(item => item.projectId), [String(other.id)]);
+  assert.equal(journal.pendingMatches, undefined);
+  const created = journal.downloaded[0].chrome.id;
+  assert.deepEqual(journal.links.bookmarks, { [created]: String(other.id) });
+
+  // 旧版曾把未确认的推断和实际下载项一起存入日志。
+  journal.links.bookmarks[local.id] = String(site.id);
+  f.db.prepare('DELETE FROM sites WHERE id=?').run(site.id);
+  const preview = await f.preview();
+  assert.deepEqual(preview.pendingDeletions, []);
+  assert.deepEqual(preview.conflicts.map(item => item.id), [`folders:${folder.id}:name`]);
+  await f.sync();
+  assert.equal(f.nodes.get(local.id).title, local.title);
+  assert.deepEqual(f.storage.twoWayState.links.bookmarks, { [created]: String(other.id) });
+  assert.equal([...f.nodes.values()].filter(node => node.url === 'https://example.com/b').length, 1);
+});
+
+test('首次匹配未提交就断网，临时快照不能用于删除本地书签', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  f.config.autoDelete = true;
+  await f.sync();
+  const root = f.storage.twoWayState.links.folders.root;
+  const url = 'https://example.com/a';
+  const local = await f.bookmark('原名称', url + '/');
+  const site = f.db.prepare('INSERT INTO sites (name,url,catelog_id,is_private) VALUES (?,?,?,1) RETURNING id')
+    .get(local.title, url, root);
+  await interruptUpload(f);
+  assert.deepEqual(f.storage.twoWayState.links.bookmarks, {});
+  assert.equal(f.storage.twoWayState.pendingMatches[0].chrome.id, local.id);
+  f.db.prepare('DELETE FROM sites WHERE id=?').run(site.id);
+  assert.deepEqual((await f.preview()).pendingDeletions, []);
+  await f.sync();
+  assert.equal(f.nodes.get(local.id).url, local.url);
+  assert.equal(f.db.prepare('SELECT url FROM sites').get().url, local.url);
+  assert.equal(f.storage.twoWayState.pendingMatches, undefined);
+});
+
+test('旧下载日志指向已由同一浏览器另一副本关联的书签时，不重复绑定或连带删除', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  const owner = await f.bookmark();
+  await f.sync();
+  const journal = f.storage.twoWayState;
+  const projectId = journal.links.bookmarks[owner.id];
+  const copy = await f.bookmark('旧下载副本', owner.url);
+  const item = { id: copy.id, parentId: copy.parentId, name: copy.title, url: copy.url, index: copy.index };
+  journal.chrome.bookmarks.push(item);
+  journal.links.bookmarks[copy.id] = projectId;
+  journal.downloaded = [{ kind: 'bookmarks', projectId, chrome: item }];
+
+  // 旧扩展仍会发送整份日志，服务端也应按已确认的归属查重。
+  const snapshot = await f.read();
+  const project = await f.request(f.config, { version: 2, mode: 'project', snapshot });
+  const preview = await f.request(f.config, { version: 2, mode: 'preview', snapshot,
+    projectDigest: project.digest, downloaded: journal.downloaded });
+  assert.deepEqual(preview.skipped.map(item => item.id), [copy.id]);
+  assert.equal(preview.hasChanges, false);
+
+  await applyTwoWay(f.config, f.read, async (config, body) => {
+    assert.equal(body.downloaded?.length || 0, 0);
+    return f.request(config, body);
+  }, async () => true);
+  assert.deepEqual(f.storage.twoWayState.links.bookmarks, { [owner.id]: projectId });
+  assert.equal(f.storage.twoWayState.downloaded, undefined);
+  f.db.prepare('DELETE FROM sites WHERE id = ?').run(projectId);
+  assert.deepEqual((await f.preview()).pendingDeletions.map(item => item.id), [`chrome:${owner.id}`]);
+  await f.sync({ confirmedIds: [`chrome:${owner.id}`] });
+  assert.equal(f.nodes.has(owner.id), false);
+  assert.equal(f.nodes.get(copy.id).title, copy.title);
+});
+
+test('实际下载后断网且站点已删除时，待删除项跨轮保留到手动确认', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  await f.sync();
+  const root = f.storage.twoWayState.links.folders.root;
+  f.db.prepare("INSERT INTO sites (name,url,catelog_id,is_private) VALUES ('下载','https://example.com/a',?,1)").run(root);
+  await interruptUpload(f);
+  const id = f.storage.twoWayState.downloaded[0].chrome.id;
+  f.db.prepare('DELETE FROM sites').run();
+  for (let pass = 0; pass < 2; pass++) {
+    const { preview } = await f.sync();
+    assert.deepEqual(preview.pendingDeletions.map(item => item.id), [`chrome:${id}`]);
+    assert.equal(f.nodes.has(id), true);
+  }
+  await f.sync({ confirmedIds: [`chrome:${id}`] });
+  assert.equal(f.nodes.has(id), false);
+  assert.equal(f.storage.twoWayState.downloaded, undefined);
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM sites').get().n, 0);
+});
+
 test('下载后断网，重试识别新建书签的离线名称、网址、位置和顺序修改', async () => {
   const f = await twoWayFixture();
   const destination = await f.folder('离线目标');
@@ -239,4 +348,98 @@ test('下载关联已提交但响应丢失时仍能重试，继续保留之后�
   assert.equal(f.db.prepare('SELECT name FROM sites WHERE id=?').get(site).name, '响应丢失后的修改');
   assert.equal([...f.nodes.values()].filter(node => node.url).length, 1);
   f.db.close();
+});
+
+test('首次匹配中途写入失败，已下载的改名可恢复，未写入的副本仍按首次匹配处理', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  await f.sync();
+  const root = f.storage.twoWayState.links.folders.root;
+  const insert = f.db.prepare('INSERT INTO sites (name,url,catelog_id,is_private,sort_order) VALUES (?,?,?,1,?)');
+  const first = await f.bookmark('本机甲', 'https://example.com/a/');
+  const second = await f.bookmark('本机乙', 'https://example.com/b/');
+  insert.run('站点甲', 'https://example.com/a', root, 0);
+  insert.run('站点乙', 'https://example.com/b', root, 1);
+  const update = chrome.bookmarks.update;
+  const mock = t.mock.method(chrome.bookmarks, 'update', async (id, changes) => {
+    if (id === second.id) throw new Error('写入中断');
+    return update(id, changes);
+  });
+  await assert.rejects(f.sync(), /写入中断/);
+  mock.mock.restore();
+  assert.equal(f.nodes.get(first.id).title, '站点甲');
+  assert.equal(f.nodes.get(second.id).title, '本机乙');
+  assert.deepEqual(f.storage.twoWayState.links.bookmarks, {});
+  await chrome.bookmarks.update(first.id, { title: '中断后的本机改名' });
+  const { preview } = await f.sync();
+  assert.deepEqual(preview.conflicts, []);
+  assert.equal(f.nodes.get(first.id).title, '中断后的本机改名');
+  assert.equal(f.nodes.get(second.id).title, '站点乙');
+  assert.deepEqual(f.db.prepare('SELECT name FROM sites ORDER BY id').all().map(row => row.name), ['中断后的本机改名', '站点乙']);
+  assert.equal(f.storage.twoWayState.pendingMatches, undefined);
+});
+
+test('首次匹配仅重排，第二次移动失败后保留已移动项的离线改名', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  await f.sync();
+  const root = f.storage.twoWayState.links.folders.root;
+  const insert = f.db.prepare('INSERT INTO sites (name,url,catelog_id,is_private,sort_order) VALUES (?,?,?,1,?)');
+  const ids = [];
+  for (const [name, index] of [['A', 2], ['B', 3], ['C', 0], ['D', 1]]) {
+    const url = `https://example.com/${name}`;
+    insert.run(name, url, root, index);
+    ids.push((await f.bookmark(name, url + '/')).id);
+  }
+  const move = chrome.bookmarks.move;
+  const mock = t.mock.method(chrome.bookmarks, 'move', async (id, options) => {
+    if (id === ids[3]) throw new Error('重排中断');
+    return move(id, options);
+  });
+  await assert.rejects(f.sync(), /重排中断/);
+  mock.mock.restore();
+  assert.equal(f.nodes.get('root').children[0], ids[2]);
+  await chrome.bookmarks.update(ids[2], { title: '重排后的改名' });
+  const { preview } = await f.sync();
+  assert.deepEqual(preview.conflicts, []);
+  assert.deepEqual(f.nodes.get('root').children, [ids[2], ids[3], ids[0], ids[1]]);
+  assert.equal(f.db.prepare('SELECT name FROM sites WHERE sort_order=0').get().name, '重排后的改名');
+});
+
+test('提交前断网后，推断的同名分类消失不会自动删除本地文件夹', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  await f.sync();
+  f.config.autoDelete = true;
+  const root = f.storage.twoWayState.links.folders.root;
+  const local = await f.folder('同名');
+  const folder = f.db.prepare("INSERT INTO category (catelog,parent_id,is_private,sort_order) VALUES ('同名',?,1,0) RETURNING id").get(root);
+  f.db.prepare("INSERT INTO sites (name,url,catelog_id,is_private,sort_order) VALUES ('下载','https://example.com/a',?,1,1)").run(root);
+  await interruptUpload(f);
+  assert.equal(f.storage.twoWayState.downloaded.length, 1);
+  f.db.prepare('DELETE FROM category WHERE id=?').run(folder.id);
+  assert.deepEqual((await f.preview()).pendingDeletions, []);
+  await f.sync();
+  assert.ok(f.nodes.has(local.id));
+  assert.notEqual(f.storage.twoWayState.links.folders[local.id], String(folder.id));
+  assert.equal((await f.preview()).hasChanges, false);
+});
+
+test('实际下载的文件夹在提交前被站点删除，跨轮保留待确认删除', async t => {
+  const f = await twoWayFixture();
+  t.after(() => f.db.close());
+  await f.sync();
+  const root = f.storage.twoWayState.links.folders.root;
+  const folder = f.db.prepare("INSERT INTO category (catelog,parent_id,is_private) VALUES ('下载',?,1) RETURNING id").get(root);
+  await interruptUpload(f);
+  const { id } = f.storage.twoWayState.downloaded[0].chrome;
+  f.db.prepare('DELETE FROM category WHERE id=?').run(folder.id);
+  for (let pass = 0; pass < 2; pass++) {
+    const { preview } = await f.sync();
+    assert.deepEqual(preview.pendingDeletions.map(item => item.id), [`chrome:${id}`]);
+    assert.ok(f.nodes.has(id));
+  }
+  await f.sync({ confirmedIds: [`chrome:${id}`] });
+  assert.equal(f.nodes.has(id), false);
+  assert.equal(f.storage.twoWayState.downloaded, undefined);
 });

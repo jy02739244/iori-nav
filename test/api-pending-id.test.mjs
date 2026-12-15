@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { onRequestDelete, onRequestPut } from '../functions/api/pending/[id].js';
 import { getHomeDirtyKey, GRAPH_CACHE_GENERATION_KEY } from '../functions/_middleware.js';
+import { fixture } from './helpers/bookmark-sync-fixture.mjs';
 
 function createKv(initialEntries = {}) {
   const store = new Map(Object.entries(initialEntries));
@@ -17,63 +18,19 @@ function createKv(initialEntries = {}) {
   };
 }
 
-test('PUT /api/pending/:id matches legacy root URL forms before approval', async () => {
-  let duplicateParams = null;
-  const db = {
-    prepare(sql) {
-      return {
-        bind(...params) {
-          return {
-            async all() {
-              if (sql.includes('SELECT * FROM pending_sites')) {
-                return {
-                  results: [{
-                    id: 1,
-                    name: 'Example',
-                    url: 'https://example.com/',
-                    logo: '',
-                    desc: '',
-                    catelog_id: 1,
-                  }],
-                };
-              }
-              throw new Error(`Unexpected all() SQL: ${sql}`);
-            },
-            async first() {
-              if (sql.includes('SELECT id FROM sites WHERE url IN')) {
-                duplicateParams = params;
-                return params.includes('https://example.com') && params.includes('https://example.com/')
-                  ? { id: 99 }
-                  : null;
-              }
-              throw new Error(`Unexpected first() SQL: ${sql}`);
-            },
-            async run() {
-              throw new Error(`Unexpected run() SQL: ${sql}`);
-            },
-          };
-        },
-      };
-    },
-  };
+test('PUT /api/pending/:id matches legacy root URL forms before approval', async t => {
+  const { db, env } = fixture();
+  t.after(() => db.close());
+  db.exec(`INSERT INTO category (id, catelog) VALUES (1, 'Default');
+    INSERT INTO sites (name, url, catelog_id) VALUES ('Existing', 'https://example.com', 1);
+    INSERT INTO pending_sites (name, url, catelog_id) VALUES ('Example', 'https://example.com/', 1)`);
   const request = new Request('https://example.com/api/pending/1', {
-    method: 'PUT',
-    headers: {
-      Cookie: 'admin_session=token',
-      'Content-Type': 'application/json',
-    },
+    method: 'PUT', headers: { Cookie: 'admin_session=admin' },
   });
-  const env = {
-    NAV_AUTH: createKv({ session_token: '1' }),
-    NAV_DB: db,
-  };
-
   const response = await onRequestPut({ request, env, params: { id: '1' } });
-  const body = await response.json();
-
   assert.equal(response.status, 409);
-  assert.equal(body.code, 409);
-  assert.deepEqual(duplicateParams, ['https://example.com', 'https://example.com/']);
+  assert.equal((await response.json()).code, 409);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM pending_sites').get().n, 1);
 });
 
 // 批准 = 写入 sites + 移出待审队列。两条语句必须同批提交：
@@ -87,6 +44,7 @@ function createApprovalDb({ failBatch = false } = {}) {
         sql,
         params,
         async all() {
+          if (sql.includes('SELECT id, url FROM sites')) return { results: [] };
           if (sql.includes('SELECT * FROM pending_sites')) {
             return {
               results: [{
@@ -102,7 +60,6 @@ function createApprovalDb({ failBatch = false } = {}) {
           throw new Error(`Unexpected all() SQL: ${sql}`);
         },
         async first() {
-          if (sql.includes('SELECT id FROM sites WHERE url IN')) return null;
           if (sql.includes('SELECT catelog, is_private FROM category')) {
             return { catelog: 'Default', is_private: 0 };
           }

@@ -22,14 +22,15 @@ function createDb({ category }) {
       return {
         bind(...params) {
           return {
+            async all() {
+              if (sql.includes('SELECT id, url FROM sites')) return { results: [] };
+              throw new Error(`Unexpected all() SQL: ${sql}`);
+            },
             async first() {
-              if (sql.includes('SELECT id, is_private FROM sites')) {
-                return { id: 1, is_private: 0 };
+              if (sql.includes('SELECT url, is_private FROM sites')) {
+                return { url: 'https://old.example.com', is_private: 0 };
               }
-              if (sql.includes('SELECT id FROM sites WHERE url IN')) {
-                return null;
-              }
-              if (sql.includes('SELECT catelog, is_private FROM category')) {
+              if (sql.includes('SELECT is_private FROM category')) {
                 return category;
               }
               throw new Error(`Unexpected first() SQL: ${sql}`);

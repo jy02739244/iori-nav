@@ -25,7 +25,7 @@ export function hasNestedSyncRoots(rootIds, parentOf) {
 
 // 独立记录来源，合并分类不会让另一个文件夹失去同步关联。
 export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canEditExisting = false, newItemsPrivate = true,
-  { ignoredIds = new Set(), protectedCategoryIds = new Set() } = {}) {
+  { ignoredIds = new Set(), protectedCategoryIds = new Set(), updatingFolderIds = new Set() } = {}) {
   const nodes = new Map(categories.map(row => [row.id, { ...row, ref: row.id, parent: row.parent_id || 0 }]));
   const originalMappings = new Map(mappings.map(row => [row.sync_key, row]));
   const mappingByKey = new Map(mappings.map(row => [row.sync_key, { ...row }]));
@@ -93,6 +93,7 @@ export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canE
     const row = nodes.get(mapping?.category_id) || [...nodes.values()].find(node => node.sync_key === key);
     if (ignoredIds.has(folder.id)) {
       if (row) intendedTargets.set(folder.id, row.ref);
+      else if (updatingFolderIds.has(folder.id)) intendedTargets.set(folder.id, key);
       continue;
     }
     const parentTarget = folder.parentId ? intendedTargets.get(folder.parentId) : 0;
@@ -129,16 +130,24 @@ export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canE
     }
   }
 
+  function setTarget(id, target) {
+    targets.set(id, target.ref);
+    const intendedRef = intendedTargets.get(id);
+    if (intendedRef !== target.ref) redirects.set(intendedRef, target.ref);
+  }
+
   for (const folder of snapshot.folders) {
     const key = prefix + folder.id;
     const mapping = mappingByKey.get(key);
     // 创建和关联可能分批提交；重试也能找到已经创建的分类。
     const row = nodes.get(resolve(mapping?.category_id)) || [...nodes.values()].find(node => node.sync_key === key);
+    const parentTarget = folder.parentId ? resolve(targets.get(folder.parentId)) : 0;
     if (ignoredIds.has(folder.id)) {
-      if (row) targets.set(folder.id, row.ref);
+      // 首次重排还没有绑定，预览只为子级解析同名父分类，避免回传浏览器的旧顺序。
+      const target = row || (updatingFolderIds.has(folder.id) && findSibling(folder.name, parentTarget));
+      if (target) setTarget(folder.id, target);
       continue;
     }
-    const parentTarget = folder.parentId ? resolve(targets.get(folder.parentId)) : 0;
     const { old, parent, name, isOwned, shared, changesCategory } = desiredFolder(folder, row, mapping, parentTarget);
     // 按 ID 选择的根分类各自保留，重名不能改变初始化的关联。
     let target = snapshot.projectRoots?.[folder.id] && row ? null : findSibling(name, parent, row?.ref);
@@ -182,9 +191,7 @@ export function buildSyncFolderPlan(prefix, snapshot, categories, mappings, canE
       details.push({ id: folder.id, kind: 'folder', name: target.catelog, action });
     }
     mappingByKey.set(key, { sync_key: key, category_id: target.ref, sync_data: data });
-    targets.set(folder.id, target.ref);
-    const intendedRef = intendedTargets.get(folder.id);
-    if (intendedRef !== target.ref) redirects.set(intendedRef, target.ref);
+    setTarget(folder.id, target);
     if (row) intendedNodes.delete(row.ref);
   }
   return { actions, details, deferredIds, skipped, mappings: originalMappings, targets, resolve,
